@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
-import {getHash} from '../getHash';
+import {getHash} from '../crypto';
 import {isUiMode} from '../uiMode';
 
 import type {RunId, Test} from '../../types/internal';

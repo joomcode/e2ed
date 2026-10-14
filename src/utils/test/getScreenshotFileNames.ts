@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {SCREENSHOTS_DIRECTORY_PATH} from '../../constants/internal';
 
 import {assertValueIsTrue} from '../asserts';
+import {getSafeFileName} from '../crypto';
 
 import type {TestStaticOptions} from '../../types/internal';
 
@@ -21,9 +22,13 @@ export const getScreenshotFileNames = async (
   testStaticOptions: TestStaticOptions,
 ): Promise<Return> => {
   const directoryPath = join(SCREENSHOTS_DIRECTORY_PATH, directoryName);
-  const alreadyExistingScreenshots = await readdir(directoryPath).catch((): string[] => []);
+  // some file systems (like HFS+ on macOS) return file names in NFD form
+  const alreadyExistingScreenshots = await readdir(directoryPath).then(
+    (fileNames) => fileNames.map((fileName) => fileName.normalize('NFC')),
+    (): string[] => [],
+  );
 
-  const fileNamePrefix = `${testStaticOptions.name}.`.replace(/[^a-zA-Z0-9\-._~]/g, '_');
+  const fileNamePrefix = `${getSafeFileName(testStaticOptions.name)}.`;
 
   const currentFullPageScreenshotsIndex = Math.max(
     0,

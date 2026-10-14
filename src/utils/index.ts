@@ -24,6 +24,7 @@ export {
   replaceSetCookie,
   trimSemicolonsAtTheEnd,
 } from './cookie';
+export {getHash, getSafeFileName} from './crypto';
 export {
   getDistanceBetweenSelectors,
   getHorizontalDistanceBetweenSelectors,
@@ -35,7 +36,6 @@ export {getFunctionPresentationForLogs, setCustomInspectOnFunction} from './fn';
 export {readFilesByGlobs, writeFile} from './fs';
 export {getDurationWithUnits} from './getDurationWithUnits';
 export {getFileSizeInMb} from './getFileSizeInMb';
-export {getHash} from './getHash';
 export {getKeysCounter} from './getKeysCounter';
 export {getEquivalentHeadersNames, getHeadersFromHeaderEntries, getHeaderValue} from './headers';
 export {getContentJsonHeaders} from './http';
