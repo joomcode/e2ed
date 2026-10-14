@@ -19,6 +19,7 @@ export {
   assertStringIsSameSite,
   getCookieHeaderString,
   getSetCookieHeaderString,
+  parseCookieHeader,
   replaceCookie,
   replaceSetCookie,
   trimSemicolonsAtTheEnd,
