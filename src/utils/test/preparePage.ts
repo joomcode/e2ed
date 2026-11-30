@@ -1,6 +1,7 @@
 import {AsyncLocalStorage} from 'node:async_hooks';
 
-import {TARGET_CLOSED_ERROR_MESSAGE} from '../../constants/internal';
+import {isLocalRun} from '../../configurator';
+import {IS_EXPLORE, TARGET_CLOSED_ERROR_MESSAGE} from '../../constants/internal';
 import {setClearPage} from '../../context/clearPage';
 import {getConsoleMessagesFromContext} from '../../context/consoleMessages';
 import {setIsPageNavigatingNow} from '../../context/isPageNavigatingNow';
@@ -141,6 +142,10 @@ export const preparePage = async (page: Page): Promise<void> => {
     page.removeListener('request', requestListener);
     page.removeListener('response', responseListener);
     page.removeListener('requestfinished', requestfinishedListener);
+
+    if (IS_EXPLORE && isLocalRun) {
+      return;
+    }
 
     await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => {});
   };

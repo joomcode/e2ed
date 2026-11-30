@@ -14,3 +14,18 @@ export let testsSubprocess: ChildProcess | undefined;
 export const setTestsSubprocess = (newTestsSubprocess: ChildProcess): void => {
   testsSubprocess = newTestsSubprocess;
 };
+
+/**
+ * Playwright subprocess (in tests subprocess, for running tests by Playwright).
+ * @internal
+ */
+// eslint-disable-next-line import/no-mutable-exports
+export let playwrightSubprocess: ChildProcess | undefined;
+
+/**
+ * Set Playwright subprocess (for global access in tests subprocess).
+ * @internal
+ */
+export const setPlaywrightSubprocess = (newPlaywrightSubprocess: ChildProcess): void => {
+  playwrightSubprocess = newPlaywrightSubprocess;
+};

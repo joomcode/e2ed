@@ -13,6 +13,15 @@ const execArgv = DEBUG_PORT !== undefined ? [`--inspect-brk=${DEBUG_PORT}`] : []
 
 const e2edProcess = fork(entrypoitFilePath, process.argv.slice(2), {execArgv, stdio: 'inherit'});
 
+const forwardSignal = (signal: NodeJS.Signals): void => {
+  e2edProcess.kill(signal);
+};
+
+process.on('SIGHUP', forwardSignal);
+process.on('SIGINT', forwardSignal);
+process.on('SIGTERM', forwardSignal);
+process.on('SIGUSR1', forwardSignal);
+
 e2edProcess.on('exit', (code) => {
   process.on('exit', () => {
     process.exit(code);

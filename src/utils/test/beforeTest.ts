@@ -1,4 +1,4 @@
-import {IS_DEBUG, MAX_TIMEOUT_IN_MS, TestRunStatus} from '../../constants/internal';
+import {ARE_TIMEOUTS_DISABLED, MAX_TIMEOUT_IN_MS, TestRunStatus} from '../../constants/internal';
 import {setMeta} from '../../context/meta';
 import {getOnResponseCallbacks} from '../../context/onResponseCallbacks';
 import {setOutputDirectoryName} from '../../context/outputDirectoryName';
@@ -53,11 +53,13 @@ export const beforeTest = ({
   const {testIdleTimeout: testIdleTimeoutFromConfig, testTimeout: testTimeoutFromConfig} =
     getFullPackConfig();
   const testIdleTimeout =
-    IS_DEBUG || isUiMode
+    ARE_TIMEOUTS_DISABLED || isUiMode
       ? MAX_TIMEOUT_IN_MS
       : (options.testIdleTimeout ?? testIdleTimeoutFromConfig);
   const testTimeout =
-    IS_DEBUG || isUiMode ? MAX_TIMEOUT_IN_MS : (options.testTimeout ?? testTimeoutFromConfig);
+    ARE_TIMEOUTS_DISABLED || isUiMode
+      ? MAX_TIMEOUT_IN_MS
+      : (options.testTimeout ?? testTimeoutFromConfig);
 
   playwrightTest.setTimeout(
     testTimeout + additionToPlaywrightTestTimeout + (Date.now() - startTimeInMs),

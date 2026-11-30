@@ -444,6 +444,13 @@ You can pass the following optional environment variables to the `e2ed` process 
 `E2ED_DEBUG`: run `e2ed` in debug mode if this variable is not empty. If this variable has the form `inspect-brk:9229`,
 then `nodejs` debugging is started on port `9229` (via `--inspect-brk=9229`).
 
+`E2ED_EXPLORE`: run `e2ed` in explore mode if this variable is not empty (for local run only).
+In this mode, timeouts are disabled (as in debug mode, but without debug mode itself), and after each test
+its browser remains open and is bound under the name `<E2ED_EXPLORE>-<runId>` (via `browser.bind`),
+so you can connect to it, for example, with `playwright-cli attach <name>`.
+The test ends when its page is closed (for example, by `playwright-cli tab-close`),
+or `e2ed` is stopped by a signal (`SIGINT`, `SIGTERM`, etc.).
+
 `E2ED_TERMINATION_SIGNAL`: the termination signal received by the `e2ed` process (if any).
 Typically this value is `'SIGUSR1'`.
 
