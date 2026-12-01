@@ -44,6 +44,14 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
     throw new E2edError('Caught an error on compiling config', {cause});
   }
 
+  try {
+    getFullPackConfig();
+  } catch (cause) {
+    setGlobalExitCode(ExitCode.HasErrorsInLoadingConfig);
+
+    throw new E2edError('Caught an error on loading config', {cause});
+  }
+
   const startInfo = getStartInfo({configCompileTimeWithUnits});
 
   try {

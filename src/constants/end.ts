@@ -21,4 +21,5 @@ export const enum ExitCode {
   HasErrorsInCompilingConfig = 5,
   HasErrorsInDoAfterPackFunctions = 6,
   HasErrorsInDoBeforePackFunctions = 7,
+  HasErrorsInLoadingConfig = 8,
 }
