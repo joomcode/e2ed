@@ -71,7 +71,7 @@ export const mockApiRoute = async <
 
         const setResponse = getSetResponse(apiMockState);
 
-        await page.route(requestsFilter, setResponse);
+        await page.context().route(requestsFilter, setResponse);
       }
 
       optionsByRoute.set(Route, {apiMockFunction: apiMockFunction as ApiMockFunction, skipLogs});

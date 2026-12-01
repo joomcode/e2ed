@@ -65,7 +65,7 @@ export const mockWebSocketRoute = async <RouteParams, SomeRequest, SomeResponse>
 
         const setResponse = getSetResponse(webSocketMockState);
 
-        await page.routeWebSocket(requestsFilter, setResponse);
+        await page.context().routeWebSocket(requestsFilter, setResponse);
       }
 
       optionsByRoute.set(Route, {
