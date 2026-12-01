@@ -234,6 +234,18 @@ npm run e2ed:allTests ./autotests/tests/main/exists.ts -- --ui
 As a result, `Playwright` will launch its [UI-mode](https://playwright.dev/docs/test-ui-mode),
 allowing you to quickly rerun tests and see errors.
 
+### Mocks
+
+`mockApiRoute` and `mockWebSocketRoute` (from `e2ed/actions`) mock requests at the level of the whole test:
+the mock is registered on the browser context (via `browserContext.route` and `browserContext.routeWebSocket`),
+so it applies to all pages of the test (including tabs opened during the test, and requests of service workers in Chromium)
+and remains active after switching between tabs, until `unmockApiRoute`/`unmockWebSocketRoute` is called or the test ends.
+
+Routes registered directly on the page (via `page.route`) take precedence over these mocks:
+such a route can override a mock for its page, and if it calls `route.fallback()`, the request goes on to the mock.
+
+If "full mocks" are applied to the test (see the `fullMocks` field of pack config), `mockApiRoute` does nothing.
+
 ### Basic fields of pack config
 
 The [pack](autotests/packs/allTests.ts) is a single `ts` file
