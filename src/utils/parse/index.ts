@@ -2,6 +2,7 @@ export {
   getCodeReport,
   getFullStepDefinition,
   getScenarioReference,
+  getStepComparisonErrors,
   getStepReference,
   getTestReference,
 } from './codeReport';

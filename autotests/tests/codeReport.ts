@@ -3,7 +3,7 @@
 import {test} from 'autotests';
 import {expect} from 'e2ed';
 import {assertValueIsDefined, readFilesByGlobs} from 'e2ed/utils';
-import {getCodeReport} from 'e2ed/utils/parse';
+import {getCodeReport, getStepComparisonErrors} from 'e2ed/utils/parse';
 
 import type {
   CodeReport,
@@ -12,6 +12,7 @@ import type {
   ScenarioReport,
   SourceFile,
   SourcePath,
+  StepWithReference,
   TestReport,
 } from 'e2ed/types';
 
@@ -1149,4 +1150,74 @@ test('getCodeReport(...) function works correctly', {meta: {testId: '36'}}, asyn
       `Duplicates of the scenario from another feature are sorted (${label} order)`,
     ).eql(['dupOrderC.feature/[0]', 'dupOrderC.feature/[1]']);
   }
+
+  const testReference = 'test "T" (testId=108) in t.ts:1:1';
+  const reportReference = 'report of test "T" (testId=108)';
+
+  const testSteps: readonly StepWithReference[] = [
+    {key: '"Given a"', reference: 'in t.ts:2:3'},
+    {key: '"When b"', reference: 'in t.ts:3:3'},
+    {key: '"Then c"', reference: 'in t.ts:4:3'},
+    {key: '"Then c" (occurrence 2)', reference: 'in t.ts:5:3'},
+    {key: '"Then d"', reference: 'in t.ts:6:3'},
+  ];
+
+  const reportSteps: readonly StepWithReference[] = [
+    {key: '"Given a"', reference: 'in report step 1'},
+    {key: '"Then c"', reference: 'in report step 2'},
+    {key: '"When b"', reference: 'in report step 3'},
+    {key: '"Then c" (occurrence 2)', reference: 'in report step 4'},
+    {key: '"Then e"', reference: 'in report step 5'},
+  ];
+
+  await expect(
+    getStepComparisonErrors({
+      actualLabel: 'report',
+      actualReference: reportReference,
+      actualSteps: reportSteps,
+      expectedLabel: 'test',
+      expectedReference: testReference,
+      expectedSteps: testSteps,
+    }),
+    'getStepComparisonErrors with test and report labels produces exact errors',
+  ).eql([
+    'Step "Then d" in t.ts:6:3 is missing from report of test "T" (testId=108).',
+    'The report of test "T" (testId=108) has an extra step "Then e" in report step 5 that is absent from test "T" (testId=108) in t.ts:1:1.',
+    [
+      'The following steps appear in a different order in the test and the report.',
+      'In the test the order is:',
+      '"When b" in t.ts:3:3,',
+      '"Then c" in t.ts:4:3.',
+      'In the report the order is:',
+      '"Then c" in report step 2,',
+      '"When b" in report step 3.',
+    ].join('\n'),
+  ]);
+
+  await expect(
+    getStepComparisonErrors({
+      actualLabel: 'report',
+      actualReference: reportReference,
+      actualSteps: testSteps,
+      expectedLabel: 'test',
+      expectedReference: testReference,
+      expectedSteps: testSteps,
+    }),
+    'getStepComparisonErrors returns no errors for equal lists of steps',
+  ).eql([]);
+
+  await expect(
+    getStepComparisonErrors({
+      actualLabel: 'report',
+      actualReference: reportReference,
+      actualSteps: testSteps.slice(0, 3),
+      expectedLabel: 'test',
+      expectedReference: testReference,
+      expectedSteps: testSteps,
+    }),
+    'getStepComparisonErrors reports missing repeated step by its occurrence',
+  ).eql([
+    'Step "Then c" (occurrence 2) in t.ts:5:3 is missing from report of test "T" (testId=108).',
+    'Step "Then d" in t.ts:6:3 is missing from report of test "T" (testId=108).',
+  ]);
 });

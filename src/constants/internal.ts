@@ -47,7 +47,7 @@ export {
 } from './inspect';
 export {
   BACKEND_RESPONSES_LOG_MESSAGE,
-  LOG_EVENT_STEP_TYPES,
+  LOG_EVENT_STEP_TYPES_MAP,
   LogEventStatus,
   LogEventType,
 } from './log';

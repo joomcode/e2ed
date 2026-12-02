@@ -21,15 +21,6 @@ type Options = Readonly<{
   tests?: SourceIterable;
 }>;
 
-const defaultSteps: Required<StepTokens> = {
-  '*': '^[ \t]*await Star\\(',
-  And: '^[ \t]*await And\\(',
-  But: '^[ \t]*await But\\(',
-  Given: '^[ \t]*await Given\\(',
-  Then: '^[ \t]*await Then\\(',
-  When: '^[ \t]*await When\\(',
-};
-
 /**
  * Get code report that analyzes test and specification code, as well as the relationships between them.
  */
@@ -38,7 +29,7 @@ export const getCodeReport = async <
   TestIdentifierValue extends string = string,
 >({
   features,
-  steps = defaultSteps,
+  steps = getProjectSettings().stepTokens ?? {},
   testIdentifierKey = getTestIdentifierKey(getProjectSettings()),
   tests,
 }: Options = {}): Promise<CodeReport<TestIdentifierKey, TestIdentifierValue>> => {

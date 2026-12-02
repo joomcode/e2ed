@@ -48,6 +48,7 @@ export {
   getFullStepDefinition,
   getLinesIndexes,
   getScenarioReference,
+  getStepComparisonErrors,
   getStepReference,
   getTestReference,
   parseMaybeEmptyValueAsJson,

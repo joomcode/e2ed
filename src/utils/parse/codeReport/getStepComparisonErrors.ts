@@ -2,65 +2,74 @@ import {assertValueIsDefined} from '../assertValueIsDefined';
 
 import {getStepOrderError} from './getStepOrderError';
 
-import type {StepWithReference} from '../../../types/internal';
+import type {StepReferenceLabel, StepWithReference} from '../../../types/internal';
 
 type Options = Readonly<{
-  scenarioReference: string;
-  scenarioSteps: readonly StepWithReference[];
-  testReference: string;
-  testSteps: readonly StepWithReference[];
+  actualLabel: StepReferenceLabel;
+  actualReference: string;
+  actualSteps: readonly StepWithReference[];
+  expectedLabel: StepReferenceLabel;
+  expectedReference: string;
+  expectedSteps: readonly StepWithReference[];
 }>;
 
 /**
- * Get step comparison errors (between steps of scenario and steps of test).
- * @internal
+ * Get step comparison errors (between expected steps and actual steps,
+ * for example, between steps of scenario and steps of test).
  */
 export const getStepComparisonErrors = ({
-  scenarioReference,
-  scenarioSteps,
-  testReference,
-  testSteps,
+  actualLabel,
+  actualReference,
+  actualSteps,
+  expectedLabel,
+  expectedReference,
+  expectedSteps,
 }: Options): readonly string[] => {
   const errors: string[] = [];
-  const scenarioStepsHash: Record<string, number> = Object.create(null) as {};
-  const testStepsHash: Record<string, number> = Object.create(null) as {};
+  const expectedStepsHash: Record<string, number> = Object.create(null) as {};
+  const actualStepsHash: Record<string, number> = Object.create(null) as {};
 
-  for (let index = 0; index < testSteps.length; index += 1) {
-    const step = testSteps[index];
+  for (let index = 0; index < actualSteps.length; index += 1) {
+    const step = actualSteps[index];
 
-    assertValueIsDefined(step, `Undefined step in ${JSON.stringify(testSteps)}`);
+    assertValueIsDefined(step, `Undefined step in ${JSON.stringify(actualSteps)}`);
 
-    testStepsHash[step.key] = index;
+    actualStepsHash[step.key] = index;
   }
 
-  const scenarioBothSteps: StepWithReference[] = [];
-  const testBothSteps: StepWithReference[] = [];
+  const expectedBothSteps: StepWithReference[] = [];
+  const actualBothSteps: StepWithReference[] = [];
 
-  for (let index = 0; index < scenarioSteps.length; index += 1) {
-    const step = scenarioSteps[index];
+  for (let index = 0; index < expectedSteps.length; index += 1) {
+    const step = expectedSteps[index];
 
-    assertValueIsDefined(step, `Undefined step in ${JSON.stringify(scenarioSteps)}`);
+    assertValueIsDefined(step, `Undefined step in ${JSON.stringify(expectedSteps)}`);
 
-    if (step.key in testStepsHash) {
-      scenarioBothSteps.push(step);
+    if (step.key in actualStepsHash) {
+      expectedBothSteps.push(step);
     } else {
-      errors.push(`Step ${step.key} ${step.reference} is missing from ${testReference}.`);
+      errors.push(`Step ${step.key} ${step.reference} is missing from ${actualReference}.`);
     }
 
-    scenarioStepsHash[step.key] = index;
+    expectedStepsHash[step.key] = index;
   }
 
-  for (const step of testSteps) {
-    if (step.key in scenarioStepsHash) {
-      testBothSteps.push(step);
+  for (const step of actualSteps) {
+    if (step.key in expectedStepsHash) {
+      actualBothSteps.push(step);
     } else {
       errors.push(
-        `The ${testReference} has an extra step ${step.key} ${step.reference} that is absent from ${scenarioReference}.`,
+        `The ${actualReference} has an extra step ${step.key} ${step.reference} that is absent from ${expectedReference}.`,
       );
     }
   }
 
-  const orderError = getStepOrderError(scenarioBothSteps, testBothSteps);
+  const orderError = getStepOrderError({
+    actualLabel,
+    actualSteps: actualBothSteps,
+    expectedLabel,
+    expectedSteps: expectedBothSteps,
+  });
 
   if (orderError !== undefined) {
     errors.push(orderError);

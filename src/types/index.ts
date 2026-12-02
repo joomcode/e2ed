@@ -20,7 +20,9 @@ export type {
   ScenarioReport,
   SourceIterable,
   SourcePath,
+  StepReferenceLabel,
   StepTokens,
+  StepWithReference,
   TestReport,
 } from './codeReport';
 export type {BrowserName} from './config';
@@ -124,7 +126,7 @@ export type {
   IsIncludeUndefined,
   Void,
 } from './undefined';
-export type {CreatePackSpecificTypes, GetTestIdentifierKey} from './userland';
+export type {CreatePackSpecificTypes, GetSteps, GetTestIdentifierKey} from './userland';
 export type {
   Any,
   GetParamsType,

@@ -22,12 +22,12 @@ export type {
   ScenarioReport,
   SourceIterable,
   SourcePath,
+  StepReferenceLabel,
   StepTokens,
+  StepWithReference,
   TestIdentifierField,
   TestReport,
 } from './codeReport';
-/** @internal */
-export type {StepWithReference} from './codeReport';
 export type {
   AnyPack,
   BrowserName,
@@ -195,6 +195,7 @@ export type {
   CreatePackSpecificTypes,
   CustomPackPropertiesPlaceholder,
   CustomReportPropertiesPlaceholder,
+  GetSteps,
   GetTestIdentifierKey,
   SkipTestsPlaceholder,
   TestMetaPlaceholder,

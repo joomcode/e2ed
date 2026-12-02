@@ -444,6 +444,11 @@ The image must be based on the `e2ed` base image.
 from the root directory of the project. The project should have one common TypeScript config
 for both the application code and the autotest code.
 
+`stepTokens: Partial<Record<StepKind, string>> | null`: regular expressions (as strings) by which the code report
+finds steps in test files, by kind of Gherkin step (`Given`, `When`, `Then`, `And`, `But`, `*`),
+for example, `"Given": "^[ \t]*await Given\\("`. The steps found in a test are compared with the steps of its scenario.
+Steps of kinds not listed here are not searched for in tests; if `null`, no steps are searched for.
+
 `testIdentifierKey: Record<string, string>`: an object with a single field that serves as the test identifier key in the test `meta`.
 If the project does not use such a key, leave the object empty.
 

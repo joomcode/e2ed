@@ -3,5 +3,13 @@
   "allTestFileGlobs": ["autotests/tests/**/*.ts"],
   "dockerImage": "e2edhub/e2ed",
   "pathToTsConfigFromRoot": "./tsconfig.json",
+  "stepTokens": {
+    "*": "^[ \t]*await Star\\(",
+    "And": "^[ \t]*await And\\(",
+    "But": "^[ \t]*await But\\(",
+    "Given": "^[ \t]*await Given\\(",
+    "Then": "^[ \t]*await Then\\(",
+    "When": "^[ \t]*await When\\("
+  },
   "testIdentifierKey": {"testId": "key of the test identifier in test meta"}
 }

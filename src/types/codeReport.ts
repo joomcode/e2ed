@@ -78,13 +78,17 @@ export type SourceIterable = AsyncIterable<SourceFile> | Iterable<SourceFile>;
 export type SourcePath = Brand<string, 'SourcePath'>;
 
 /**
+ * Label of step reference.
+ */
+export type StepReferenceLabel = 'report' | 'scenario' | 'test';
+
+/**
  * Tokens for locating steps in tests.
  */
 export type StepTokens = Readonly<Partial<Record<StepKind, string>>>;
 
 /**
  * Step representation for the step comparison algorithm.
- * @internal
  */
 export type StepWithReference = Readonly<{key: string; reference: string}>;
 
