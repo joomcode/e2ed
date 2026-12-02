@@ -10,6 +10,11 @@ import type {StepKind} from 'parse-gherkin';
 export const ADDITIONAL_STEP_TIMEOUT = 1_000;
 
 /**
+ * Message of log for backend response error.
+ */
+export const BACKEND_RESPONSE_ERROR_LOG_MESSAGE = 'Got a backend response (';
+
+/**
  * Message of log for backend responses.
  */
 export const BACKEND_RESPONSES_LOG_MESSAGE = 'Got a backend responses to log';

@@ -1,11 +1,12 @@
 export {
   getCodeReport,
   getFullStepDefinition,
-  getHtmlReportReference,
+  getHtmlReportStepsErrors,
   getHtmlReportStepsWithReference,
   getScenarioReference,
   getStepComparisonErrors,
   getStepReference,
+  getTestInHtmlReportReference,
   getTestReference,
   getTestStepsWithReference,
 } from './codeReport';

@@ -3,6 +3,7 @@ export type {
   DoBeforePack,
   FilterTestsIntoPack,
   FullMocks,
+  FullTestRun,
   GetFullPackConfig,
   GetLogContext,
   GetMainTestRunParams,

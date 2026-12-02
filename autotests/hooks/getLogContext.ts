@@ -1,6 +1,6 @@
 import {getMeta, getRetryIndex} from 'e2ed/context';
 
-import type {GetLogContext, TestMeta} from 'autotests/configurator';
+import type {GetLogContext, TestMeta} from 'autotests/configurator/types';
 
 /**
  * This hook is used inside the log function to get a snapshot

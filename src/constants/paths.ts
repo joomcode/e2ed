@@ -94,6 +94,12 @@ export const API_STATISTICS_PATH = join(
 ) as FilePathFromRoot;
 
 /**
+ * Relative (from root) path to code report JSON file.
+ * @internal
+ */
+export const CODE_REPORT_PATH = join(TMP_DIRECTORY_PATH, 'codeReport.json') as FilePathFromRoot;
+
+/**
  * Relative (from root) path to directory with compiled pack configuration files.
  * @internal
  */

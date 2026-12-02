@@ -1,4 +1,5 @@
-import type {Pack, testIdentifierKey} from 'autotests/configurator';
+import type {testIdentifierKey} from 'autotests/configurator';
+import type {Pack} from 'autotests/configurator/types';
 import type {pack as allTestsPack} from 'autotests/packs/allTests';
 import type {Expect, IsEqual, IsUnion, Not} from 'e2ed/types';
 

@@ -3,7 +3,7 @@ import {join} from 'node:path';
 
 import {BAD_REQUEST_STATUS_CODE, LogEventType, READ_FILE_OPTIONS} from 'e2ed/constants';
 
-import type {FullMocks} from 'autotests/configurator';
+import type {FullMocks} from 'autotests/configurator/types';
 import type {FilePathFromRoot, FullMocksTestId, RequestKind, TestFullMocks} from 'e2ed/types';
 import type {log as logType} from 'e2ed/utils';
 

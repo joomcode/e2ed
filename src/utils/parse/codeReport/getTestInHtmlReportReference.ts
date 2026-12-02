@@ -1,10 +1,10 @@
-import type {FullTestRun} from '../../../types/internal';
+import type {FullTestRun, TestMetaPlaceholder} from '../../../types/internal';
 
 /**
  * Get reference to test run in HTML report for errors.
  */
-export const getHtmlReportReference = (
-  fullTestRun: FullTestRun,
+export const getTestInHtmlReportReference = <TestMeta = TestMetaPlaceholder>(
+  fullTestRun: FullTestRun<TestMeta>,
   testIdentifierKey: string,
 ): string => {
   const {filePath, name, options, retryIndex} = fullTestRun;

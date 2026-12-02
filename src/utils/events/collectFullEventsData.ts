@@ -3,6 +3,7 @@ import {EndE2edReason} from '../../constants/internal';
 import {endE2edReason as maybeEndE2edReason} from '../end';
 import {
   readApiStatistics,
+  readCodeReport,
   readEventsFromFiles,
   readNotIncludedInPackTests,
   readStartInfo,
@@ -15,15 +16,21 @@ import type {FullEventsData, UtcTimeInMs} from '../../types/internal';
  * @internal
  */
 export const collectFullEventsData = async (): Promise<FullEventsData> => {
-  const apiStatisticsOfTests = await readApiStatistics();
   const endE2edReason = maybeEndE2edReason ?? EndE2edReason.Unknown;
   const endTimeInMs = Date.now() as UtcTimeInMs;
-  const fullTestRuns = await readEventsFromFiles([]);
-  const notIncludedInPackTests = await readNotIncludedInPackTests();
-  const startInfo = await readStartInfo();
+
+  const [apiStatisticsOfTests, codeReport, fullTestRuns, notIncludedInPackTests, startInfo] =
+    await Promise.all([
+      readApiStatistics(),
+      readCodeReport(),
+      readEventsFromFiles([]),
+      readNotIncludedInPackTests(),
+      readStartInfo(),
+    ]);
 
   return {
     apiStatisticsOfTests,
+    codeReport,
     endE2edReason,
     endTimeInMs,
     fullTestRuns,

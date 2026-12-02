@@ -2,13 +2,14 @@
 
 import {test} from 'autotests';
 import {expect} from 'e2ed';
-import {LogEventType} from 'e2ed/constants';
+import {BACKEND_RESPONSE_ERROR_LOG_MESSAGE, LogEventType} from 'e2ed/constants';
 import {assertValueIsDefined, readFilesByGlobs} from 'e2ed/utils';
 import {
   getCodeReport,
-  getHtmlReportReference,
+  getHtmlReportStepsErrors,
   getHtmlReportStepsWithReference,
   getStepComparisonErrors,
+  getTestInHtmlReportReference,
   getTestStepsWithReference,
 } from 'e2ed/utils/parse';
 
@@ -1286,6 +1287,10 @@ test('getCodeReport(...) function works correctly', {meta: {testId: '36'}}, asyn
       getLogEvent(LogEventType.And, ''),
       getLogEvent(LogEventType.Then, 'c'),
       getLogEvent(LogEventType.Star, 'd'),
+      getLogEvent(
+        LogEventType.InternalUtil,
+        `${BACKEND_RESPONSE_ERROR_LOG_MESSAGE}500) with error on https://example.com`,
+      ),
     ],
     name: 'Steps',
     options: {meta: {testId: '109'}},
@@ -1294,34 +1299,102 @@ test('getCodeReport(...) function works correctly', {meta: {testId: '36'}}, asyn
 
   await expect(
     getHtmlReportStepsWithReference(htmlReportTestRun),
-    'getHtmlReportStepsWithReference takes only top-level steps, numbered among all top-level events',
+    'getHtmlReportStepsWithReference takes all top-level events as steps (events of other types as "Unknown" steps), except backend response errors',
   ).eql([
+    {key: '"Unknown Initialization"', reference: 'in HTML report step 1'},
     {key: '"Given a"', reference: 'in HTML report step 2'},
+    {key: '"Unknown Click on button"', reference: 'in HTML report step 3'},
     {key: '"When b"', reference: 'in HTML report step 4'},
     {key: '"Then c"', reference: 'in HTML report step 5'},
+    {key: '"And"', reference: 'in HTML report step 6'},
     {key: '"Then c" (occurrence 2)', reference: 'in HTML report step 7'},
     {key: '"* d"', reference: 'in HTML report step 8'},
   ]);
 
   await expect(
-    getHtmlReportReference(htmlReportTestRun, 'testId'),
-    'getHtmlReportReference contains test name, test identifier, file path and retry',
+    getTestInHtmlReportReference(htmlReportTestRun, 'testId'),
+    'getTestInHtmlReportReference contains test name, test identifier, file path and retry',
   ).eql('test "Steps" (testId=109) in steps.ts (retry 2) in HTML report');
 
   await expect(
-    getHtmlReportReference(htmlReportTestRun, 'qaseId'),
-    'getHtmlReportReference omits absent test identifier',
+    getTestInHtmlReportReference(htmlReportTestRun, 'qaseId'),
+    'getTestInHtmlReportReference omits absent test identifier',
   ).eql('test "Steps" in steps.ts (retry 2) in HTML report');
 
   await expect(
     getStepComparisonErrors({
       actualLabel: 'test in HTML report',
-      actualReference: getHtmlReportReference(htmlReportTestRun, 'testId'),
+      actualReference: getTestInHtmlReportReference(htmlReportTestRun, 'testId'),
       actualSteps: getHtmlReportStepsWithReference(htmlReportTestRun),
+      expectedLabel: 'test',
+      expectedReference: 'test "Steps" (testId=109) in steps.ts:1:1',
+      expectedSteps: getTestStepsWithReference(stepsTest),
+    }),
+    'Top-level events of other types and steps without definition in HTML report are extra steps',
+  ).eql([
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "Unknown Initialization" in HTML report step 1 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "Unknown Click on button" in HTML report step 3 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "And" in HTML report step 6 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+  ]);
+
+  const matchingHtmlReportTestRun = {
+    ...htmlReportTestRun,
+    logEvents: [
+      getLogEvent(LogEventType.Given, 'a'),
+      getLogEvent(LogEventType.When, 'b', [getLogEvent(LogEventType.Action, 'Click on button')]),
+      getLogEvent(LogEventType.Then, 'c'),
+      getLogEvent(LogEventType.Then, 'c'),
+      getLogEvent(LogEventType.Star, 'd'),
+    ],
+  } as unknown as FullTestRun;
+
+  await expect(
+    getStepComparisonErrors({
+      actualLabel: 'test in HTML report',
+      actualReference: getTestInHtmlReportReference(matchingHtmlReportTestRun, 'testId'),
+      actualSteps: getHtmlReportStepsWithReference(matchingHtmlReportTestRun),
       expectedLabel: 'test',
       expectedReference: 'test "Steps" (testId=109) in steps.ts:1:1',
       expectedSteps: getTestStepsWithReference(stepsTest),
     }),
     'Steps of test in code match steps of the same test in HTML report',
   ).eql([]);
+
+  const getTestRun = (
+    testRun: FullTestRun,
+    fields: Readonly<{filePath?: string; retryIndex: number; status: string}>,
+  ): FullTestRun => ({...testRun, ...fields}) as unknown as FullTestRun;
+
+  await expect(
+    getHtmlReportStepsErrors({
+      codeReport: stepsReport,
+      fullTestRuns: [
+        getTestRun(htmlReportTestRun, {retryIndex: 1, status: 'passed'}),
+        getTestRun(matchingHtmlReportTestRun, {retryIndex: 2, status: 'passed'}),
+        getTestRun(htmlReportTestRun, {filePath: 'absent.ts', retryIndex: 1, status: 'failed'}),
+      ],
+    }),
+    'getHtmlReportStepsErrors checks only the last retry of passed tests',
+  ).eql([]);
+
+  await expect(
+    getHtmlReportStepsErrors({
+      codeReport: stepsReport,
+      fullTestRuns: [
+        getTestRun(matchingHtmlReportTestRun, {retryIndex: 1, status: 'passed'}),
+        getTestRun(htmlReportTestRun, {retryIndex: 2, status: 'passed'}),
+        getTestRun(matchingHtmlReportTestRun, {
+          filePath: 'absent.ts',
+          retryIndex: 1,
+          status: 'passed',
+        }),
+      ],
+    }),
+    'getHtmlReportStepsErrors returns step comparison errors and tests absent from code report',
+  ).eql([
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "Unknown Initialization" in HTML report step 1 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "Unknown Click on button" in HTML report step 3 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+    'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "And" in HTML report step 6 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
+    'The test "Steps" (testId=109) in absent.ts (retry 1) in HTML report is absent from the code report.',
+  ]);
 });

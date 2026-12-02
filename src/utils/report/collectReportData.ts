@@ -18,6 +18,7 @@ import type {FullEventsData, ReportData} from '../../types/internal';
  */
 export const collectReportData = async ({
   apiStatisticsOfTests,
+  codeReport,
   endE2edReason,
   endTimeInMs,
   fullTestRuns,
@@ -43,6 +44,7 @@ export const collectReportData = async ({
 
   return {
     apiStatistics,
+    codeReport,
     customReportProperties: undefined,
     endE2edReason,
     endTimeInMs,

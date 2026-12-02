@@ -46,12 +46,13 @@ export {createPageObjectsFromMultiLocator} from './pageObjects';
 export {
   getCodeReport,
   getFullStepDefinition,
-  getHtmlReportReference,
+  getHtmlReportStepsErrors,
   getHtmlReportStepsWithReference,
   getLinesIndexes,
   getScenarioReference,
   getStepComparisonErrors,
   getStepReference,
+  getTestInHtmlReportReference,
   getTestReference,
   getTestStepsWithReference,
   parseMaybeEmptyValueAsJson,
@@ -70,6 +71,7 @@ export {request} from './request';
 export {getRunLabelObject} from './runLabel';
 export {getDimensionsString, getPngDimensions} from './screenshot';
 export {getPackageInfo} from './startInfo';
+export {getCamelCaseFileName} from './string';
 export {isArray, isThenable} from './typeGuards';
 export {isUiMode} from './uiMode';
 export {getProjectSettings} from './userland';

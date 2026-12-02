@@ -2,7 +2,7 @@ import {createTestFunction} from 'e2ed';
 
 import * as hooks from './hooks';
 
-import type {Pack, TestFunction} from 'autotests/configurator';
+import type {Pack, TestFunction} from 'autotests/configurator/types';
 
 /**
  * Test function that describes the test or the task

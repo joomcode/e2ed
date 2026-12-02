@@ -2,6 +2,7 @@ import type {PlaywrightTestConfig} from '@playwright/test';
 
 import type {TestRunStatus} from '../../constants/internal';
 
+import type {CodeReport} from '../codeReport';
 import type {LogEvent} from '../events';
 import type {FullMocksConfig} from '../fullMocks';
 import type {LogTag, MapBackendResponseToLog, MapLogPayload, MapLogPayloadInReport} from '../log';
@@ -64,6 +65,7 @@ export type OwnE2edConfig<
     this: void,
     liteReport: LiteReport<CustomPackProperties, CustomReportProperties, SkipTests, TestMeta>,
     fullTestRuns: readonly FullTestRun<TestMeta>[],
+    codeReport: CodeReport,
   ) => MaybePromise<CustomReportProperties | Void>)[];
 
   /**

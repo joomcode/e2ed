@@ -2,7 +2,7 @@ import {replaceFields} from 'e2ed/configurator';
 
 import {logFieldReplacer} from './logFieldReplacer';
 
-import type {MapLogPayloadInLogFile} from 'autotests/configurator';
+import type {MapLogPayloadInLogFile} from 'autotests/configurator/types';
 
 /**
  * Maps log payload for logging in file to clarify, shorten or skip a console log entry.

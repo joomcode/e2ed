@@ -11,7 +11,7 @@ import {getFullPackConfig, updateConfig} from '../config';
 import {getPathToPack} from '../environment';
 import {E2edError} from '../error';
 import {setGlobalExitCode} from '../exit';
-import {createDirectory, removeDirectory, writeStartInfo} from '../fs';
+import {createDirectory, removeDirectory, writeCodeReport, writeStartInfo} from '../fs';
 import {generalLog, writeLogsToFile} from '../generalLog';
 import {compilePack} from '../packCompiler';
 import {getCodeReport} from '../parse';
@@ -58,8 +58,6 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
 
   try {
     codeReport = await getCodeReport();
-
-    void codeReport;
   } catch (cause) {
     setGlobalExitCode(ExitCode.HasErrorsInGettingCodeReport);
 
@@ -94,6 +92,8 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
     generalLog(startMessage, {...startInfo, maxLinesCountInPrintedValue: 2048});
   } finally {
     await writeStartInfo(startInfo);
+    await writeCodeReport(codeReport);
+
     await writeLogsToFile();
   }
 };

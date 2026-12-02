@@ -1,6 +1,6 @@
 import {BAD_REQUEST_STATUS_CODE} from 'e2ed/constants';
 
-import type {MapBackendResponseErrorToLog} from 'autotests/configurator';
+import type {MapBackendResponseErrorToLog} from 'autotests/configurator/types';
 
 /**
  * Maps responses with errors from the backend to "red" logs (as errors) during the test.

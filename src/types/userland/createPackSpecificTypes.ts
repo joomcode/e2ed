@@ -3,7 +3,7 @@ import type {FullMocksConfig} from '../fullMocks';
 import type {MapBackendResponseToLog, MapLogPayload, MapLogPayloadInReport} from '../log';
 import type {MatchScreenshotConfig} from '../matchScreenshot';
 import type {LiteReport} from '../report';
-import type {TestFunction} from '../testRun';
+import type {FullTestRun, TestFunction} from '../testRun';
 
 import type {UserlandHooks} from './userlandHooks';
 
@@ -20,6 +20,7 @@ export type CreatePackSpecificTypes<
   DoBeforePack: FullPackConfigByPack<Pack>['doBeforePack'][number];
   FilterTestsIntoPack: Pack['filterTestsIntoPack'];
   FullMocks: FullMocksConfig<PackParameters['TestMeta']>;
+  FullTestRun: FullTestRun<PackParameters['TestMeta']>;
   GetFullPackConfig: () => FullPackConfigByPack<Pack>;
   GetLogContext: Hooks['getLogContext'];
   GetMainTestRunParams: Hooks['getMainTestRunParams'];

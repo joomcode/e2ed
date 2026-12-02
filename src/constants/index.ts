@@ -10,6 +10,7 @@ export {
   OK_STATUS_CODE,
 } from './http';
 export {
+  BACKEND_RESPONSE_ERROR_LOG_MESSAGE,
   BACKEND_RESPONSES_LOG_MESSAGE,
   LOG_EVENT_STEP_TYPES_MAP,
   LogEventStatus,

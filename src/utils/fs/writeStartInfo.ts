@@ -5,7 +5,7 @@ import {writeFile} from './writeFile';
 import type {StartInfo} from '../../types/internal';
 
 /**
- * Writes start info to file in temporary directory.
+ * Writes `StartInfo` to file in temporary directory.
  * @internal
  */
 export const writeStartInfo = async (startInfo: StartInfo): Promise<void> => {

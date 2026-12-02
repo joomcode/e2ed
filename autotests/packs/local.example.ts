@@ -8,7 +8,7 @@
 
 import {pack as allTestsPack} from './allTests';
 
-import type {Pack} from 'autotests/configurator';
+import type {Pack} from 'autotests/configurator/types';
 
 /**
  * Pack from `.gitignore` for local development.

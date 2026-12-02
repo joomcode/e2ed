@@ -1,6 +1,6 @@
 import {getFullPackConfig} from '../utils/getFullPackConfig';
 
-import type {IsTestSkipped} from 'autotests/configurator';
+import type {IsTestSkipped} from 'autotests/configurator/types';
 
 /**
  * This hook is used to determine if a given test should be skipped.

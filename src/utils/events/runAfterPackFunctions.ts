@@ -4,6 +4,7 @@ import {setReadonlyProperty} from '../object';
 import {runArrayOfUserlandFunctions} from '../userland';
 
 import type {
+  CodeReport,
   CustomReportPropertiesPlaceholder,
   FullTestRun,
   LiteReport,
@@ -17,9 +18,14 @@ import type {
 export const runAfterPackFunctions = async (
   liteReport: LiteReport,
   fullTestRuns: readonly FullTestRun[],
+  codeReport: CodeReport,
 ): Promise<void> => {
   const {doAfterPack: functions} = getFullPackConfig();
-  const args: [LiteReport, readonly FullTestRun[]] = [liteReport, fullTestRuns];
+  const args: [LiteReport, readonly FullTestRun[], CodeReport] = [
+    liteReport,
+    fullTestRuns,
+    codeReport,
+  ];
 
   const processCurrentFunctionResult = (result: CustomReportPropertiesPlaceholder | Void): void => {
     if (result === undefined) {

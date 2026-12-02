@@ -1,4 +1,4 @@
-import type {GetMainTestRunParams} from 'autotests/configurator';
+import type {GetMainTestRunParams} from 'autotests/configurator/types';
 
 /**
  * This hook is used to get main test run parameters for reporting.

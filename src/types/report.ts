@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+
 import type {CreateLocatorOptions, LocatorFunction} from 'create-locator';
 
 import type {
@@ -8,6 +10,7 @@ import type {
 } from '../constants/internal';
 
 import type {ApiStatistics} from './apiStatistics';
+import type {CodeReport} from './codeReport';
 import type {FullPackConfig} from './config';
 import type {UtcTimeInMs} from './date';
 import type {TestFilePath} from './paths';
@@ -82,6 +85,7 @@ export type LiteRetry<TestMeta = TestMetaPlaceholder> = Readonly<{
  */
 export type ReportData = Readonly<{
   apiStatistics: ApiStatistics;
+  codeReport: CodeReport;
   customReportProperties: CustomReportPropertiesPlaceholder | undefined;
   endE2edReason: EndE2edReason;
   endTimeInMs: UtcTimeInMs;

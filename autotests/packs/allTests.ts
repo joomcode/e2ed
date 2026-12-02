@@ -22,7 +22,7 @@ import {
   skipTests,
 } from '../configurator';
 
-import type {FilterTestsIntoPack, Pack} from 'autotests/configurator';
+import type {FilterTestsIntoPack, Pack} from 'autotests/configurator/types';
 
 const browserFlags = [
   '--disable-dev-shm-usage',
