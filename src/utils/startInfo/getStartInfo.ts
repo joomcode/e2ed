@@ -7,6 +7,7 @@ import {
   e2edEnvironment,
   INSTALLED_E2ED_DIRECTORY_PATH,
   IS_DEBUG,
+  IS_EXPLORE,
 } from '../../constants/internal';
 
 import {getFullPackConfig} from '../config';
@@ -49,6 +50,7 @@ export const getStartInfo = ({configCompileTimeWithUnits}: Options): StartInfo =
     fullPackConfig: getFullPackConfig(),
     installedE2edDirectoryPath: INSTALLED_E2ED_DIRECTORY_PATH,
     isDebug: IS_DEBUG,
+    isExplore: IS_EXPLORE,
     isUiMode,
     nodeVersion: process.version,
     pathToPack: getPathToPack(),

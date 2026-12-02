@@ -80,7 +80,7 @@ export type SourcePath = Brand<string, 'SourcePath'>;
 /**
  * Label of step reference.
  */
-export type StepReferenceLabel = 'report' | 'scenario' | 'test';
+export type StepReferenceLabel = 'scenario' | 'test in HTML report' | 'test';
 
 /**
  * Tokens for locating steps in tests.

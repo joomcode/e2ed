@@ -23,7 +23,11 @@ export type CompletedTestRun<TestMeta = TestMetaPlaceholder> = Readonly<{
 /**
  * Full test run object result of userland hooks (like mainParams and runHash).
  */
-export type FullTestRun = Readonly<{mainParams: string; runHash: RunHash}> & TestRun;
+export type FullTestRun<TestMeta = TestMetaPlaceholder> = Readonly<{
+  mainParams: string;
+  runHash: RunHash;
+}> &
+  TestRun<TestMeta>;
 
 /**
  * Lite test run object with userland metadata.

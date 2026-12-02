@@ -1,3 +1,5 @@
+import {assertHtmlReportSteps} from './assertHtmlReportSteps';
+
 import type {DoAfterPack} from 'autotests/configurator';
 
 const setExternalPackRunId: DoAfterPack = ({endTimeInMs}) => ({externalPackRunId: endTimeInMs});
@@ -24,4 +26,5 @@ export const doAfterPack: readonly DoAfterPack[] = [
   setExternalPackRunId,
   incrementExternalPackRunId,
   assertExternalPackRunId,
+  assertHtmlReportSteps,
 ];

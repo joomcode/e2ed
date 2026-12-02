@@ -8,7 +8,7 @@ import type {LogTag, MapBackendResponseToLog, MapLogPayload, MapLogPayloadInRepo
 import type {MatchScreenshotConfig} from '../matchScreenshot';
 import type {MaybePromise} from '../promise';
 import type {LiteReport} from '../report';
-import type {TestOptions, TestStaticOptions} from '../testRun';
+import type {FullTestRun, TestOptions, TestStaticOptions} from '../testRun';
 import type {Void} from '../undefined';
 import type {
   CustomPackPropertiesPlaceholder,
@@ -63,6 +63,7 @@ export type OwnE2edConfig<
   doAfterPack: readonly ((
     this: void,
     liteReport: LiteReport<CustomPackProperties, CustomReportProperties, SkipTests, TestMeta>,
+    fullTestRuns: readonly FullTestRun<TestMeta>[],
   ) => MaybePromise<CustomReportProperties | Void>)[];
 
   /**

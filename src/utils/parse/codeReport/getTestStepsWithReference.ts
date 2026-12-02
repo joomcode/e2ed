@@ -5,7 +5,6 @@ import type {StepWithReference, TestReport} from '../../../types/internal';
 
 /**
  * Get steps with reference for test.
- * @internal
  */
 export const getTestStepsWithReference = (test: TestReport): readonly StepWithReference[] => {
   const steps: StepWithReference[] = [];

@@ -14,9 +14,12 @@ import {setGlobalExitCode} from '../exit';
 import {createDirectory, removeDirectory, writeStartInfo} from '../fs';
 import {generalLog, writeLogsToFile} from '../generalLog';
 import {compilePack} from '../packCompiler';
+import {getCodeReport} from '../parse';
 import {getStartInfo} from '../startInfo';
 
 import {runBeforePackFunctions} from './runBeforePackFunctions';
+
+import type {CodeReport} from '../../types/internal';
 
 /**
  * Registers start e2ed run event (for report) before running any test.
@@ -33,6 +36,7 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
     e2edEnvironment[PATH_TO_TEST_FILE_VARIABLE_NAME] = pathToTestFile;
   }
 
+  let codeReport: CodeReport | undefined;
   let compileErrors: readonly Readonly<Record<string, string>>[] = [];
   let configCompileTimeWithUnits = '';
 
@@ -50,6 +54,16 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
     setGlobalExitCode(ExitCode.HasErrorsInLoadingConfig);
 
     throw new E2edError('Caught an error on loading config', {cause});
+  }
+
+  try {
+    codeReport = await getCodeReport();
+
+    void codeReport;
+  } catch (cause) {
+    setGlobalExitCode(ExitCode.HasErrorsInGettingCodeReport);
+
+    throw new E2edError('Caught an error on getting code report', {cause});
   }
 
   const startInfo = getStartInfo({configCompileTimeWithUnits});
@@ -77,7 +91,7 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
     const isLocalRun = runEnvironment !== RunEnvironment.Docker;
     const startMessage = `Run tests ${isLocalRun ? 'local' : 'in docker'} with e2ed@${e2ed.version}`;
 
-    generalLog(startMessage, {...startInfo, maxLinesCountInPrintedValue: 1024});
+    generalLog(startMessage, {...startInfo, maxLinesCountInPrintedValue: 2048});
   } finally {
     await writeStartInfo(startInfo);
     await writeLogsToFile();

@@ -3,15 +3,23 @@ import {generalLog} from '../generalLog';
 import {setReadonlyProperty} from '../object';
 import {runArrayOfUserlandFunctions} from '../userland';
 
-import type {CustomReportPropertiesPlaceholder, LiteReport, Void} from '../../types/internal';
+import type {
+  CustomReportPropertiesPlaceholder,
+  FullTestRun,
+  LiteReport,
+  Void,
+} from '../../types/internal';
 
 /**
  * Runs functions from `doAfterPack` pack config field.
  * @internal
  */
-export const runAfterPackFunctions = async (liteReport: LiteReport): Promise<void> => {
+export const runAfterPackFunctions = async (
+  liteReport: LiteReport,
+  fullTestRuns: readonly FullTestRun[],
+): Promise<void> => {
   const {doAfterPack: functions} = getFullPackConfig();
-  const args: [LiteReport] = [liteReport];
+  const args: [LiteReport, readonly FullTestRun[]] = [liteReport, fullTestRuns];
 
   const processCurrentFunctionResult = (result: CustomReportPropertiesPlaceholder | Void): void => {
     if (result === undefined) {
