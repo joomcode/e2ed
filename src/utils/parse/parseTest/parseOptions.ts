@@ -16,9 +16,11 @@ export const parseOptions = (optionsSource: string): ParsedTest['options'] => {
         variables.length === 0 ? '' : `var ${variables.join("='<unknown>',")}='<unknown>'`;
 
       // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
-      return new Function(
+      const getOptions = new Function(
         `'use strict';${variablesDeclaration};return (${optionsSource})`,
-      )() as ParsedTest['options'];
+      ) as () => ParsedTest['options'];
+
+      return getOptions();
     } catch (error) {
       if (
         !(error instanceof ReferenceError) ||

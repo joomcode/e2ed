@@ -7,6 +7,7 @@ export const parseMaybeEmptyValueAsJson = <Return>(value: unknown): Return | und
     return undefined;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   const stringValue = String(value);
 
   if (stringValue === '') {

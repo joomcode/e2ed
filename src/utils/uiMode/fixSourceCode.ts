@@ -5,7 +5,7 @@ import {setReadonlyProperty} from '../object';
 
 import {isUiMode} from './uiMode';
 
-import type {PropertyDescriptor} from '../../types/internal';
+import type {PropertyDescriptor, StackFrame} from '../../types/internal';
 
 if (isUiMode) {
   const e2edPathPart = [sep, 'node_modules', sep, 'e2ed', sep].join('');
@@ -47,7 +47,7 @@ if (isUiMode) {
             'getScriptNameOrSourceURL' in stackFrame &&
             typeof stackFrame.getScriptNameOrSourceURL === 'function'
           ) {
-            const sourceUrl: unknown = stackFrame.getScriptNameOrSourceURL();
+            const sourceUrl: unknown = (stackFrame as StackFrame).getScriptNameOrSourceURL();
 
             if (typeof sourceUrl === 'string' && sourceUrl.includes(e2edPathPart)) {
               return false;

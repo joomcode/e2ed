@@ -56,7 +56,9 @@ export const processTests = async ({
       const testId: unknown = parsed.options?.['meta']?.[testIdentifierKey as never];
 
       if (testId !== undefined) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string
         setReadonlyProperty(testReport, 'testIdentifier', String(testId));
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string
         setReadonlyProperty(testReport, testIdentifierKey as 'testIdentifier', String(testId));
       }
     } catch (error) {

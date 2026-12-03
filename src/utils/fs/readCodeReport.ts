@@ -17,7 +17,7 @@ const getParseErrors = (serializedParseErrors: SerializedParseErrors): ParseErro
       path,
       {error: new Error(error), source},
     ]),
-  ) as ParseErrors;
+  );
 
 /**
  * Reads `CodeReport` from temporary directory.

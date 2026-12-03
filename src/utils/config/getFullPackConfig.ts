@@ -19,7 +19,7 @@ export const getFullPackConfig = <
   TestMeta = unknown,
 >(): FullPackConfig<CustomPackProperties, CustomReportProperties, SkipTests, TestMeta> => {
   if (updatedConfig === undefined) {
-    // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+    // eslint-disable-next-line global-require
     const fullPackConfig = require<typeof import('../../config')>('../../config').default;
 
     updatedConfig = fullPackConfig;

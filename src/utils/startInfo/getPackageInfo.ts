@@ -32,7 +32,7 @@ export const getPackageInfo = (
 
   const packageJsonPath = join(definedPackagePath, 'package.json');
 
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires, import/no-dynamic-require
+  // eslint-disable-next-line global-require, import/no-dynamic-require
   const {version} = require<{version: string}>(packageJsonPath);
 
   return {packagePath: definedPackagePath, version};

@@ -11,7 +11,7 @@ export const readEventFromFile = (fileName: string): Promise<string | undefined>
   const filePath = join(EVENTS_DIRECTORY_PATH, fileName);
 
   return readFile(filePath, READ_FILE_OPTIONS).catch((error: unknown) => {
-    // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+    // eslint-disable-next-line global-require
     const {generalLog} = require<typeof import('../generalLog')>('../generalLog');
 
     generalLog(`Caught an error on reading text of test run event from file "${fileName}"`, {

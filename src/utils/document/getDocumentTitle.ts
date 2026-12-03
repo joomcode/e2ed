@@ -12,11 +12,9 @@ let clientGetDocumentTitle: ClientFunction<[], string> | undefined;
  * Get current document title.
  */
 export const getDocumentTitle = async (): Promise<string> => {
-  if (clientGetDocumentTitle === undefined) {
-    clientGetDocumentTitle = createClientFunction<[], string>(() => document.title, {
-      name: 'getDocumentTitle',
-    });
-  }
+  clientGetDocumentTitle ??= createClientFunction<[], string>(() => document.title, {
+    name: 'getDocumentTitle',
+  });
 
   const title = await clientGetDocumentTitle();
 

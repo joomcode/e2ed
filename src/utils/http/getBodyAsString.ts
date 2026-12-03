@@ -11,5 +11,6 @@ export const getBodyAsString = (originalBody: unknown, isBodyInJsonFormat: boole
     return originalBody;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   return isBodyInJsonFormat ? JSON.stringify(originalBody) : String(originalBody);
 };

@@ -43,7 +43,7 @@ type Options = Readonly<{
  */
 export const waitForRequest = (async <SomeRequest extends Request>(
   predicate: RequestPredicate<SomeRequest>,
-  triggerOrOptions?: Options | Trigger | undefined,
+  triggerOrOptions?: Options | Trigger,
   options?: Options,
 ): Promise<RequestWithUtcTimeInMs<SomeRequest>> => {
   setCustomInspectOnFunction(predicate);

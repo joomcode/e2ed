@@ -68,7 +68,7 @@ export type OptionalIfValueIncludeDefault<
   Key extends string,
   Value,
   DefaultValue,
-> = DefaultValue extends Value ? {[K in Key]?: Value} : {[K in Key]: Value};
+> = DefaultValue extends Value ? Partial<Record<Key, Value>> : Record<Key, Value>;
 
 /**
  * Takes a union, and returns the intersection of the elements of the union.

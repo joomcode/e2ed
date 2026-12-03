@@ -9,5 +9,5 @@ export type StringForLogs = Readonly<{
   [custom]: (this: StringForLogs) => string;
   toJSON: (this: StringForLogs) => string;
 }> &
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
   String;

@@ -54,7 +54,7 @@ const absoluteCompiledUserlandPackPath = join(
   pathFromCompiledConfigDirectoryToCompiledPack,
 );
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/no-dynamic-require
+// eslint-disable-next-line import/no-dynamic-require
 const userlandPack = require<{pack: UserlandPack}>(absoluteCompiledUserlandPackPath).pack;
 
 const pathToTestFile = e2edEnvironment[PATH_TO_TEST_FILE_VARIABLE_NAME];

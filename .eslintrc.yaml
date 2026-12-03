@@ -21,6 +21,7 @@ rules:
   complexity: [error, {max: 12}]
   consistent-return: off
   curly: [error, all]
+  default-case: off
   default-param-last: off
   dot-notation: off
   import/exports-last: error
@@ -152,11 +153,11 @@ rules:
         - ['^\.\./\.\./.*\u0000$']
         - ['^\.\./.*\u0000$']
         - ['^\..*\u0000$']
+  quotes: [error, single, {avoidEscape: true}]
   sort-keys: [error, asc, {caseSensitive: true, natural: false}]
   typescript-sort-keys/string-enum: error
   '@typescript-eslint/adjacent-overload-signatures': error
   '@typescript-eslint/array-type': error
-  '@typescript-eslint/ban-types': [error, {extendDefaults: true, types: {'{}': false}}]
   '@typescript-eslint/class-literal-property-style': error
   '@typescript-eslint/consistent-generic-constructors': error
   '@typescript-eslint/consistent-indexed-object-style': error
@@ -183,6 +184,7 @@ rules:
     - {selector: typeLike, format: [StrictPascalCase]}
     - {selector: [objectLiteralProperty, typeProperty], format: null, modifiers: [requiresQuotes]}
     - {selector: [classProperty, typeMethod], filter: '^toJSON$', format: null}
+  '@typescript-eslint/no-empty-object-type': [error, {allowObjectTypes: always}]
   '@typescript-eslint/no-import-type-side-effects': error
   '@typescript-eslint/no-inferrable-types': off
   '@typescript-eslint/no-invalid-void-type':
@@ -198,6 +200,7 @@ rules:
       ignoreReadonlyClassProperties: true
       ignoreTypeIndexes: true
   '@typescript-eslint/no-namespace': [error, {allowDeclarations: true}]
+  '@typescript-eslint/no-require-imports': off
   '@typescript-eslint/no-shadow': error
   '@typescript-eslint/no-unnecessary-boolean-literal-compare': off
   '@typescript-eslint/no-unnecessary-qualifier': error
@@ -223,8 +226,9 @@ rules:
   '@typescript-eslint/prefer-namespace-keyword': error
   '@typescript-eslint/prefer-nullish-coalescing': error
   '@typescript-eslint/prefer-optional-chain': error
+  '@typescript-eslint/prefer-promise-reject-errors':
+    [error, {allowThrowingAny: true, allowThrowingUnknown: true}]
   '@typescript-eslint/prefer-readonly': error
-  '@typescript-eslint/quotes': [error, single, {avoidEscape: true}]
   '@typescript-eslint/require-array-sort-compare': error
   '@typescript-eslint/return-await': [error, never]
   '@typescript-eslint/sort-type-constituents': [error, {checkIntersections: false}]

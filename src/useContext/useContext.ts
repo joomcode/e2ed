@@ -27,9 +27,7 @@ export const useContext = (<Type>(defaultValue?: Type) => {
   const set = (value: Type): void => {
     const page: PageWithCtx = getInternalPlaywrightPage();
 
-    if (page.ctx === undefined) {
-      page.ctx = Object.create(null) as {};
-    }
+    page.ctx ??= Object.create(null) as {};
 
     if ((page.ctx as Partial<Context<Type>>).contexts === undefined) {
       (page.ctx as Partial<Context<Type>>).contexts = {};
@@ -52,9 +50,7 @@ export const useContext = (<Type>(defaultValue?: Type) => {
     const get = (): Type | undefined => {
       const page: PageWithCtx = getInternalPlaywrightPage();
 
-      if (page.ctx === undefined) {
-        page.ctx = Object.create(null) as {};
-      }
+      page.ctx ??= Object.create(null) as {};
 
       const {contexts}: Partial<Context<Type>> = page.ctx;
 
@@ -70,9 +66,7 @@ export const useContext = (<Type>(defaultValue?: Type) => {
   const getWithDefaultValue = (): Type => {
     const page: PageWithCtx = getInternalPlaywrightPage();
 
-    if (page.ctx === undefined) {
-      page.ctx = Object.create(null) as {};
-    }
+    page.ctx ??= Object.create(null) as {};
 
     const {contexts}: Partial<Context<Type>> = page.ctx;
 

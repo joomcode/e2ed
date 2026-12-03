@@ -12,12 +12,10 @@ let clientGetDocumentCookie: ClientFunction<[], CookieHeaderString> | undefined;
  * Get current document cookie.
  */
 export const getDocumentCookie = async (): Promise<CookieHeaderString> => {
-  if (clientGetDocumentCookie === undefined) {
-    clientGetDocumentCookie = createClientFunction<[], CookieHeaderString>(
-      () => document.cookie as CookieHeaderString,
-      {name: 'getDocumentCookie'},
-    );
-  }
+  clientGetDocumentCookie ??= createClientFunction<[], CookieHeaderString>(
+    () => document.cookie as CookieHeaderString,
+    {name: 'getDocumentCookie'},
+  );
 
   const cookie = await clientGetDocumentCookie();
 

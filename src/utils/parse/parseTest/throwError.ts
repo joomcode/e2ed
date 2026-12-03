@@ -9,13 +9,13 @@ const defaultStatementLength = 400;
  * Throw `ParseTestError`.
  * @internal
  */
-export const throwError: (
+// eslint-disable-next-line @typescript-eslint/max-params
+export function throwError(
   context: ParseTestContext,
   message: string,
   start: number,
-  end?: number,
-  // eslint-disable-next-line @typescript-eslint/max-params
-) => never = (context, message, start, end = start + defaultStatementLength) => {
+  end: number = start + defaultStatementLength,
+): never {
   const lineColumn = getLineColumnByIndex(context, start);
 
   const error = new ParseTestError(message);
@@ -25,4 +25,4 @@ export const throwError: (
   error.source = context.source.slice(start, end);
 
   throw error;
-};
+}

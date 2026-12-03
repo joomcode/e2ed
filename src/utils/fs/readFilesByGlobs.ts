@@ -21,7 +21,7 @@ export async function* readFilesByGlobs(
   let globsInFlight = patterns.length;
   let isFinished = false;
   let readsInFlight = 0;
-  let globError: unknown;
+  let globError: Readonly<{error: unknown}> | undefined;
 
   let signalUpdate!: () => void;
   let update!: Promise<void>;
@@ -83,7 +83,7 @@ export async function* readFilesByGlobs(
           startRead(path);
         }
       } catch (error) {
-        globError ??= error;
+        globError ??= {error};
       } finally {
         globsInFlight -= 1;
         signalUpdate();
@@ -94,7 +94,7 @@ export async function* readFilesByGlobs(
   try {
     while (completedReads.size > 0 || readsInFlight > 0 || globsInFlight > 0) {
       if (globError !== undefined) {
-        throw globError;
+        throw globError.error;
       }
 
       if (completedReads.size === 0) {
@@ -117,7 +117,7 @@ export async function* readFilesByGlobs(
     }
 
     if (globError !== undefined) {
-      throw globError;
+      throw globError.error;
     }
   } finally {
     isFinished = true;

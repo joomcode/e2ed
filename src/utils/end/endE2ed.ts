@@ -40,11 +40,7 @@ export const endE2ed = (definedEndE2edReason: EndE2edReason): void => {
     testsSubprocess.kill();
   }
 
-  if (
-    playwrightSubprocess !== undefined &&
-    playwrightSubprocess.exitCode === null &&
-    playwrightSubprocess.signalCode === null
-  ) {
+  if (playwrightSubprocess?.exitCode === null && playwrightSubprocess.signalCode === null) {
     console.log(`Kill Playwright subprocess (reason: ${definedEndE2edReason})`);
 
     // In explore mode tests wait for their bound browsers, so only `SIGINT` interrupts them.

@@ -23,10 +23,8 @@ export const fullMocks: FullMocks = {
   getResponseFromFullMocks: ({requestKind, responseWithRequest}) => {
     const response = responseWithRequest ?? {statusCode: BAD_REQUEST_STATUS_CODE};
 
-    if (log === undefined) {
-      // eslint-disable-next-line
-      log = (require('e2ed/utils') as typeof import('e2ed/utils')).log;
-    }
+    // eslint-disable-next-line
+    log ??= (require('e2ed/utils') as typeof import('e2ed/utils')).log;
 
     log(`Apply mock for request "${requestKind}"`, {response}, LogEventType.Util);
 

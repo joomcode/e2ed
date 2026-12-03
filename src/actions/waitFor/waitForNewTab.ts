@@ -23,7 +23,7 @@ type WaitForNewTab = ((trigger: Trigger | undefined, options?: Options) => Promi
  * Waits for opening of new tab and returns this tab.
  */
 export const waitForNewTab = (async (
-  triggerOrOptions?: Options | Trigger | undefined,
+  triggerOrOptions?: Options | Trigger,
   options?: Options,
 ): Promise<Tab> => {
   const trigger = typeof triggerOrOptions === 'function' ? triggerOrOptions : undefined;

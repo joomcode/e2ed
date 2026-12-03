@@ -49,16 +49,18 @@ export const getPromiseWithResolveAndReject = <
     reject?.(error as RejectValue);
   };
 
-  const timeoutId = setTimeout(
-    (async () => {
-      try {
-        await rejectTimeoutFunction();
-      } catch (error) {
-        setCustomInspectOnFunction(rejectTimeoutFunction);
+  const rejectByTimeout = async (): Promise<void> => {
+    try {
+      await rejectTimeoutFunction();
+    } catch (error) {
+      setCustomInspectOnFunction(rejectTimeoutFunction);
 
-        generalLog('Reject timeout function rejected with error', {error, rejectTimeoutFunction});
-      }
-    }) as () => void,
+      generalLog('Reject timeout function rejected with error', {error, rejectTimeoutFunction});
+    }
+  };
+
+  const timeoutId = setTimeout(
+    () => void rejectByTimeout(),
     ARE_TIMEOUTS_DISABLED || isUiMode ? MAX_TIMEOUT_IN_MS : timeoutInMs,
   );
 
