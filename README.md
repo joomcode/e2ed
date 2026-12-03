@@ -264,6 +264,17 @@ and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
 Additions to documents are written as explicit deltas ("instead of X do Y", "additionally do Z");
 a line `<!-- e2ed-ai include: <path> -->` in any of them is replaced by the content of the file.
 
+To use the pipeline in Claude Code, install it once on the computer (from any project with `e2ed`):
+
+```sh
+npx e2ed-install-ai
+```
+
+It puts to the configuration directory of Claude Code (`CLAUDE_CONFIG_DIR` or `~/.claude`) skills `e2ed-ai`
+(the pipeline itself, run it by `/e2ed-ai <path to .feature file>`) and `e2ed-locators` (rules of placing locators),
+and agents `e2ed-ai-implementer` and `e2ed-ai-reviewer`. These files are only stable pointers:
+all instructions are taken from `e2ed` of the project, so after updating `e2ed` there is no need to reinstall.
+
 ### Basic fields of pack config
 
 The [pack](autotests/packs/allTests.ts) is a single `ts` file

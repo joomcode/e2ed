@@ -13,6 +13,7 @@
     "e2ed": "./bin/localEntrypoint.js",
     "e2ed-ai": "./bin/ai.js",
     "e2ed-init": "./bin/init.js",
+    "e2ed-install-ai": "./bin/installAi.js",
     "e2ed-install-browsers": "./bin/installBrowsers.js"
   },
   "bugs": "https://github.com/joomcode/e2ed/issues",

@@ -1,58 +1,14 @@
 /* eslint-disable max-lines */
 
-import {spawnSync} from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {dirname, join} from 'node:path';
+import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 
 import {test} from 'autotests';
+import {createAiProject, runAi} from 'autotests/utils';
 import {expect} from 'e2ed';
 import {getFullTestRunsSummary, readHtmlReport} from 'e2ed/utils';
 
 import type {FullTestRun} from 'e2ed/types';
-
-type Result = Readonly<{exitCode: number | null; stderr: string; stdout: string}>;
-
-const e2edDirectory = dirname(require.resolve('e2ed/package.json'));
-
-/**
- * Creates temporary project with `autotests` directory and `e2ed` in `node_modules`.
- */
-const createProject = (): string => {
-  const projectDirectory = mkdtempSync(join(tmpdir(), 'e2ed-ai-'));
-
-  mkdirSync(join(projectDirectory, 'node_modules'));
-  symlinkSync(e2edDirectory, join(projectDirectory, 'node_modules', 'e2ed'), 'junction');
-
-  for (const directory of ['ai', 'docs/nested', 'specs/feature']) {
-    mkdirSync(join(projectDirectory, 'autotests', directory), {recursive: true});
-  }
-
-  writeFileSync(join(projectDirectory, 'autotests/specs/feature/main.feature'), 'Feature: Main\n');
-
-  return projectDirectory;
-};
-
-/**
- * Runs `e2ed-ai` in the specified directory exactly as AI pipeline runs it.
- */
-const runAi = (cwd: string, ...args: readonly string[]): Result => {
-  const {status, stderr, stdout} = spawnSync(
-    process.execPath,
-    ['-e', "require('e2ed/bin/ai')", '--', ...args],
-    {cwd, encoding: 'utf8'},
-  );
-
-  return {exitCode: status, stderr, stdout};
-};
 
 /**
  * Creates text of HTML report with test runs (in the format of `JsonData` component).
@@ -87,7 +43,7 @@ const createTestRun = (name: string, status: string, runError?: string): object 
 
 // eslint-disable-next-line max-lines-per-function, max-statements
 test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
-  const projectDirectory = createProject();
+  const projectDirectory = createAiProject();
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
 
   try {
