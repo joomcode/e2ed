@@ -6,7 +6,7 @@
 export const clickOnScreenshot = (element: HTMLElement): void => {
   const image = element.firstElementChild as HTMLImageElement | null;
 
-  if (image === null || image.tagName !== 'IMG') {
+  if (image?.tagName !== 'IMG') {
     // eslint-disable-next-line no-console
     console.error('Cannot find element <image> in clicked button', element);
 

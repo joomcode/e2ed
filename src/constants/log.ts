@@ -1,11 +1,18 @@
 import {ConsoleBackgroundColor} from './color';
 import {TestRunStatus} from './testRun';
 
+import type {StepKind} from 'parse-gherkin';
+
 /**
  * Additional timeout for steps inside actions.
  * @internal
  */
 export const ADDITIONAL_STEP_TIMEOUT = 1_000;
+
+/**
+ * Message of log for backend response error.
+ */
+export const BACKEND_RESPONSE_ERROR_LOG_MESSAGE = 'Got a backend response (';
 
 /**
  * Message of log for backend responses.
@@ -44,21 +51,24 @@ export const enum LogEventType {
 /**
  * `LogEvent` types of steps.
  */
-export const LOG_EVENT_STEP_TYPES: [
-  LogEventType.Given,
-  LogEventType.When,
-  LogEventType.Then,
-  LogEventType.And,
-  LogEventType.But,
-  LogEventType.Star,
-] = [
-  LogEventType.Given,
-  LogEventType.When,
-  LogEventType.Then,
-  LogEventType.And,
-  LogEventType.But,
-  LogEventType.Star,
-] as const;
+export const LOG_EVENT_STEP_TYPES_MAP: Readonly<
+  Record<
+    | LogEventType.And
+    | LogEventType.But
+    | LogEventType.Given
+    | LogEventType.Star
+    | LogEventType.Then
+    | LogEventType.When,
+    StepKind
+  >
+> = {
+  [LogEventType.Given]: 'Given',
+  [LogEventType.When]: 'When',
+  [LogEventType.Then]: 'Then',
+  [LogEventType.And]: 'And',
+  [LogEventType.But]: 'But',
+  [LogEventType.Star]: '*',
+};
 
 /**
  * Background color of log message by test run status.

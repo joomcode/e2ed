@@ -9,6 +9,8 @@ export {getLastLogEventTimeInMs, writeLogEventTime} from './logIsoString';
 /** @internal */
 export {readApiStatistics} from './readApiStatistics';
 /** @internal */
+export {readCodeReport} from './readCodeReport';
+/** @internal */
 export {readCompletedTestRuns} from './readCompletedTestRuns';
 /** @internal */
 export {readEventFromFile} from './readEventFromFile';
@@ -27,6 +29,8 @@ export {readStartInfo} from './readStartInfo';
 export {removeDirectory} from './removeDirectory';
 /** @internal */
 export {writeApiStatistics} from './writeApiStatistics';
+/** @internal */
+export {writeCodeReport} from './writeCodeReport';
 /** @internal */
 export {writeCompletedTestRun} from './writeCompletedTestRun';
 export {writeFile} from './writeFile';

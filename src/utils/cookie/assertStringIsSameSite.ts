@@ -13,8 +13,6 @@ export function assertStringIsSameSite(string: string): asserts string is SameSi
     case 'None':
     case 'Strict':
       return;
-
-    // no default
   }
 
   // @ts-expect-error: unreachable code

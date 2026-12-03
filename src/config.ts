@@ -9,11 +9,11 @@ import {
   ABSOLUTE_PATH_TO_INSTALLED_E2ED_DIRECTORY,
   ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
   AFTER_ERROR_IN_TEST_TIMEOUT_IN_MS,
+  ARE_TIMEOUTS_DISABLED,
   COMPILED_USERLAND_CONFIG_DIRECTORY,
   e2edEnvironment,
   EXPECTED_SCREENSHOTS_DIRECTORY_PATH,
   INTERNAL_REPORTS_DIRECTORY_PATH,
-  IS_DEBUG,
   MAX_TIMEOUT_IN_MS,
   PATH_TO_TEST_FILE_VARIABLE_NAME,
   TESTS_DIRECTORY_PATH,
@@ -54,7 +54,7 @@ const absoluteCompiledUserlandPackPath = join(
   pathFromCompiledConfigDirectoryToCompiledPack,
 );
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/no-dynamic-require
+// eslint-disable-next-line import/no-dynamic-require
 const userlandPack = require<{pack: UserlandPack}>(absoluteCompiledUserlandPackPath).pack;
 
 const pathToTestFile = e2edEnvironment[PATH_TO_TEST_FILE_VARIABLE_NAME];
@@ -91,7 +91,7 @@ setCustomInspectOnFunction(mapLogPayloadInConsole);
 setCustomInspectOnFunction(mapLogPayloadInLogFile);
 setCustomInspectOnFunction(mapLogPayloadInReport);
 
-if (IS_DEBUG || isUiMode) {
+if (ARE_TIMEOUTS_DISABLED || isUiMode) {
   setReadonlyProperty(userlandPack, 'packTimeout', MAX_TIMEOUT_IN_MS);
   setReadonlyProperty(userlandPack, 'testIdleTimeout', MAX_TIMEOUT_IN_MS);
   setReadonlyProperty(userlandPack, 'testTimeout', MAX_TIMEOUT_IN_MS);

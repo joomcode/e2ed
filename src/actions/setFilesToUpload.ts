@@ -16,10 +16,11 @@ export const setFilesToUpload = async (
   files: Files,
   options: Options = {},
 ): Promise<void> => {
+  const fileNames = [files].flat().map((file) => (typeof file === 'string' ? file : file.name));
   const hasManyFiles = Array.isArray(files) && files.length > 0;
 
   await step(
-    `Populate file upload input with file${hasManyFiles ? 's' : ''} "${String(files)}"`,
+    `Populate file upload input with file${hasManyFiles ? 's' : ''} "${fileNames.join(', ')}"`,
     async () => {
       await selector.getPlaywrightLocator().setInputFiles(files, options);
     },

@@ -55,10 +55,12 @@ export const fillTestErrors = (
   const testSteps = getTestStepsWithReference(test);
 
   const comparisonErrors = getStepComparisonErrors({
-    scenarioReference,
-    scenarioSteps,
-    testReference,
-    testSteps,
+    actualLabel: 'test',
+    actualReference: testReference,
+    actualSteps: testSteps,
+    expectedLabel: 'scenario',
+    expectedReference: scenarioReference,
+    expectedSteps: scenarioSteps,
   });
 
   errors.push(...comparisonErrors);

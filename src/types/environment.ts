@@ -17,6 +17,7 @@ import type {RunLabel} from './runLabel';
 export type E2edEnvironment = {
   [key: string]: string | undefined;
   ['E2ED_DEBUG']?: string;
+  ['E2ED_EXPLORE']?: string;
   ['E2ED_ORIGIN']?: string;
   ['E2ED_TERMINATION_SIGNAL']?: NodeJS.Signals;
   [PATH_TO_PACK_VARIABLE_NAME]?: string;

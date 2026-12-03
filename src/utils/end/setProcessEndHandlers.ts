@@ -19,7 +19,7 @@ const endHandler = (signal: NodeJS.Signals): void => {
 
   endE2ed(EndE2edReason.ProcessEndSignal);
 
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  // eslint-disable-next-line global-require
   const {registerEndE2edRunEvent} = require<typeof import('../events')>('../events');
 
   void registerEndE2edRunEvent();

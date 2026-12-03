@@ -1,4 +1,4 @@
-import type {DoBeforePack} from 'autotests/configurator';
+import type {DoBeforePack} from 'autotests/configurator/types';
 
 const setInternalPackRunId: DoBeforePack = ({fullPackConfig, startTimeInMs}) => ({
   ...fullPackConfig,

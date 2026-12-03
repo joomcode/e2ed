@@ -11,6 +11,7 @@ import {isUiMode} from '../uiMode';
 
 import {beforeRunFirstTest} from './beforeRunFirstTest';
 import {stripExtraLogs} from './stripExtraLogs';
+import {setPlaywrightSubprocess} from './subprocess';
 
 import type {RunRetryOptions} from '../../types/internal';
 
@@ -63,6 +64,8 @@ export const runTests = async ({runLabel}: RunRetryOptions): Promise<void> => {
         execArgv: [],
         stdio: 'pipe',
       });
+
+      setPlaywrightSubprocess(playwrightProcess);
 
       playwrightProcess.stdout?.on('data', (data) => {
         const stringData = stripExtraLogs(String(data).trim()).trim();

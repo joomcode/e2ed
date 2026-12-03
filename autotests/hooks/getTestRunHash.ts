@@ -1,4 +1,4 @@
-import type {GetTestRunHash} from 'autotests/configurator';
+import type {GetTestRunHash} from 'autotests/configurator/types';
 
 /**
  * This hook is used before runnig the test to get unique test run hash.

@@ -1,3 +1,9 @@
+export {
+  AI_LITE_REPORT_FILE_NAME,
+  AI_LOG_FILE_NAME,
+  AI_REPORT_FILE_NAME,
+  AI_TEST_FILE_GLOBS_VARIABLE_NAME,
+} from './ai';
 /** @internal */
 export {attributesOptions} from './attributesOptions';
 /** @internal */
@@ -7,7 +13,13 @@ export {ConsoleBackgroundColor} from './color';
 /** @internal */
 export {MAX_TIMEOUT_IN_MS} from './debug';
 export {EndE2edReason, ExitCode} from './end';
-export {DEBUG_PORT, IS_DEBUG, RunEnvironment} from './environment';
+export {
+  ARE_TIMEOUTS_DISABLED,
+  DEBUG_PORT,
+  IS_DEBUG,
+  IS_EXPLORE,
+  RunEnvironment,
+} from './environment';
 /** @internal */
 export {
   e2edEnvironment,
@@ -40,8 +52,9 @@ export {
   MAX_STRING_LENGTH_IN_PRINTED_VALUE,
 } from './inspect';
 export {
+  BACKEND_RESPONSE_ERROR_LOG_MESSAGE,
   BACKEND_RESPONSES_LOG_MESSAGE,
-  LOG_EVENT_STEP_TYPES,
+  LOG_EVENT_STEP_TYPES_MAP,
   LogEventStatus,
   LogEventType,
 } from './log';
@@ -58,6 +71,7 @@ export {
   ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
   API_STATISTICS_PATH,
   AUTOTESTS_DIRECTORY_PATH,
+  CODE_REPORT_PATH,
   COMPILED_USERLAND_CONFIG_DIRECTORY,
   COMPLETED_TEST_RUNS_PATH,
   CONFIG_PATH,

@@ -15,9 +15,11 @@ export const exitFromE2ed = async (
 
   const exitCode = globalExitCode ?? exitCodeFromReport;
 
-  generalLog(`Exit from e2ed with code ${exitCode}`);
+  try {
+    generalLog(`Exit from e2ed with code ${exitCode}`);
 
-  await writeLogsToFile();
-
-  process.exit(exitCode);
+    await writeLogsToFile();
+  } finally {
+    process.exit(exitCode);
+  }
 };

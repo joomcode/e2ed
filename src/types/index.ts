@@ -2,6 +2,7 @@
 
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
 export type {Trigger} from './actions';
+export type {AiRunId, AiRunStatus, AiState, AiStateManagedFields, AiTestsRun} from './ai';
 export type {
   ApiStatistics,
   PageName,
@@ -20,7 +21,9 @@ export type {
   ScenarioReport,
   SourceIterable,
   SourcePath,
+  StepReferenceLabel,
   StepTokens,
+  StepWithReference,
   TestReport,
 } from './codeReport';
 export type {BrowserName} from './config';
@@ -124,7 +127,7 @@ export type {
   IsIncludeUndefined,
   Void,
 } from './undefined';
-export type {CreatePackSpecificTypes, GetTestIdentifierKey} from './userland';
+export type {CreatePackSpecificTypes, GetSteps, GetTestIdentifierKey} from './userland';
 export type {
   Any,
   GetParamsType,

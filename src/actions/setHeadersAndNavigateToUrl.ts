@@ -6,8 +6,9 @@ import {getPlaywrightPage} from '../useContext';
 import {assertValueIsDefined} from '../utils/asserts';
 import {getFullPackConfig} from '../utils/config';
 import {generalLog} from '../utils/generalLog';
-import {applyHeadersMapper} from '../utils/headers';
+import {applyHeadersMapper, getHeaderValue} from '../utils/headers';
 
+import {addChangedCookiesToContext} from './addChangedCookiesToContext';
 import {navigateToUrl} from './navigateToUrl';
 
 import type {
@@ -23,7 +24,12 @@ import type {
  */
 export const setHeadersAndNavigateToUrl = async (
   url: Url,
-  {mapRequestHeaders, mapResponseHeaders, skipLogs = false}: MapOptions,
+  {
+    mapRequestHeaders,
+    mapResponseHeaders,
+    skipAddingCookiesToContext = false,
+    skipLogs = false,
+  }: MapOptions,
   navigateToUrlOptions?: NavigateToUrlOptions,
 ): Promise<NavigationReturn> => {
   let navigationReturn: NavigationReturn | undefined;
@@ -69,10 +75,20 @@ export const setHeadersAndNavigateToUrl = async (
           url,
           AsyncLocalStorage.bind(async (route, request) => {
             const headers = request.headers();
+            const originalCookieHeader = getHeaderValue(headers, 'cookie');
 
             applyHeadersMapper(headers, mapRequestHeaders);
 
             requestHeaders = headers;
+
+            if (!skipAddingCookiesToContext) {
+              await addChangedCookiesToContext({
+                cookieHeader: getHeaderValue(headers, 'cookie'),
+                originalCookieHeader,
+                skipLogs,
+                url: request.url() as Url,
+              });
+            }
 
             await route.fallback({headers});
           }),

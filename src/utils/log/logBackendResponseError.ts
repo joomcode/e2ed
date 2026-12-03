@@ -1,4 +1,8 @@
-import {LogEventStatus, LogEventType} from '../../constants/internal';
+import {
+  BACKEND_RESPONSE_ERROR_LOG_MESSAGE,
+  LogEventStatus,
+  LogEventType,
+} from '../../constants/internal';
 
 import {log} from './log';
 
@@ -13,7 +17,7 @@ export const logBackendResponseError = (
   payload: Payload,
 ): void => {
   log(
-    `Got a backend response (${statusCode}) with error on ${url}`,
+    `${BACKEND_RESPONSE_ERROR_LOG_MESSAGE}${statusCode}) with error on ${url}`,
     {...payload, logEventStatus: LogEventStatus.Failed},
     LogEventType.InternalUtil,
   );

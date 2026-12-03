@@ -15,5 +15,4 @@ const e2edRunPromise = registerStartE2edRunEvent()
   .then(runPackWithRetries)
   .catch(logStartE2edError);
 
-// eslint-disable-next-line @typescript-eslint/no-misused-promises
 void e2edRunPromise.finally(registerEndE2edRunEvent);

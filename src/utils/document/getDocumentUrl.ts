@@ -12,11 +12,9 @@ let clientGetDocumentUrl: ClientFunction<[], Url> | undefined;
  * Get current document url.
  */
 export const getDocumentUrl = async (): Promise<Url> => {
-  if (clientGetDocumentUrl === undefined) {
-    clientGetDocumentUrl = createClientFunction<[], Url>(() => document.URL as Url, {
-      name: 'getDocumentUrl',
-    });
-  }
+  clientGetDocumentUrl ??= createClientFunction<[], Url>(() => document.URL as Url, {
+    name: 'getDocumentUrl',
+  });
 
   const url = await clientGetDocumentUrl();
 

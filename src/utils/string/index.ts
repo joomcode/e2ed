@@ -1,0 +1,1 @@
+export {getCamelCaseFileName} from './getCamelCaseFileName';

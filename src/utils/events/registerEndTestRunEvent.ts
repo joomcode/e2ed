@@ -1,5 +1,5 @@
 import {isLocalRun} from '../../configurator';
-import {IS_DEBUG, TestRunStatus} from '../../constants/internal';
+import {IS_DEBUG, IS_EXPLORE, TestRunStatus} from '../../constants/internal';
 import {getApiStatistics} from '../../context/apiStatistics';
 import {getPlaywrightPage} from '../../useContext';
 
@@ -10,6 +10,7 @@ import {generalLog, writeLogsToFile} from '../generalLog';
 import {setReadonlyProperty} from '../object';
 import {getUserlandHooks} from '../userland';
 
+import {bindBrowserForExploration} from './bindBrowserForExploration';
 import {calculateTestRunStatus} from './calculateTestRunStatus';
 import {getRegroupedSteps} from './getRegroupedSteps';
 import {getTestRunEvent} from './getTestRunEvent';
@@ -22,6 +23,7 @@ import type {EndTestRunEvent, FullTestRun, RunHash, TestRun} from '../../types/i
  * Registers end test run event (for report) after test closing.
  * @internal
  */
+// eslint-disable-next-line max-statements
 export const registerEndTestRunEvent = async (endTestRunEvent: EndTestRunEvent): Promise<void> => {
   const {runId} = endTestRunEvent;
   const testRunEvent = getTestRunEvent(runId);
@@ -96,5 +98,9 @@ export const registerEndTestRunEvent = async (endTestRunEvent: EndTestRunEvent):
 
   if (IS_DEBUG && isLocalRun) {
     await getPlaywrightPage().pause();
+  }
+
+  if (IS_EXPLORE && isLocalRun && status !== TestRunStatus.Skipped) {
+    await bindBrowserForExploration({name, runId});
   }
 };

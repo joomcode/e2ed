@@ -30,7 +30,7 @@ export const applyAdditionalMatcher = (
 
     const actualValue =
       selectorArgs === undefined
-        ? (selector[property as keyof Selector] as Promise<unknown>)
+        ? (Reflect.get(selector, property) as Promise<unknown>)
         : (selector[property as keyof Selector] as Fn<unknown[], Promise<unknown>>)(
             ...selectorArgs,
           );

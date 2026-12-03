@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {isLocalRun} from 'e2ed/configurator';
 import {getHash, writeFile} from 'e2ed/utils';
 
-import type {MatchScreenshot} from 'autotests/configurator';
+import type {MatchScreenshot} from 'autotests/configurator/types';
 import type {FilePathFromRoot, Url} from 'e2ed/types';
 
 const getPath = (screenshotId: string) =>

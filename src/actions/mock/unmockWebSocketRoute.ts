@@ -47,7 +47,7 @@ export const unmockWebSocketRoute = async <RouteParams, SomeRequest, SomeRespons
 
         const page = getPlaywrightPage();
 
-        await page.unroute(requestsFilter);
+        await page.context().unroute(requestsFilter);
       }
     },
     {

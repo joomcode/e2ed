@@ -45,7 +45,7 @@ export const waitForResponse = (async <
   SomeResponse extends Response = Response,
 >(
   predicate: ResponsePredicate<SomeRequest, SomeResponse>,
-  triggerOrOptions?: Options | Trigger | undefined,
+  triggerOrOptions?: Options | Trigger,
   options?: Options,
 ): Promise<ResponseWithRequest<SomeRequest, SomeResponse>> => {
   setCustomInspectOnFunction(predicate);

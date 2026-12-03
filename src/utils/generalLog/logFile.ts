@@ -20,7 +20,13 @@ const writeLogsToFile = async (): Promise<void> => {
     return;
   }
 
-  const {logFileName} = getFullPackConfig();
+  let logFileName: string | null;
+
+  try {
+    ({logFileName} = getFullPackConfig());
+  } catch {
+    return;
+  }
 
   if (logFileName === null) {
     return;

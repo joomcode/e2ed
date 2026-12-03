@@ -1,0 +1,49 @@
+/**
+ * Texts of `e2ed-ai help` for each subcommand.
+ * @internal
+ */
+export const helpTexts: Readonly<Record<string, string>> = {
+  browser: `e2ed-ai browser <aiRunId> <playwright-cli arguments...>
+  Runs playwright-cli (from Playwright of e2ed) in the directory of AI pipeline run,
+  so snapshots and other files of playwright-cli are saved there (in ".playwright-cli").
+  Use it to explore the page of a test, run by "e2ed-ai test --explore":
+  attach to the browser of the test by "e2ed-ai browser <aiRunId> attach <name>" (printed by "e2ed-ai test"),
+  then run commands in its session: "e2ed-ai browser <aiRunId> -s=<name> <command>" ("snapshot", "find",
+  "click", "fill", "eval", "requests", "console", "screenshot" and so on).
+  When done, close the page of the test ("-s=<name> tab-close"), so that the test and the tests run end.
+  Knowledge about playwright-cli: "e2ed-ai doc playwright-cli". Help of playwright-cli: "e2ed-ai browser <aiRunId> --help".`,
+  doc: `e2ed-ai doc <name>
+  Prints document of AI pipeline with all its layers, in order of increasing priority:
+  base instructions (from e2ed), project additions "autotests/ai/<name>.md" (committed)
+  and local additions "autotests/ai/<name>.local.md" (not committed, only for this computer).
+  Absent additions are just skipped. In case of contradiction, follow the later layer.
+  A line "<!-- e2ed-ai include: <path> -->" in any layer is replaced by the content of the file
+  (path is relative to the file with this line).
+  The base layer of document "playwright-cli" is the skill playwright-cli from Playwright.
+  Unknown document name is an error with the list of available documents.`,
+  help: `e2ed-ai help [subcommand]
+  Prints help for all subcommands or for one subcommand.`,
+  start: `e2ed-ai start <path to .feature file> [--new]
+  Starts AI pipeline run for the spec, or continues the last unfinished run for it
+  (with status "running" or "waitingForAnswer"); with "--new" always starts a new run.
+  Creates empty local additions "autotests/ai/e2ed-ai.local.md" on the first run in the project.
+  Prints JSON: aiRunId, isFirstRunInProject, isResumed, localMainDocumentPath, projectDirectory,
+  runDirectory ("autotests/reports/ai/<aiRunId>", all artifacts of the run are there), specPath, state.`,
+  state: `e2ed-ai state <aiRunId>
+e2ed-ai state <aiRunId> set <key> <value>
+e2ed-ai state <aiRunId> append <key> <value>
+e2ed-ai state <aiRunId> delete <key>
+  Prints state of AI pipeline run ("state.json" in the run directory), or changes one field and prints new state.
+  The state is changed only by this command. Value is parsed as JSON if it is valid JSON, otherwise it is a string
+  ("phase" and "status" are always strings). "append" adds value to array field (creates it, if absent).
+  "status" is one of: finished, running, stopped, waitingForAnswer.
+  Fields aiRunId, createdAt, e2edVersion, playwrightVersion, specPath, testsRuns, updatedAt are managed by e2ed-ai.`,
+  test: `e2ed-ai test <aiRunId> [--explore] <test files or globs...>
+  Runs tests by the pack "autotests/packs/ai.ts" (test files are relative to the current directory)
+  and waits for the end of e2ed. The output of e2ed is written to file; reports are moved to the directory
+  "<runDirectory>/tests-<number>". Then prints summary: end reason, counts of test runs by status,
+  short error of each failed test, pack errors and paths to the files. Exit code is the exit code of e2ed.
+  Each call is recorded in "testsRuns" of the state.
+  With "--explore" tests run in explore mode (without timeouts): after each test its browser stays open,
+  and the command prints how to attach to it (see "e2ed-ai help browser"); run the command in the background then.`,
+};

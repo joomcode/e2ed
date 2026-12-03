@@ -34,7 +34,7 @@ export const readEventsFromFiles = async (
     );
   }
 
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  // eslint-disable-next-line global-require
   const {generalLog} = require<typeof import('../generalLog')>('../generalLog');
 
   const newEventFiles = allEventFiles.filter((fileName) => !skippedEventFiles.includes(fileName));

@@ -14,6 +14,7 @@ export const getShallowCopyOfObjectForLogs = (value: object): Return => {
 
     if (property != null && (typeof property === 'object' || typeof property === 'function')) {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string
         copy[key] = String(property);
       } catch {
         const keys = Object.keys(property).join(', ');

@@ -34,6 +34,12 @@ export type MapHeaders = (this: void, headers: StringHeaders) => StringHeaders;
 export type MapOptions = Readonly<{
   mapRequestHeaders?: MapHeaders;
   mapResponseHeaders?: MapHeaders;
+  /**
+   * If `true`, cookies added or changed by `mapRequestHeaders` are not added to the browser context,
+   * so they are sent only with the navigation request itself (and are lost on its redirects).
+   * @default false
+   */
+  skipAddingCookiesToContext?: boolean;
   skipLogs?: boolean;
 }>;
 

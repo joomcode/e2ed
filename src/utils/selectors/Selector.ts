@@ -271,8 +271,6 @@ class Selector {
 
       case 'withText':
         return selector.getPlaywrightLocator().filter({hasText: args[0] as RegExp | string});
-
-      // no default
     }
   }
 

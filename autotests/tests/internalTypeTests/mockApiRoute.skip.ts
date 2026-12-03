@@ -69,7 +69,7 @@ void mockApiRoute(
       url,
     };
     const responseHeaders = {
-      referer: String(query),
+      referer: JSON.stringify(query),
       'x-request-id': 'Gd8obEgq81x',
     };
     const statusCode = method === 'GET' ? CREATED_STATUS_CODE : OK_STATUS_CODE;

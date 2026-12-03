@@ -28,39 +28,32 @@ export const getBorderCount = (value: string): Return => {
 
     assertValueIsDefined(codePoint, 'codePoint is defined', {value});
 
-    switch (true) {
-      case codePoint >= zeroCodePoint && codePoint <= nineCodePoint:
-        if (mode !== '0') {
-          borderCount += 1;
-        }
+    if (codePoint >= zeroCodePoint && codePoint <= nineCodePoint) {
+      if (mode !== '0') {
+        borderCount += 1;
+      }
 
-        mode = '0';
-        break;
+      mode = '0';
+    } else if (codePoint >= ACodePoint && codePoint <= ZCodePoint) {
+      if (mode !== 'A') {
+        borderCount += 1;
+      }
 
-      case codePoint >= ACodePoint && codePoint <= ZCodePoint:
-        if (mode !== 'A') {
-          borderCount += 1;
-        }
+      letterCount += 1;
+      mode = 'A';
+    } else if (codePoint >= aCodePoint && codePoint <= zCodePoint) {
+      if (mode !== 'a') {
+        borderCount += 1;
+      }
 
-        letterCount += 1;
-        mode = 'A';
-        break;
+      letterCount += 1;
+      mode = 'a';
+    } else {
+      if (mode !== '.') {
+        borderCount += 1;
+      }
 
-      case codePoint >= aCodePoint && codePoint <= zCodePoint:
-        if (mode !== 'a') {
-          borderCount += 1;
-        }
-
-        letterCount += 1;
-        mode = 'a';
-        break;
-
-      default:
-        if (mode !== '.') {
-          borderCount += 1;
-        }
-
-        mode = '.';
+      mode = '.';
     }
   }
 

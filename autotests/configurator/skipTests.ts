@@ -1,4 +1,4 @@
-import type {SkipTests} from 'autotests/configurator';
+import type {SkipTests} from 'autotests/configurator/types';
 
 /**
  * Get array of groups of skipped tests, grouped by skip reason.

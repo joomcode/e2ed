@@ -25,6 +25,7 @@ export type StartInfo<FullPackConfigArg = FullPackConfig> = Readonly<{
   fullPackConfig: FullPackConfigArg;
   installedE2edDirectoryPath: DirectoryPathFromRoot;
   isDebug: boolean;
+  isExplore: boolean;
   isUiMode: boolean;
   nodeVersion: string;
   pathToPack: FilePathFromRoot;

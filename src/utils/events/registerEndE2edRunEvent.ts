@@ -44,7 +44,7 @@ export const registerEndE2edRunEvent = async (): Promise<void> => {
     await removeDirectory(TMP_DIRECTORY_PATH);
 
     try {
-      await runAfterPackFunctions(liteReport);
+      await runAfterPackFunctions(liteReport, reportData.fullTestRuns, reportData.codeReport);
     } catch (error) {
       generalLog('Caught an error on run "after pack" functions', {error});
 

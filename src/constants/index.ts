@@ -1,5 +1,11 @@
+export {
+  AI_LITE_REPORT_FILE_NAME,
+  AI_LOG_FILE_NAME,
+  AI_REPORT_FILE_NAME,
+  AI_TEST_FILE_GLOBS_VARIABLE_NAME,
+} from './ai';
 export {EndE2edReason, ExitCode} from './end';
-export {DEBUG_PORT, IS_DEBUG} from './environment';
+export {ARE_TIMEOUTS_DISABLED, DEBUG_PORT, IS_DEBUG, IS_EXPLORE} from './environment';
 export {READ_FILE_OPTIONS} from './fs';
 export {
   BAD_REQUEST_STATUS_CODE,
@@ -10,8 +16,9 @@ export {
   OK_STATUS_CODE,
 } from './http';
 export {
+  BACKEND_RESPONSE_ERROR_LOG_MESSAGE,
   BACKEND_RESPONSES_LOG_MESSAGE,
-  LOG_EVENT_STEP_TYPES,
+  LOG_EVENT_STEP_TYPES_MAP,
   LogEventStatus,
   LogEventType,
 } from './log';

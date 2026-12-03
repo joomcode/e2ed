@@ -1,3 +1,4 @@
+export {addChangedCookiesToContext} from './addChangedCookiesToContext';
 export {
   assertDistanceBetweenSelectorsGte,
   assertDistanceBetweenSelectorsLte,

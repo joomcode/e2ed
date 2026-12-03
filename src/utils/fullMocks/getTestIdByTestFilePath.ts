@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 
 import {READ_FILE_OPTIONS} from '../../constants/internal';
 
-import {getHash} from '../getHash';
+import {getHash} from '../crypto';
 
 import type {FullMocksTestId, TestFilePath} from '../../types/internal';
 

@@ -1,11 +1,11 @@
 /* eslint-disable no-console */
 
+import {type EndE2edReason, IS_EXPLORE} from '../../constants/internal';
+
 import {generalLog} from '../generalLog';
-import {testsSubprocess} from '../tests';
+import {playwrightSubprocess, testsSubprocess} from '../tests';
 
 import {endE2edReason, setEndE2edReason} from './endReason';
-
-import type {EndE2edReason} from '../../constants/internal';
 
 /**
  * Ends e2ed run by end e2ed reason (kill tests subprocess and exit).
@@ -38,5 +38,12 @@ export const endE2ed = (definedEndE2edReason: EndE2edReason): void => {
     console.log(`Kill tests subprocess (reason: ${definedEndE2edReason})`);
 
     testsSubprocess.kill();
+  }
+
+  if (playwrightSubprocess?.exitCode === null && playwrightSubprocess.signalCode === null) {
+    console.log(`Kill Playwright subprocess (reason: ${definedEndE2edReason})`);
+
+    // In explore mode tests wait for their bound browsers, so only `SIGINT` interrupts them.
+    playwrightSubprocess.kill(IS_EXPLORE ? 'SIGINT' : 'SIGTERM');
   }
 };

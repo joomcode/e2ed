@@ -234,6 +234,47 @@ npm run e2ed:allTests ./autotests/tests/main/exists.ts -- --ui
 As a result, `Playwright` will launch its [UI-mode](https://playwright.dev/docs/test-ui-mode),
 allowing you to quickly rerun tests and see errors.
 
+### Mocks
+
+`mockApiRoute` and `mockWebSocketRoute` (from `e2ed/actions`) mock requests at the level of the whole test:
+the mock is registered on the browser context (via `browserContext.route` and `browserContext.routeWebSocket`),
+so it applies to all pages of the test (including tabs opened during the test, and requests of service workers in Chromium)
+and remains active after switching between tabs, until `unmockApiRoute`/`unmockWebSocketRoute` is called or the test ends.
+
+Routes registered directly on the page (via `page.route`) take precedence over these mocks:
+such a route can override a mock for its page, and if it calls `route.fallback()`, the request goes on to the mock.
+
+If "full mocks" are applied to the test (see the `fullMocks` field of pack config), `mockApiRoute` does nothing.
+
+### AI pipeline command
+
+`e2ed-ai` is an internal command of the AI pipeline, which writes autotests by Gherkin specs;
+it is used by the pipeline itself, not by humans. The pipeline runs it from any directory inside the project
+(so it always uses `e2ed` of this project):
+
+```sh
+node -e "require('e2ed/bin/ai')" -- help
+```
+
+`help` describes all subcommands: `doc` (documents of the pipeline with project additions `autotests/ai/<name>.md`
+and local additions `autotests/ai/<name>.local.md`), `start` and `state` (the run of the pipeline and its state
+in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`)
+and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
+
+Additions to documents are written as explicit deltas ("instead of X do Y", "additionally do Z");
+a line `<!-- e2ed-ai include: <path> -->` in any of them is replaced by the content of the file.
+
+To use the pipeline in Claude Code, install it once on the computer (from any project with `e2ed`):
+
+```sh
+npx e2ed-install-ai
+```
+
+It puts to the configuration directory of Claude Code (`CLAUDE_CONFIG_DIR` or `~/.claude`) skills `e2ed-ai`
+(the pipeline itself, run it by `/e2ed-ai <path to .feature file>`) and `e2ed-locators` (rules of placing locators),
+and agents `e2ed-ai-implementer` and `e2ed-ai-reviewer`. These files are only stable pointers:
+all instructions are taken from `e2ed` of the project, so after updating `e2ed` there is no need to reinstall.
+
 ### Basic fields of pack config
 
 The [pack](autotests/packs/allTests.ts) is a single `ts` file
@@ -432,6 +473,11 @@ The image must be based on the `e2ed` base image.
 from the root directory of the project. The project should have one common TypeScript config
 for both the application code and the autotest code.
 
+`stepTokens: Partial<Record<StepKind, string>> | null`: regular expressions (as strings) by which the code report
+finds steps in test files, by kind of Gherkin step (`Given`, `When`, `Then`, `And`, `But`, `*`),
+for example, `"Given": "^[ \t]*await Given\\("`. The steps found in a test are compared with the steps of its scenario.
+Steps of kinds not listed here are not searched for in tests; if `null`, no steps are searched for.
+
 `testIdentifierKey: Record<string, string>`: an object with a single field that serves as the test identifier key in the test `meta`.
 If the project does not use such a key, leave the object empty.
 
@@ -443,6 +489,13 @@ You can pass the following optional environment variables to the `e2ed` process 
 
 `E2ED_DEBUG`: run `e2ed` in debug mode if this variable is not empty. If this variable has the form `inspect-brk:9229`,
 then `nodejs` debugging is started on port `9229` (via `--inspect-brk=9229`).
+
+`E2ED_EXPLORE`: run `e2ed` in explore mode if this variable is not empty (for local run only).
+In this mode, timeouts are disabled (as in debug mode, but without debug mode itself), and after each test
+its browser remains open and is bound under the name `<E2ED_EXPLORE>-<runId>` (via `browser.bind`),
+so you can connect to it, for example, with `playwright-cli attach <name>`.
+The test ends when its page is closed (for example, by `playwright-cli tab-close`),
+or `e2ed` is stopped by a signal (`SIGINT`, `SIGTERM`, etc.).
 
 `E2ED_TERMINATION_SIGNAL`: the termination signal received by the `e2ed` process (if any).
 Typically this value is `'SIGUSR1'`.

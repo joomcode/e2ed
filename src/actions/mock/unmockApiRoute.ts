@@ -53,7 +53,7 @@ export const unmockApiRoute = async <
 
         const page = getPlaywrightPage();
 
-        await page.unroute(requestsFilter);
+        await page.context().unroute(requestsFilter);
       }
     },
     {

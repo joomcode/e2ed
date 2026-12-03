@@ -2,13 +2,14 @@ import type {PlaywrightTestConfig} from '@playwright/test';
 
 import type {TestRunStatus} from '../../constants/internal';
 
+import type {CodeReport} from '../codeReport';
 import type {LogEvent} from '../events';
 import type {FullMocksConfig} from '../fullMocks';
 import type {LogTag, MapBackendResponseToLog, MapLogPayload, MapLogPayloadInReport} from '../log';
 import type {MatchScreenshotConfig} from '../matchScreenshot';
 import type {MaybePromise} from '../promise';
 import type {LiteReport} from '../report';
-import type {TestOptions, TestStaticOptions} from '../testRun';
+import type {FullTestRun, TestOptions, TestStaticOptions} from '../testRun';
 import type {Void} from '../undefined';
 import type {
   CustomPackPropertiesPlaceholder,
@@ -63,6 +64,8 @@ export type OwnE2edConfig<
   doAfterPack: readonly ((
     this: void,
     liteReport: LiteReport<CustomPackProperties, CustomReportProperties, SkipTests, TestMeta>,
+    fullTestRuns: readonly FullTestRun<TestMeta>[],
+    codeReport: CodeReport,
   ) => MaybePromise<CustomReportProperties | Void>)[];
 
   /**

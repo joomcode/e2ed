@@ -2,6 +2,7 @@
 
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
 export type {Trigger, WithStabilizationInterval} from './actions';
+export type {AiRunId, AiRunStatus, AiState, AiStateManagedFields, AiTestsRun} from './ai';
 export type {
   ApiStatistics,
   PageName,
@@ -22,12 +23,12 @@ export type {
   ScenarioReport,
   SourceIterable,
   SourcePath,
+  StepReferenceLabel,
   StepTokens,
+  StepWithReference,
   TestIdentifierField,
   TestReport,
 } from './codeReport';
-/** @internal */
-export type {StepWithReference} from './codeReport';
 export type {
   AnyPack,
   BrowserName,
@@ -195,6 +196,7 @@ export type {
   CreatePackSpecificTypes,
   CustomPackPropertiesPlaceholder,
   CustomReportPropertiesPlaceholder,
+  GetSteps,
   GetTestIdentifierKey,
   SkipTestsPlaceholder,
   TestMetaPlaceholder,

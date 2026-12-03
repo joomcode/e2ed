@@ -52,7 +52,7 @@ export const waitForResponseToRoute = (async <
   SomeResponse extends Response,
 >(
   Route: ApiRouteClassTypeWithGetParamsFromUrl<RouteParams, SomeRequest, SomeResponse>,
-  triggerOrOptions?: Options<RouteParams, SomeRequest, SomeResponse> | Trigger | undefined,
+  triggerOrOptions?: Options<RouteParams, SomeRequest, SomeResponse> | Trigger,
   options?: Options<RouteParams, SomeRequest, SomeResponse>,
 ): Return<RouteParams, SomeRequest, SomeResponse> => {
   const trigger = typeof triggerOrOptions === 'function' ? triggerOrOptions : undefined;

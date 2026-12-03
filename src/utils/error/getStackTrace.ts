@@ -32,10 +32,12 @@ const getStackTraceBody = function getStackTrace(): readonly StackFrame[] | unde
 };
 
 // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
-const getStackTraceGetter = new Function(`return (${getStackTraceBody.toString()})`);
+const getStackTraceGetter = new Function(
+  `return (${getStackTraceBody.toString()})`,
+) as () => typeof getStackTraceBody;
 
 /**
  * Get V8 inner stack trace.
  * {@link https://www.npmjs.com/package/callsite}
  */
-export const getStackTrace = getStackTraceGetter() as typeof getStackTraceBody;
+export const getStackTrace: typeof getStackTraceBody = getStackTraceGetter();

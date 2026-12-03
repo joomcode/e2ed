@@ -18,12 +18,11 @@ export const runArrayOfUserlandFunctions = async <Args extends readonly unknown[
     try {
       args = getCurrentFunctionArgs();
 
-      // eslint-disable-next-line @typescript-eslint/await-thenable
       const result = await fn(...args);
 
       processCurrentFunctionResult(result);
     } catch (cause) {
-      // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+      // eslint-disable-next-line global-require
       const {E2edError} = require<typeof import('../error')>('../error');
 
       throw new E2edError('Caught an error on running userland function', {args, cause, fn});

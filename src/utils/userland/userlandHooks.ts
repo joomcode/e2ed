@@ -7,7 +7,7 @@ let userlandHooks: UserlandHooks | undefined;
  * @internal
  */
 export const getUserlandHooks = (): UserlandHooks => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  // eslint-disable-next-line global-require
   const asserts = require<typeof import('../asserts')>('../asserts');
 
   const assertValueIsDefined: typeof asserts.assertValueIsDefined = asserts.assertValueIsDefined;
@@ -22,7 +22,7 @@ export const getUserlandHooks = (): UserlandHooks => {
  * @internal
  */
 export const setUserlandHooks = (hooks: UserlandHooks): void => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  // eslint-disable-next-line global-require
   const asserts = require<typeof import('../asserts')>('../asserts');
 
   const assertValueIsDefined: typeof asserts.assertValueIsDefined = asserts.assertValueIsDefined;

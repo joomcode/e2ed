@@ -6,7 +6,7 @@ import {getLogPrefix} from './getLogPrefix';
 import {addLogToLogFile} from './logFile';
 
 import type {LogEventType} from '../../constants/internal';
-import type {LogContext, LogPayload, UtcTimeInMs} from '../../types/internal';
+import type {FullPackConfig, LogContext, LogPayload, UtcTimeInMs} from '../../types/internal';
 
 type TestLogParams = Readonly<{
   context: LogContext | undefined;
@@ -24,12 +24,25 @@ export const generalLog = (
   payload?: LogPayload,
   testLogParams?: TestLogParams,
 ): void => {
-  const {logFileName, mapLogPayloadInConsole, mapLogPayloadInLogFile} = getFullPackConfig();
-
   const context = testLogParams?.context;
   const logPrefix = testLogParams
     ? getLogPrefix(testLogParams.prefixEnding, testLogParams.utcTimeInMs)
     : getLogPrefix();
+
+  let fullPackConfig: FullPackConfig;
+
+  try {
+    fullPackConfig = getFullPackConfig();
+  } catch {
+    const logMessageBody = getLogMessageBody(context, true, payload);
+
+    // eslint-disable-next-line no-console
+    console.log(`${logPrefix} ${message}${logMessageBody}\n`);
+
+    return;
+  }
+
+  const {logFileName, mapLogPayloadInConsole, mapLogPayloadInLogFile} = fullPackConfig;
 
   if (logFileName !== null) {
     const messageWithoutStyle = removeStyleFromString(message);
