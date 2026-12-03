@@ -1,5 +1,5 @@
 import {BAD_REQUEST_STATUS_CODE, LogEventType} from '../../constants/internal';
-import {getRandomId} from '../../generators/internal';
+import {getRandomId} from '../../generators';
 
 import {addResponseToApiStatistics} from '../apiStatistics';
 import {cloneWithoutUndefinedProperties} from '../clone';

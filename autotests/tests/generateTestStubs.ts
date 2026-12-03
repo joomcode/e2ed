@@ -1,13 +1,38 @@
-/* eslint-disable @typescript-eslint/no-magic-numbers */
+/* eslint-disable @typescript-eslint/no-magic-numbers, max-lines */
 
 import {test} from 'autotests';
 import {expect} from 'e2ed';
+import {generateTestStub} from 'e2ed/generators';
 import {getCamelCaseFileName} from 'e2ed/utils';
 
 const longLatinText = 'x'.repeat(300);
 const longCyrillicWord = 'Ж'.repeat(150);
 const longCyrillicText = `тест ${'слово '.repeat(60)}`;
 
+const trickyStrings = [
+  "it's",
+  'say "hi"',
+  'it\'s "both"',
+  'back\\slash \\" and \\\'',
+  'new\nline\ttab\u2028',
+  '`backtick` and ${',
+  '',
+];
+
+const getStepDefinitionLiteral = (stub: string): string =>
+  stub.slice(
+    stub.indexOf('await Given(') + 'await Given('.length,
+    stub.indexOf(', async () => {})'),
+  );
+
+const evaluateLiteral = (literal: string): unknown => {
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
+  const getValue = new Function(`return ${literal};`) as () => unknown;
+
+  return getValue();
+};
+
+// eslint-disable-next-line max-lines-per-function
 test('Functions for generating test stubs work correctly', {meta: {testId: '45'}}, async () => {
   await expect(
     getCamelCaseFileName(
@@ -76,4 +101,114 @@ test('Functions for generating test stubs work correctly', {meta: {testId: '45'}
     getCamelCaseFileName('Search by image: upload JPEG (5 MB)'),
     'getCamelCaseFileName returns the same name for the same text',
   ).eql(getCamelCaseFileName('Search by image: upload JPEG (5 MB)'));
+
+  await expect(
+    generateTestStub({
+      name: 'Search by image',
+      options: {meta: {testId: '46'}},
+      steps: [
+        {definition: 'Main page is opened', kind: 'Given'},
+        {definition: 'Upload an image', kind: 'When'},
+        {definition: 'Search results are shown', kind: 'Then'},
+        {definition: 'Upload another image', kind: 'When'},
+      ],
+    }),
+    'generateTestStub generates test with steps and imports only used steps',
+  ).eql(
+    [
+      "import {test} from 'autotests';",
+      "import {Given, Then, When} from 'e2ed';",
+      '',
+      'test(\'Search by image\', {"meta":{"testId":"46"}}, async () => {',
+      "  await Given('Main page is opened', async () => {});",
+      '',
+      "  await When('Upload an image', async () => {});",
+      '',
+      "  await Then('Search results are shown', async () => {});",
+      '',
+      "  await When('Upload another image', async () => {});",
+      '});',
+      '',
+    ].join('\n'),
+  );
+
+  await expect(
+    generateTestStub({name: 'Empty', options: {meta: {testId: '47'}}}),
+    'generateTestStub generates test without steps',
+  ).eql(
+    [
+      "import {test} from 'autotests';",
+      '',
+      'test(\'Empty\', {"meta":{"testId":"47"}}, async () => {});',
+      '',
+    ].join('\n'),
+  );
+
+  await expect(
+    generateTestStub({
+      name: 'Custom',
+      options: {meta: {testId: '48'}, testTimeout: 30_000},
+      steps: [
+        {definition: 'a', kind: '*'},
+        {definition: 'b', kind: 'CustomStep'},
+        {definition: 'c', kind: '*'},
+      ],
+    }),
+    'generateTestStub replaces "*" with "Star" by default and keeps custom steps',
+  ).eql(
+    [
+      "import {test} from 'autotests';",
+      "import {CustomStep, Star} from 'e2ed';",
+      '',
+      'test(\'Custom\', {"meta":{"testId":"48"},"testTimeout":30000}, async () => {',
+      "  await Star('a', async () => {});",
+      '',
+      "  await CustomStep('b', async () => {});",
+      '',
+      "  await Star('c', async () => {});",
+      '});',
+      '',
+    ].join('\n'),
+  );
+
+  await expect(
+    generateTestStub({
+      kindMap: {Given: 'Дано'},
+      name: 'Custom kind map',
+      options: {meta: {testId: '49'}},
+      steps: [
+        {definition: 'a', kind: 'Given'},
+        {definition: 'b', kind: '*'},
+        {definition: 'c', kind: 'toString'},
+      ],
+    })
+      .split('\n')
+      .filter((line) => line.includes('await ') || line.includes(" from 'e2ed'")),
+    'generateTestStub uses only own properties of specified kindMap',
+  ).eql([
+    "import {*, toString, Дано} from 'e2ed';",
+    "  await Дано('a', async () => {});",
+    "  await *('b', async () => {});",
+    "  await toString('c', async () => {});",
+  ]);
+
+  const literals = trickyStrings.map((definition) =>
+    getStepDefinitionLiteral(
+      generateTestStub({
+        name: 'q',
+        options: {meta: {testId: '50'}},
+        steps: [{definition, kind: 'Given'}],
+      }),
+    ),
+  );
+
+  await expect(
+    literals.every((literal) => literal.startsWith("'") && literal.endsWith("'")),
+    'generateTestStub uses single quotes for step definitions',
+  ).ok();
+
+  await expect(
+    literals.map(evaluateLiteral),
+    'generateTestStub escapes step definitions correctly',
+  ).eql(trickyStrings);
 });

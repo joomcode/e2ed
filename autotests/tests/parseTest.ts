@@ -45,7 +45,9 @@ test('parseTest(...) function works correctly', {meta: {testId: '25'}}, async ()
       throw new E2edError('testId is not an integer', {parsedTest, path});
     }
 
-    if (testId !== '25') {
+    if (testId === '1') {
+      await expect(parsedTest.steps.length, 'Test exists has steps').gt(0);
+    } else if (testId !== '25') {
       parseCurrentTest = true;
 
       await expect(parsedTest.steps.length, 'Other tests have no steps').eql(0);
