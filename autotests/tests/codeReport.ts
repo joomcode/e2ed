@@ -2,7 +2,11 @@
 
 import {test} from 'autotests';
 import {expect} from 'e2ed';
-import {BACKEND_RESPONSE_ERROR_LOG_MESSAGE, LogEventType} from 'e2ed/constants';
+import {
+  BACKEND_RESPONSE_ERROR_LOG_MESSAGE,
+  LOG_EVENT_STEP_TYPES_MAP,
+  LogEventType,
+} from 'e2ed/constants';
 import {assertValueIsDefined, readFilesByGlobs} from 'e2ed/utils';
 import {
   getCodeReport,
@@ -1397,4 +1401,34 @@ test('getCodeReport(...) function works correctly', {meta: {testId: '36'}}, asyn
     'The test "Steps" (testId=109) in steps.ts (retry 2) in HTML report has an extra step "And" in HTML report step 6 that is absent from test "Steps" (testId=109) in steps.ts:1:1.',
     'The test "Steps" (testId=109) in absent.ts (retry 1) in HTML report is absent from the code report.',
   ]);
+
+  const htmlReportTestRunWithNoSteps = {
+    ...htmlReportTestRun,
+    logEvents: htmlReportTestRun.logEvents.filter(({type}) => !(type in LOG_EVENT_STEP_TYPES_MAP)),
+  };
+
+  await expect(
+    getHtmlReportStepsErrors({
+      codeReport: stepsReport,
+      fullTestRuns: [
+        getTestRun(htmlReportTestRun, {retryIndex: 1, status: 'passed'}),
+        getTestRun(htmlReportTestRunWithNoSteps, {
+          filePath: 'absent.ts',
+          retryIndex: 1,
+          status: 'passed',
+        }),
+      ],
+      skipTestsWithNoSteps: true,
+    }).length,
+    'getHtmlReportStepsErrors skips only tests without project steps in HTML report',
+  ).eql(3);
+
+  await expect(
+    getHtmlReportStepsErrors({
+      codeReport: stepsReport,
+      fullTestRuns: [getTestRun(htmlReportTestRun, {retryIndex: 1, status: 'passed'})],
+      skipTestsWithIdentifiers: ['109'],
+    }),
+    'getHtmlReportStepsErrors skips tests with specified test identifiers',
+  ).eql([]);
 });

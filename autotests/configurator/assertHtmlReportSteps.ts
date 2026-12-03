@@ -8,7 +8,7 @@ import type {DoAfterPack} from 'autotests/configurator/types';
  * are exactly the project steps of this test in the code.
  */
 export const assertHtmlReportSteps: DoAfterPack = (liteReport, fullTestRuns, codeReport) => {
-  const errors = getHtmlReportStepsErrors({codeReport, fullTestRuns});
+  const errors = getHtmlReportStepsErrors({codeReport, fullTestRuns, skipTestsWithNoSteps: true});
 
   if (errors.length === 0) {
     return;
