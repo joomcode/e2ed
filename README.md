@@ -246,6 +246,24 @@ such a route can override a mock for its page, and if it calls `route.fallback()
 
 If "full mocks" are applied to the test (see the `fullMocks` field of pack config), `mockApiRoute` does nothing.
 
+### AI pipeline command
+
+`e2ed-ai` is an internal command of the AI pipeline, which writes autotests by Gherkin specs;
+it is used by the pipeline itself, not by humans. The pipeline runs it from any directory inside the project
+(so it always uses `e2ed` of this project):
+
+```sh
+node -e "require('e2ed/bin/ai')" -- help
+```
+
+`help` describes all subcommands: `doc` (documents of the pipeline with project additions `autotests/ai/<name>.md`
+and local additions `autotests/ai/<name>.local.md`), `start` and `state` (the run of the pipeline and its state
+in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`)
+and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
+
+Additions to documents are written as explicit deltas ("instead of X do Y", "additionally do Z");
+a line `<!-- e2ed-ai include: <path> -->` in any of them is replaced by the content of the file.
+
 ### Basic fields of pack config
 
 The [pack](autotests/packs/allTests.ts) is a single `ts` file

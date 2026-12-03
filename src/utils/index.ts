@@ -1,3 +1,4 @@
+export {getFullTestRunsSummary, readHtmlReport} from './ai';
 export {
   assertFunctionThrows,
   assertNumberIsPositiveInteger,
