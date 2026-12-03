@@ -39,8 +39,7 @@ Never read a whole large log or report into the context: search it for the test,
   `getLocatorParameter` in a loop over a list): read the count once and index into it (`code-rules`, "Lists in page
   objects"). The two timeouts read almost the same: check which one it is before deciding that the stand is down.
 - **Element not found**: the page was not loaded yet, or the locator changed. Check the rendered markup for the exact
-  `testId` the page object builds: the usual cause is a component that stopped receiving `testId` from its parent, or
-  a casing mismatch of a locator parameter key (`locators`, section 4).
+  `testId` the page object builds: the usual cause is a component that stopped receiving `testId` from its parent.
 - **A route assertion fails after a filter or a param was applied**: the real URL got a query string that the
   expected route does not have (`code-rules`, "Page routes").
 - **A click does nothing**: the page was not interactive yet (hydration); add a guard assertion before the first

@@ -117,13 +117,20 @@ Page objects own selectors, locators, UI actions and UI assertions.
   `Object.assign(this, {…})` from `this.pageParams`) instead of re-reading `this.pageParams` in separate methods.
 - Hide UI peculiarities behind named page object methods: if a control needs a quirk (a mouse offset, a hover
   before a click, a wait), put it in one method with a clear name instead of repeating it inline in tests.
+- Selectors of a page object of a static component are built directly from its `testId`: `locator(this.testId, 'X')`,
+  without `this.self.findByTestId(…)` (every locator inside a static component is unique on the page). Selectors of
+  a page object of a dynamic component are built only inside its root `self`. When a component cannot be found
+  unambiguously by itself (for example, several copies of it are in the DOM), its page object takes the parent
+  selector and finds the root inside it: `constructor(…, parent?: Selector)`,
+  `this.self = parent ? parent.findByTestId(this.testId) : locator(this.testId)`. Filling selectors in the
+  constructor is normal for such page objects.
 
 ## Lists in page objects
 
 Model repeated UI blocks as lists of page object instances, not as methods receiving arbitrary selectors or ids.
 
-- Put a stable locator parameter on the root DOM node of every list item: the entity id, a friendly id, or the
-  value used as React `key`.
+- Put stable locator parameters on the root DOM node of every list item: the entity id (a friendly id, or the value
+  used as React `key`) and the index of the row (indexes are recommended, see the document `locators`).
 - Create a small page object for the repeated item (for example, `OrderCard`), pass the root selector (and, when
   useful, the id from the locator parameter) to its constructor, and put item-specific selectors and actions in it.
 - On the parent page object, expose a reader such as `readOrderCards(): Promise<readonly OrderCard[]>` that finds
@@ -204,6 +211,20 @@ Tests use page object APIs, not raw selectors.
 - Use `findByTestId` inside page object properties and methods that build selectors from typed parameters.
 - Use `.find(…)` or CSS and text selectors only for markup the app does not control and cannot mark with a locator.
 - If the app renders the node, add or reuse its locator (document `locators`) and access it through a page object.
+- Elements are found only by locators. No `parent()` (going up the DOM from an element), no composite CSS selectors,
+  no search by tags, attributes or DOM structure: such selectors are hard to control and understand. If an element
+  cannot be found unambiguously, add a locator to the application. Narrowing the search down from a marked parent
+  (`parent.findByTestId(…)`) is the right tactic.
+- `locator(…)` is called only in page objects: in properties (static selectors) or in methods like
+  `getSomeSelector(params)` (dynamic selectors), whose parameters are just passed to the parameters of the locator.
+  `findByTestId`, `filterByLocatorParameter` and `getTestId` are used only in page objects too.
+- Do not use `.nth(…)` to pick one of several matches of an element that must be unique: the selector itself must be
+  unambiguous. Playwright works in strict mode: an action (like a click) on a selector that matches more than one
+  element fails, and this catches duplicated locators after app changes. Rows of a list are told apart by their
+  locator parameters (`filterByLocatorParameter`).
+- Data of an element is read from its locator parameters with `getLocatorParameter(…)`, not with
+  `getAttribute('data-…')` and not from its text. Check the concrete element that holds a value, not the text of a
+  whole block.
 
 ## Stable assertions
 
