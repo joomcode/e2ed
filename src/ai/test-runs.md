@@ -1,0 +1,62 @@
+# e2ed-ai test runs
+
+How to run the tests of the feature and how to read a failure (phases 7 and 11, and every run after them).
+
+## Running
+
+```sh
+node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
+```
+
+- Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0, timeouts of the
+  pack. Do not change packs, timeouts or other settings to make a test pass.
+- The command waits until e2ed ends, writes the full e2ed output to a file, moves the reports to
+  `<runDirectory>/tests-<number>/` and prints the summary: the end reason, counts of test runs by status, a short
+  error of each failed test (message, cause, expected and received values, the place in the test file), pack errors
+  (including the check of the HTML report steps) and paths to the files.
+- Every run spends the budget (playbook, "Budget and stuck detection").
+- The dev stand must be up: a run without it fails with navigation timeouts in every test, which reads like broken
+  tests.
+
+## Reading a failure
+
+Read in this order, and stop as soon as the cause is clear:
+
+1. the summary of `e2ed-ai test`;
+2. the HTML report of the run (`report.html` in the tests run directory): the failed step, its error and the log
+   events before it; read it by `readHtmlReport` from `e2ed/utils` when you need the data, not as text;
+3. the lite report (`lite-report.json`) and the pack logs;
+4. the screenshots of the failed test (in the reports);
+5. `devStand.log` in the run directory: errors of the application, a crashed or degraded dev stand.
+
+Never read a whole large log or report into the context: search it for the test, the step and the error.
+
+## Usual causes
+
+- **Navigation timeout** (the page never loaded): first just run again; a cold stand compiles a page for the first
+  time much longer. Do not cure a slow cold stand with waits.
+- **Test idle timeout** (a step inside an already loaded page took too long, often a client call like
+  `getLocatorParameter` in a loop over a list): read the count once and index into it (`code-rules`, "Lists in page
+  objects"). The two timeouts read almost the same: check which one it is before deciding that the stand is down.
+- **Element not found**: the page was not loaded yet, or the locator changed. Check the rendered markup for the exact
+  `testId` the page object builds: the usual cause is a component that stopped receiving `testId` from its parent, or
+  a casing mismatch of a locator parameter key (`locators`, section 4).
+- **A route assertion fails after a filter or a param was applied**: the real URL got a query string that the
+  expected route does not have (`code-rules`, "Page routes").
+- **A click does nothing**: the page was not interactive yet (hydration); add a guard assertion before the first
+  click (`code-rules`, "Actions and assertions").
+- **An "Unknown" step in the check of the HTML report steps**: code that writes to the report outside the step
+  components; move it inside the right step (`code-rules`, "Step components").
+- **Intermittent failures, or a run much slower than before**: the dev stand may be degraded (memory, slow
+  responses); read `devStand.log`, restart the stand by the same script.
+
+`waitForStartOfPageLoad` is allowed only right before a navigation or a reload that the test does not start itself,
+and only when two consecutive failures (the second one certainly not on a cold stand) prove that the test does not
+wait for the page; anywhere else it is useless and forbidden.
+
+## Fixing
+
+Fix the cause at the cheapest level where it is: the test, a page object method or helper, a locator in the
+application. Never make a test pass by weakening it: no removed assertion, no inexact expected value instead of the
+exact one, no blind wait, no skip. If the application really behaves differently from the spec, it is a question to a
+human, not a change of the test expectations. After a fix: `fastLint.mjs`, then the run again.

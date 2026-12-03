@@ -71,7 +71,9 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
     await expect(
       runAi(specDirectory, 'doc', 'unknown').stderr,
       'doc with unknown name is an error with available documents',
-    ).contains('available documents: code-rules, e2ed-ai, implementer, locators, playwright-cli');
+    ).contains(
+      'available documents: code-rules, e2ed-ai, explore, implementer, inventory, locators, playwright-cli, reviewer, test-runs',
+    );
 
     writeFileSync(
       join(projectDirectory, 'autotests/ai/reviewer.md'),

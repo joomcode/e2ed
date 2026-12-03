@@ -1,3 +1,229 @@
-# e2ed-ai: rules of autotests code
+# e2ed autotests code rules
 
-The rules of autotests code for implementer, reviewer and orchestrator are not written yet.
+These rules apply to writing and reviewing code under `autotests/**` of the project
+(tests, page objects, routes, API wrappers, entity helpers, types and constants).
+They are for the pipeline orchestrator, the implementer and the reviewer.
+Where to place files and how to name them is set by the project (its `AGENTS.md` files and project additions);
+how to mark up application code with locators is the document `locators`.
+
+## e2ed building blocks
+
+A short map of what e2ed gives; read the types in `node_modules/e2ed` when a detail matters.
+
+- **Test.** `test(name, options, testFn)` from the project (`autotests`); `options.meta` holds the test identifier.
+- **Steps.** `Given`, `When`, `Then`, `And`, `But`, `Star` from `e2ed`: one step component per scenario step
+  (see "Step components"). `step(name, body)` from `e2ed` is a technical step for grouping inside page objects
+  and helpers, not a scenario step.
+- **Pages.** A page object extends `Page<PageParams>` (from `e2ed`) and returns its route from `getRoute()`.
+  - `navigateToPage(PageClass, pageParams)` (from `e2ed/actions`) creates the page object, opens the URL of its
+    route, waits until the page is loaded (`DOMContentLoaded`, then no new requests for
+    `maxIntervalBetweenRequestsInMs`), checks that the document URL matches the route and returns the page object.
+    Use it to open a page at the start of a test or a step.
+  - `assertPage(PageClass, pageParams)` does the same without navigation: it waits until the current page is loaded,
+    checks its URL against the route and returns the page object. Use it when the app itself opened the page
+    (a click on a link, a redirect, a form submit).
+  - Both are customized by the page object: `navigateToPage(url)` (how to open the URL), `assertPage(isMatch, url)`
+    (what to check), hooks `init`, `beforeNavigateToPage`, `afterNavigateToPage`, `beforeAssertPage`,
+    `afterAssertPage`, and `static navigationTimeout`.
+  - The URL check is `route.isMatchUrl(documentUrl)`. By default it is `documentUrl.includes(route.getPath())`,
+    so everything `getPath()` returns (including a query string, if the route puts it there) must be in the URL.
+    A route overrides `isMatchUrl` when the URL legitimately differs (extra query params, redirects).
+  - `reloadPage(page)` reloads the current page and waits for it like a navigation.
+- **Routes.** Page routes extend `PageRoute<RouteParams>` (`getPath()`, `getOrigin()`, `isMatchUrl()`); API routes
+  extend `ApiRoute` (method, URL, request and response types). Projects usually have their own base classes over
+  them.
+- **Selectors.** Page objects build selectors with the project's `locator(…)` and the `Selector` methods (`find`,
+  `findByTestId`, `filterByTestId`, `filterByLocatorParameter`, `nth`, `parent`, `withText`, …); lazy properties
+  (`textContent`, `value`, `visible`, `exists`, `count`, `checked`, …) and `getLocatorParameter(…)` read state.
+- **Actions** (from `e2ed/actions`): `click`, `typeText`, `clearInput`, `pressKey`, `hover`, `check`,
+  `selectOption`, `setFilesToUpload`, `scroll`, `scrollIntoView`, `dragTo`, `switchToTab`, `waitForNewTab`,
+  `switchToIframe`, `setCookies`, `getCookies`, `takeScreenshot`, … Each of them logs itself in the report.
+- **Expectations.** `expect(actual, description)` from `e2ed`: `eql`, `ok`, `contains`, `gt`, `match`, … and
+  Playwright matchers like `toBeVisible`; a lazy selector property passed as `actual` is retried until it matches
+  (see "Stable assertions").
+- **Network.** `waitForRequest`, `waitForResponse` (and their `…ToRoute` variants) wait for browser traffic;
+  `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests from the test itself
+  go through the project API wrappers.
+- **Waiting.** `waitForInterfaceStabilization`, `waitForAllRequestsComplete`, `waitForStartOfPageLoad` (only before
+  a navigation or a reload that the test does not start itself; see the document `test-runs`).
+- **Utilities.** `log(…)` and `assertValueIsDefined(…)` (from `e2ed/utils`), `createClientFunction` (code in the
+  browser), `useContext` (state shared inside one test run).
+
+## API wrapper contracts
+
+Files under `autotests/api` are thin wrappers over backend routes.
+
+- Match required and optional parameters to the backend route contract exactly. Verify it in the backend (its API
+  description or code): the app's own TypeScript types are a downstream copy and are routinely looser.
+- Do not make a backend-required field optional just because a higher-level helper can create a default value.
+- When a test calls a route whose response is typed for app code, refine that response type to use the branded ids
+  of autotests (usually only string `id` → branded `id`) instead of forcing the result with `as`.
+
+## Entity helper signatures
+
+Files under `autotests/entities` create reusable test entities and may compose several API calls.
+
+- If several entities must belong to the same user, explicitly pass the same user through all calls.
+- Prefer explicit setup in tests when ordering matters: if one entity must exist before an action, create it in the
+  test before opening the page rather than hiding that dependency in navigation.
+- An entity helper may accept either an existing entity or params for creating one, but model this as an explicit
+  union such as `OrderParams | {order?: Order} | undefined`.
+
+## Reusable types and generators
+
+- Prefer named reusable types or enums over inline string unions when the same concept is used in several files.
+- Route params, page params and page object methods import shared types instead of redefining equivalent unions.
+- Generators avoid random values unless uniqueness is required (for example, a unique SKU).
+
+## Entity type modeling
+
+Keep one canonical type per domain entity and keep helper signatures honest.
+
+- Work with a single canonical entity type across the codebase (for example, one `Product`).
+- Do not widen a type guard or a factory to also accept or return a partial variant of the entity: a guard named
+  `isProduct` establishes `Product` and nothing else; a factory typed to return `Product` does not start returning
+  a partial shape via overloads.
+- If a source can supply only part of an entity, make the fields it cannot provide optional on the canonical type;
+  do not introduce a parallel type and thread it through guards, factories and page objects.
+- Add a dedicated guard for a variant only when there is a real need to distinguish it at runtime.
+
+## Branded types
+
+- Do not weaken branded types with unions like `MerchantId | string`.
+- Keep the branded type and cast only at trusted boundaries; a default branded constant is declared like
+  `defaultMerchantId = '…' as MerchantId`.
+
+## Undefined values and casts
+
+Prefer explicit runtime checks over unsafe casts.
+
+- Do not use `as unknown` to force a value into the needed type.
+- If a value can be `undefined`, check it with `assertValueIsDefined` (from `e2ed/utils`); in entity helpers it
+  also gives clearer test errors.
+- Avoid postfix non-null assertions like `result!` when the value may stay `undefined`. The declaration-site
+  `let page!: CheckoutPage` of "Variables assigned inside steps" is a different construct and is the required
+  form there.
+- If a wrapped step may swallow or reroute errors, make sure the function cannot return `undefined` silently.
+- Do not add casts that are not required: a literal that already belongs to a union needs no `as`
+  (`channelType = 'sea'`, not `'sea' as ChannelType`). If TypeScript still complains, fix the surrounding type.
+
+## Page object API design
+
+Page objects own selectors, locators, UI actions and UI assertions.
+
+- Do not pass raw selectors to page object methods except through the page object constructor.
+- If a method chooses a tab, a status or a mode, pass a domain enum or a named union, not a selector.
+- Expose page params as optional page properties assigned once in `init()` (call `super.init()`, then
+  `Object.assign(this, {…})` from `this.pageParams`) instead of re-reading `this.pageParams` in separate methods.
+- Hide UI peculiarities behind named page object methods: if a control needs a quirk (a mouse offset, a hover
+  before a click, a wait), put it in one method with a clear name instead of repeating it inline in tests.
+
+## Lists in page objects
+
+Model repeated UI blocks as lists of page object instances, not as methods receiving arbitrary selectors or ids.
+
+- Put a stable locator parameter on the root DOM node of every list item: the entity id, a friendly id, or the
+  value used as React `key`.
+- Create a small page object for the repeated item (for example, `OrderCard`), pass the root selector (and, when
+  useful, the id from the locator parameter) to its constructor, and put item-specific selectors and actions in it.
+- On the parent page object, expose a reader such as `readOrderCards(): Promise<readonly OrderCard[]>` that finds
+  the root elements, reads their ids from locator parameters and creates item instances. Use it when the test needs
+  the ids (to correlate with entity data) and the list is short.
+- Avoid one page object instance with many methods accepting ids or selectors to emulate different rows.
+- Know the price of reading an id: `getLocatorParameter` is a round trip, and resolving the ids of a whole list
+  before asserting can exhaust `testIdleTimeout` with a generic-looking timeout. When the test does not need the
+  ids, read the count once and index into it (`count`, then `nth(index)` in the loop) inside one assertion method.
+
+## Actions and assertions
+
+Keep actions and assertions separate.
+
+- Action methods click, type, hover, select, fill, open, close or otherwise change UI state.
+- Assertion methods and helpers starting with `assert…` only verify state and never change it.
+- Avoid hidden assertions inside actions unless the check is intentionally part of waiting for the action to
+  finish.
+- Put scenario-specific expectations in the test body, not in generic action helpers.
+- A click right after navigation can silently do nothing before the app finishes hydrating: the node exists, the
+  click lands, no handler fires, and the test fails later with no error at the click itself. A guard assertion for
+  interactivity before the first click on a page is a legitimate check, not an extra one.
+
+## Step components (Given / When / Then)
+
+A test implementing a `.feature` scenario structures its body as step components imported from `e2ed`: `Given`,
+`When`, `Then`, `And`, `But` and `Star` (for a `*` step). The project checker (`node autotests/scripts/lint.mjs`)
+compares them with the scenario once the test identifier links both sides, and the pipeline checks the HTML
+report of each run the same way, so the shape is not stylistic:
+
+- One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page
+  object and entity helper calls of that step inside the callback.
+- The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
+  `Then(…)`.
+- The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening
+  parenthesis. No variables, template interpolation, concatenation, rewording or translation: the checker parses
+  the source text, and anything but a literal makes the step invisible (reported as missing).
+- A step repeated verbatim in the scenario is repeated in the test too (occurrences are matched by count).
+- No extra step components beyond the scenario steps.
+- Outside the step components there are only declarations and computations (variables, test data). Actions,
+  expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps:
+  the HTML report check counts every top-level report event outside the steps as an extra "Unknown" step, and this
+  is the most common real mistake. When a later step needs a value, assign it inside a step callback to a variable
+  declared before it (see "Variables assigned inside steps").
+
+## Variables assigned inside steps
+
+A step callback is where an entity or a page comes into existence, but later steps and the plain code between
+them need the value. Declare it with a definite assignment assertion directly above the step that assigns it:
+
+```ts
+let checkoutPage!: CheckoutPage;
+
+await When('The checkout page is opened with this cart item', async () => {
+  checkoutPage = await navigateToPage(CheckoutPage, {cartItems: cart.cartItems, language, user});
+});
+
+const {paymentOptionCard} = checkoutPage;
+```
+
+- The annotated type is the entity or page type itself (`let user!: User`, `let dealPage!: DealPage`), never
+  `| undefined`: `let createdUser: User | undefined` forces an `assertValueIsDefined` and an alias after every
+  step, so a five-step test carries ten lines of plumbing the scenario never asked for.
+- `assertValueIsDefined` stays for values that can genuinely be absent at runtime: an array element, an optional
+  field of an API response, a `find` result. Step callbacks are awaited in order, so a variable assigned in a step
+  is set before the next line reads it.
+- Name the variable after the value (`user`, `cart`, `checkoutPage`), without prefixes like `createdUser`.
+- One `let` per value, immediately above its own step, not a block of declarations at the top of the test.
+- Values that do not come from a step (language, amounts, anything computed from an assigned variable) stay
+  `const` outside the callbacks.
+
+## Locators in tests
+
+Tests use page object APIs, not raw selectors.
+
+- When a test needs a selector derived from an id or a locator parameter, extend the page object API (a method like
+  `getBadgeSelectorByProductId(productId, badgeKey)` or a ready property) instead of filtering in the test.
+- Use `findByTestId` inside page object properties and methods that build selectors from typed parameters.
+- Use `.find(…)` or CSS and text selectors only for markup the app does not control and cannot mark with a locator.
+- If the app renders the node, add or reuse its locator (document `locators`) and access it through a page object.
+
+## Stable assertions
+
+Use expectations so that they keep automatic retry.
+
+- Pass lazy page object values (selector properties) directly into `expect`.
+- Do not `await` the checked value before `expect`: it disables the retry.
+- Assert exact expected values when the test knows them; avoid weak checks like `notEql('2')` when the expected
+  count is `2`.
+
+## Page routes
+
+Page route classes build on the project base page route instead of re-implementing it.
+
+- Do not reconstruct the path by hand (prepending the language, the base path, etc.): call `super.getPath()` and
+  append only what is route-specific; for query params build a query string and return
+  `` `${super.getPath()}${queryString}` ``.
+- Model optional query and path params as a typed route params union, and emit only params that are present.
+- In `isMatchUrl`, do not pass a possibly relative URL straight into `new URL(url)` (it throws on paths like
+  `/pt/checkout/success`): use a pathname-safe check or parse against a base origin.
+- `assertUrlMatchRoute(urlOrPath, route)` (from `e2ed/actions`) checks that the full route URL contains the given
+  URL or path. A document URL with query params that the route does not have fails it: build the expected route
+  with the same query, or pass only the pathname.
