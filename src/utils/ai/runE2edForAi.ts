@@ -2,7 +2,8 @@ import {spawn} from 'node:child_process';
 import {createWriteStream} from 'node:fs';
 import {join} from 'node:path';
 
-import {AI_TEST_FILE_GLOBS_VARIABLE_NAME} from '../../constants/internal';
+// eslint-disable-next-line import/no-internal-modules, import/no-restricted-paths -- utils/ai loads only leaf modules (startup speed of e2ed-ai)
+import {AI_TEST_FILE_GLOBS_VARIABLE_NAME} from '../../constants/ai';
 
 import {getE2edDirectory} from './getE2edDirectory';
 

@@ -1,8 +1,6 @@
 import {statSync} from 'node:fs';
 import {basename, dirname, join, resolve} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {AUTOTESTS_DIRECTORY_NAME} from './constants';
 
 const isDirectory = (path: string): boolean =>
@@ -29,7 +27,7 @@ export const getProjectDirectory = (startPath: string): string => {
     const parentPath = dirname(currentPath);
 
     if (parentPath === currentPath) {
-      throw new E2edError(
+      throw new Error(
         `Cannot find project directory (directory with "${AUTOTESTS_DIRECTORY_NAME}" directory) from "${absoluteStartPath}" upwards`,
       );
     }

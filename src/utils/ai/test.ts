@@ -1,8 +1,6 @@
 import {existsSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {AUTOTESTS_DIRECTORY_NAME} from './constants';
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getProjectDirectory} from './getProjectDirectory';
@@ -29,7 +27,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
   const [aiRunId, ...testFiles] = args.filter((arg) => arg !== exploreFlag);
 
   if (aiRunId === undefined || testFiles.length === 0) {
-    throw new E2edError(
+    throw new Error(
       'Usage: e2ed-ai test <aiRunId> [--explore] <test files or globs...> (see "e2ed-ai help test")',
     );
   }
@@ -38,9 +36,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
   const runDirectory = getAiRunDirectory(projectDirectory, aiRunId);
 
   if (!existsSync(join(projectDirectory, AUTOTESTS_DIRECTORY_NAME, 'packs', 'ai.ts'))) {
-    throw new E2edError(
-      `There is no pack "autotests/packs/ai.ts" in project "${projectDirectory}"`,
-    );
+    throw new Error(`There is no pack "autotests/packs/ai.ts" in project "${projectDirectory}"`);
   }
 
   const testFileGlobs = getTestFileGlobs(projectDirectory, testFiles);
@@ -66,12 +62,9 @@ export const test = async (args: readonly string[]): Promise<number> => {
     testFileGlobs,
   });
   const endedAt = new Date();
-  const {liteReportPath, logPath, reportPath} = moveAiReports(projectDirectory, testsRunDirectory);
   const {lines, statusCounts} = await getTestsRunResult({
-    liteReportPath,
-    logPath,
+    ...moveAiReports(projectDirectory, testsRunDirectory, startedAt),
     outputPath,
-    reportPath,
   });
   const durationInMs = endedAt.getTime() - startedAt.getTime();
 

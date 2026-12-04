@@ -2,7 +2,16 @@
 
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
 export type {Trigger, WithStabilizationInterval} from './actions';
-export type {AiRunId, AiRunStatus, AiState, AiStateManagedFields, AiTestsRun} from './ai';
+export type {
+  AiRunId,
+  AiRunStatus,
+  AiState,
+  AiStateManagedFields,
+  AiTestsRun,
+  ResponseInTimeline,
+  ResponseInTimelineSource,
+  ResponsesTimelineOptions,
+} from './ai';
 export type {
   ApiStatistics,
   PageName,

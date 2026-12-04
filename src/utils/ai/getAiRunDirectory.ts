@@ -1,8 +1,6 @@
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {assertAiRunId} from './assertAiRunId';
 import {getAiRunsDirectory} from './getAiRunsDirectory';
 
@@ -19,7 +17,7 @@ export const getAiRunDirectory = (
   const runDirectory = join(getAiRunsDirectory(projectDirectory), aiRunId);
 
   if (!existsSync(runDirectory)) {
-    throw new E2edError(
+    throw new Error(
       `Directory of AI pipeline run "${aiRunId}" does not exist: "${runDirectory}" (runs are created by "e2ed-ai start")`,
     );
   }

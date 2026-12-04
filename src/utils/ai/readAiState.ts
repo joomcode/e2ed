@@ -1,8 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {AI_STATE_FILE_NAME} from './constants';
 
 import type {AiState} from '../../types/internal';
@@ -18,12 +16,17 @@ export const readAiState = (runDirectory: string): AiState => {
   try {
     stateJson = readFileSync(statePath, 'utf8');
   } catch (error) {
-    throw new E2edError(`Cannot read state of AI pipeline run from "${statePath}"`, {error});
+    throw new Error(`Cannot read state of AI pipeline run from "${statePath}": ${String(error)}`, {
+      cause: error,
+    });
   }
 
   try {
     return JSON.parse(stateJson) as AiState;
   } catch (error) {
-    throw new E2edError(`State of AI pipeline run in "${statePath}" is not valid JSON`, {error});
+    throw new Error(
+      `State of AI pipeline run in "${statePath}" is not valid JSON: ${String(error)}`,
+      {cause: error},
+    );
   }
 };

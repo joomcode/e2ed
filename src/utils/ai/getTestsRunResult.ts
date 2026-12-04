@@ -10,6 +10,9 @@ type Options = Readonly<{
   logPath: string | undefined;
   outputPath: string;
   reportPath: string | undefined;
+  screenshotPaths: readonly string[];
+  testOutputsDirectory: string | undefined;
+  testOutputsFilePaths: readonly string[];
 }>;
 
 type Return = Readonly<{lines: readonly string[]; statusCounts: Readonly<Record<string, number>>}>;
@@ -26,6 +29,9 @@ export const getTestsRunResult = async ({
   logPath,
   outputPath,
   reportPath,
+  screenshotPaths,
+  testOutputsDirectory,
+  testOutputsFilePaths,
 }: Options): Promise<Return> => {
   const lines: string[] = [];
   const statusCounts: Record<string, number> = {};
@@ -34,6 +40,10 @@ export const getTestsRunResult = async ({
     `lite report: ${liteReportPath ?? 'absent'}`,
     `pack logs: ${logPath ?? 'absent'}`,
     `e2ed output: ${outputPath}`,
+    `screenshots (on test errors and taken by tests): ${screenshotPaths.length === 0 ? 'absent' : ''}`,
+    ...screenshotPaths.map((path) => `  ${path}`),
+    `Playwright outputs of tests (trace.zip, error-context.md of failed tests): ${testOutputsDirectory ?? 'absent'}`,
+    ...testOutputsFilePaths.map((path) => `  ${path}`),
   ];
 
   if (liteReportPath !== undefined) {

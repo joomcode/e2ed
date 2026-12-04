@@ -8,6 +8,7 @@ extends:
   - plugin:@typescript-eslint/recommended
   - plugin:@typescript-eslint/recommended-requiring-type-checking
   - plugin:@typescript-eslint/strict
+  - plugin:e2ed/all-legacy
   - prettier
 parser: '@typescript-eslint/parser'
 parserOptions:
@@ -24,6 +25,7 @@ rules:
   default-case: off
   default-param-last: off
   dot-notation: off
+  e2ed/no-code-outside-test: off
   import/exports-last: error
   import/extensions: [error, never]
   import/named: error
@@ -236,6 +238,10 @@ rules:
   '@typescript-eslint/switch-exhaustiveness-check':
     [error, {allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true}]
   '@typescript-eslint/typedef': error
+overrides:
+  - files: [autotests/tests/internalTypeTests/**]
+    rules:
+      e2ed/no-code-outside-test: off
 settings:
   import/extensions: [.ts]
   import/resolver: {node: {extensions: [.ts]}}

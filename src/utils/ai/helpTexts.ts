@@ -41,7 +41,9 @@ e2ed-ai state <aiRunId> delete <key>
   test: `e2ed-ai test <aiRunId> [--explore] <test files or globs...>
   Runs tests by the pack "autotests/packs/ai.ts" (test files are relative to the current directory)
   and waits for the end of e2ed. The output of e2ed is written to file; reports are moved to the directory
-  "<runDirectory>/tests-<number>". Then prints summary: end reason, counts of test runs by status,
+  "<runDirectory>/tests-<number>", screenshots of the run to its subdirectory "screenshots", and Playwright outputs
+  of tests (trace.zip and error-context.md of failed tests) to its subdirectory "test-outputs".
+  Then prints summary: end reason, counts of test runs by status,
   short error of each failed test, pack errors and paths to the files. Exit code is the exit code of e2ed.
   Each call is recorded in "testsRuns" of the state.
   With "--explore" tests run in explore mode (without timeouts): after each test its browser stays open,

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {test} from 'autotests';
 import {createAiProject, runAi} from 'autotests/utils';
 import {expect} from 'e2ed';
-import {getFullTestRunsSummary, readHtmlReport} from 'e2ed/utils';
+import {getFullTestRunsSummary, getResponsesTimeline, readHtmlReport} from 'e2ed/utils';
 
 import type {FullTestRun} from 'e2ed/types';
 
@@ -28,10 +28,20 @@ const createHtmlReport = (fullTestRuns: readonly object[]): string =>
 /**
  * Creates test run with keys in the order of HTML report (`mainParams` is the first, `status` is the last).
  */
-const createTestRun = (name: string, status: string, runError?: string): object => ({
+const createTestRun = ({
+  logEvents = [],
+  name,
+  runError,
+  status,
+}: Readonly<{
+  logEvents?: readonly object[];
+  name: string;
+  runError?: string;
+  status: string;
+}>): object => ({
   mainParams: name,
   filePath: `autotests/tests/${name}.ts`,
-  logEvents: [],
+  logEvents,
   name,
   options: {meta: {testId: '1'}},
   retryIndex: 1,
@@ -40,6 +50,85 @@ const createTestRun = (name: string, status: string, runError?: string): object 
 });
 
 /* eslint-enable sort-keys */
+
+const entityId = '0123456789abcdef01234567';
+
+/**
+ * Get UTC time in milliseconds by the time of day (on the same day).
+ */
+const getTimeInMs = (timeOfDay: string): number => Date.parse(`2026-12-04T${timeOfDay}Z`);
+
+/**
+ * Creates log event of HTML report.
+ */
+const createLogEvent = ({
+  children = [],
+  message,
+  payload,
+  time,
+}: Readonly<{
+  children?: readonly object[];
+  message: string;
+  payload?: object;
+  time: string;
+}>): object => ({children, endTime: undefined, message, payload, time: getTimeInMs(time), type: 1});
+
+/**
+ * Log events with responses: own request of the test, responses of the page
+ * (one of them is the same as the response of the test) and backend error.
+ */
+const logEventsWithResponses: readonly object[] = [
+  createLogEvent({
+    message: 'Got a response to the request',
+    payload: {
+      response: {
+        completionTimeInMs: getTimeInMs('10:00:00.100'),
+        duration: '5ms',
+        request: {method: 'GET', url: `https://api.test/users/${entityId}`},
+        responseBody: {id: entityId},
+        responseHeaders: {},
+        statusCode: 200,
+      },
+      retry: '1/5',
+    },
+    time: '10:00:00.000',
+  }),
+  createLogEvent({
+    children: [
+      createLogEvent({
+        message: 'Got a backend responses to log',
+        payload: {
+          backendResponses: [
+            {duration: '3ms', statusCode: 200, url: `https://api.test/users/${entityId}`},
+            {duration: '7ms', statusCode: 404, url: 'https://app.test/missing'},
+          ],
+        },
+        time: '10:00:00.200',
+      }),
+    ],
+    message: 'Open page',
+    time: '10:00:00.150',
+  }),
+  createLogEvent({
+    message: 'Got a backend response (500) with error on https://api.test/fail',
+    payload: {duration: '9ms', responseBody: {error: 'boom'}},
+    time: '10:00:00.300',
+  }),
+];
+
+const responseOfSecondTest = createLogEvent({
+  message: 'Wait for response',
+  payload: {
+    response: {
+      completionTimeInMs: getTimeInMs('10:00:00.050'),
+      duration: '2ms',
+      request: {method: 'POST', url: 'https://api.test/users'},
+      responseHeaders: {},
+      statusCode: 201,
+    },
+  },
+  time: '10:00:00.000',
+});
 
 // eslint-disable-next-line max-lines-per-function, max-statements
 test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
@@ -209,12 +298,14 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
     writeFileSync(
       reportPath,
       createHtmlReport([
-        createTestRun('first', 'passed'),
-        createTestRun(
-          'second',
-          'failed',
-          "E2edError {\n  message: 'Caught an error in step \"Open page\"',\n  params: {\n    cause: 'TimeoutError: page.goto: Timeout 5000ms exceeded.\\n' +\n      'Call log:\\n'\n  }\n}",
-        ),
+        createTestRun({logEvents: logEventsWithResponses, name: 'first', status: 'passed'}),
+        createTestRun({
+          logEvents: [responseOfSecondTest],
+          name: 'second',
+          runError:
+            "E2edError {\n  message: 'Caught an error in step \"Open page\"',\n  params: {\n    cause: 'TimeoutError: page.goto: Timeout 5000ms exceeded.\\n' +\n      'Call log:\\n'\n  }\n}",
+          status: 'failed',
+        }),
       ]),
     );
 
@@ -232,6 +323,47 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       [
         'Test runs: 2 (failed: 1, passed: 1)',
         '- failed (retry 1): autotests/tests/second.ts, test "second": Caught an error in step "Open page" (cause: TimeoutError: page.goto: Timeout 5000ms exceeded.)',
+      ].join('\n'),
+    );
+
+    const testRuns = fullTestRuns as readonly FullTestRun[];
+    const timelineHeader =
+      'time (UTC)\tstatus\tduration\tsource\ttest run\tattempt\tmethod and URL\tbody';
+    const timelineLines = [
+      '10:00:00.050\t201\t2ms\ttest\tautotests/tests/second.ts (retry 1)\t\tPOST https://api.test/users\t',
+      `10:00:00.100\t200\t5ms\ttest\tautotests/tests/first.ts (retry 1)\t1/5\tGET https://api.test/users/${entityId}\t{"id":"${entityId}"}`,
+      '10:00:00.200\t404\t7ms\tpage\tautotests/tests/first.ts (retry 1)\t\thttps://app.test/missing\t',
+      '10:00:00.300\t500\t9ms\tpage\tautotests/tests/first.ts (retry 1)\t\thttps://api.test/fail\t{"error":"boom"}',
+    ] as const;
+
+    await expect(
+      getResponsesTimeline(testRuns),
+      'getResponsesTimeline prints responses of the test and of the page by time, without duplicates',
+    ).eql([timelineHeader, ...timelineLines].join('\n'));
+
+    await expect(
+      [
+        getResponsesTimeline(testRuns, {status: '5xx'}),
+        getResponsesTimeline(testRuns, {source: 'page', status: '!500'}),
+        getResponsesTimeline(testRuns, {filePath: 'second', url: 'api.test/users'}),
+        getResponsesTimeline(testRuns, {status: '302'}),
+      ],
+      'getResponsesTimeline filters responses by status, source, file path and URL',
+    ).eql([
+      [timelineHeader, timelineLines[3]].join('\n'),
+      [timelineHeader, timelineLines[2]].join('\n'),
+      [timelineHeader, timelineLines[0]].join('\n'),
+      'No HTTP responses',
+    ]);
+
+    await expect(
+      getResponsesTimeline(testRuns, {bodyLength: 9, isSummary: true, source: 'test'}),
+      'getResponsesTimeline prints summary with ids replaced and trimmed bodies',
+    ).eql(
+      [
+        'count\ttime (UTC)\tstatus\tsource\tmethod and URL\tbody',
+        '1\t10:00:00.050–10:00:00.050\t201\ttest\tPOST https://api.test/users\t',
+        '1\t10:00:00.100–10:00:00.100\t200\ttest\tGET https://api.test/users/<id>\t{"id":"<i…',
       ].join('\n'),
     );
 

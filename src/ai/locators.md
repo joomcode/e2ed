@@ -1,28 +1,34 @@
-# Placing e2ed locators in application code with create-locator
+# Guide: Placing E2E Locators in React (JSX) with `create-locator`
 
-These rules apply to adding, moving or reviewing locator markup (`locator(…)`, `getTestId(…)`, `testId` props,
-`data-test-*` attributes) in React application code, including when a test needs an element that is not marked yet.
-How tests and page objects use locators is the document `code-rules`.
+This document is written for **AI-assisted coding tools** and human developers. It explains how to mark UI for end-to-end tests when the app uses `createSimpleLocator` from **create-locator** (see `index.ts`). The runtime exports **`locator`** (spreads onto DOM nodes) and **`getTestId`** (builds a string `testId` for child components).
 
-The application creates its locator functions once with `createSimpleLocator` from create-locator:
+Initialization (app code) is typically:
 
 ```ts
 export const {locator, getTestId} = createSimpleLocator({attributesOptions, isProduction});
 ```
 
-`locator` returns attributes to spread onto DOM nodes; `getTestId` builds a `testId` string for child components.
-When `isProduction` is `true`, `locator` returns `{}` and `getTestId` returns `''`: no test attributes are rendered.
+When `isProduction` is `true`, **`locator` returns `{}` and `getTestId` returns `''`**—no test attributes are rendered.
+
+---
 
 ## 1. Imports and the golden rule
 
-Import `locator` and `getTestId` from the one project locator module (the file that calls `createSimpleLocator`)
-by its path alias, with the same import shape everywhere. Never import from `create-locator` in a feature component,
-never add a second initializer, never reach the locator module through `../../..`.
+### Import `locator` and `getTestId` from one locator utilities file (bare import)
 
-The golden rule has two halves:
+In **application** code, **`locator`** and **`getTestId`** must **always** be imported from **one** project file—the **locator utilities module** that calls `createSimpleLocator` and re-exports both functions. Use a **bare import** of that module (a single non-relative specifier, typically a path alias such as `utils/locator`). Do **not** import from `create-locator` in feature or page components, do **not** add second copies of the initializer, and avoid long `../../..` relative paths to the utilities file.
 
-1. **`{...locator(…)}` goes on real DOM only**: intrinsic elements (`div`, `button`, `input`, …), never on a React
-   component (custom components do not reliably forward spread props to the DOM).
+```tsx
+import {getTestId, locator} from 'utils/locator';
+```
+
+The string after `from` is project-specific (`utils/locator`, `app/locator`, etc.); the invariant is **one canonical utilities file** and **the same import shape everywhere**, so `attributesOptions`, `isProduction`, and runtime behavior stay aligned.
+
+### Golden rule: `locator` on DOM only; `testId` on components only
+
+**Two parts:**
+
+1. **`{...locator(...)}` only on real DOM** — spread **`locator(...)` only on intrinsic HTML/JSX elements** (`div`, `button`, `input`, `span`, etc.), **never on React components**. Custom components do not reliably forward arbitrary spread props to the DOM.
 
    ```tsx
    <div className="product" {...locator(testId)}>
@@ -30,57 +36,80 @@ The golden rule has two halves:
    </div>
    ```
 
-   Put the spread last in the attribute list, after every other attribute and spread, so that test-only markup
-   stays separate from attributes that affect behavior or layout.
+   **Ordering:** put **`{...locator(...)}` last** in the JSX attribute list—**after** every other attribute and **after** any other attribute spreads—so test-only markup stays separate from attributes that affect layout, semantics, events, or other app behavior.
 
-2. **`testId` goes on components only**: a parent passes test markup into a custom component through exactly one
-   optional prop, always named `testId`, always typed `testId?: string`. No aliases (`dataTestId`, `e2eId`), no
-   other test-only props, no default value.
+2. **`testId` only on components** — when a parent must pass test markup into a **custom component**, it passes **exactly one** optional prop for that purpose: the name is **always `testId`** (no aliases such as `dataTestId` or `e2eId`). In TypeScript, type it **always** as **`testId?: string`**, without a default value. Do not thread locator attributes or other ad hoc “test props” through the public props API for this use case.
 
    ```tsx
    <ProductHeader name="Apple" testId="ProductHeader" />
    ```
 
-   Put `testId` last among props, or where the project rule for props order puts it.
+   **Ordering:** put **`testId` last** among props—**after** every prop that affects how the component behaves. If the project instead enforces **alphabetically sorted** props, place **`testId`** according to that rule (it will **usually** still end up near the end, since **`t`** is late in the alphabet).
 
-Inside the component, wire that `testId` through `locator` and `getTestId` onto only the DOM nodes a test will
-actually target.
+Inside the component, consume that **`testId`** and wire it through **`locator` / `getTestId`** onto **only those DOM nodes that tests will actually need to target**—not on every element the component renders (see §2 for static vs dynamic `testId`).
 
-**Mark only what tests need.** Do not pre-mark nodes "just in case". Typical candidates are interactive controls
-(buttons, inputs, selects, links) and nodes with meaningful text (titles, headings, key labels); add markup only
-where a concrete test scenario needs it.
+**Mark only what tests need:** add locators **sparingly**. Do **not** pre-mark every DOM node “just in case”—that clutters the code, and most nodes never need a stable handle in E2E tests. Typical candidates are **interactive controls** (buttons, inputs, selects, links) and nodes that carry **meaningful copy** (titles, headings, key labels). **Add or extend locator markup only where a developer explicitly asked for it** for a concrete test scenario; avoid speculative tagging.
 
-**Locator-only diffs.** When placing locators, change nothing else. Allowed: adding `testId` props, spreading
-`{...locator(…)}` and adding the import line. Not allowed: new variables inside the component body, hooks, helpers,
-renames, or any refactoring "to make locators easier". A module-scope `const testId = '…'` for a static component is
-part of the locator work and is fine.
+**Locator-only diffs:** when placing locators, do **not** change the component for any other reason. Allowed edits are **only**: adding **`testId`** props where the contract calls for them, spreading **`{...locator(...)}`** on JSX, and adding **`import`** lines at the **top of the file** for **`getTestId`** and **`locator`** from the app’s locator utilities module as needed. Do **not** introduce **new variables inside the component body** (no extra `const` / `let` / hooks / helpers “to make locators easier”); module-scope bindings such as **`const testId = '...'`** for static components (§2.2) stay outside the component function and are fine when they are part of the locator work.
 
-## 2. Static or dynamic: decide first
+**Locators never change how the app works.** This is an architectural rule: test markup is a passive layer over the app, invisible in production.
 
-**Static component**: on any page it appears in at most one place. A list of identical rows inside one list block
-still counts as static: rows are told apart by parameters (section 4), not by calling the row dynamic.
+- Do **not** add React state, effects, or extra renders only to compute a locator or a parameter value.
+- Do **not** make any app logic depend on whether locators are rendered (for example, on the production mode).
+- Do **not** add test attributes by hand (`data-testid`, `data-test-*`, custom attributes) and do **not** concatenate id strings yourself: all markup goes through **`locator`** and **`getTestId`** only.
+- Do **not** change the layout for locators: no wrapper elements and no extra test-only props on shared components just to have a node to mark.
 
-**Dynamic component**: on some page it may appear in two or more distinct places.
+---
 
-Every component is one or the other; decide before writing any markup:
+## 2. Static vs dynamic `testId` (prop on components)
 
-- Rendered inside a component that is already part of the locator tree → dynamic: it takes `testId` from that
-  parent, composed with a suffix.
-- Used in only one place per page → static: give it a fixed module-level id.
+Section 1 defines the **`testId?: string`** contract. Here we define **static vs dynamic components** and the matching **`testId` values** (constant in the file vs passed from props). The same vocabulary applies to both: a **static** component uses **static** locator ids; a **dynamic** component always receives a **dynamic** `testId` from its parent.
 
-**Static id**: declared at module scope above the component; the binding is camelCase (`testId`), never
-`UPPER_SNAKE_CASE`:
+### 2.1 Definitions: static vs dynamic **components**
+
+**Static component** — on any given page of the application, that component type appears **in at most one place** (one region of the screen). It is not rendered in two unrelated slots on the same page.
+
+**Lists:** If a **list** of items of the same component type is rendered **in a single list block** (e.g. a list of cart line items), that component type still counts as **static** with respect to placement: there is still only one such list on the page. **Telling rows apart** inside the list is handled separately with locator **parameters** in §4 — not by saying the row component is “in two places.”
+
+**Dynamic component** — on **some** page, the same component type **may appear in two or more distinct places** (two separate regions that both render that component). Equivalently: if it is not static in the sense above, it is **dynamic**.
+
+Every component type, for locator purposes, is **either static or dynamic** (mutually exclusive).
+
+**Workflow for new markup:** when you add locators to a component that **does not** yet have any, **first** decide whether that component is **static** or **dynamic**. If whoever filed the task did **not** say explicitly, infer it from the definitions above and from usage in the codebase.
+
+- If the component is rendered **inside** another component that is **already** part of the locator tree (already marked for tests), treat it as **dynamic**: it **must** take **`testId` from that parent** (composed with suffixes as in §2.2 / §3).
+- If searching the project shows the component is used **only in one place** in the app—or **at most one place per page**, consistent with the static definition—treat it as **static** and give it a **fixed** (file-level) `testId` / `locator` strings as in §2.2.
+
+If you classify the component you are marking as **dynamic**, do **not** stop at its own file: **go up** the React tree to the **parent** that renders it and add the **`testId={...}`** prop there, with a value **computed in the parent** (typically by **suffixing** with **`getTestId`**, e.g. **`getTestId(parentTestId, 'childSegment')`**).
+
+For the same reason, when you introduce locators for a **large new UI block**, it is usually easiest to work **top-down**: start at the **highest** parent that owns the subtree, establish ids there, then move **down** level by level into nested components until you reach **leaf** DOM nodes with final **`locator(...)`** calls.
+
+### 2.2 Static vs dynamic **`testId` values**
+
+**Static `testId` (locator id string)** — a **fixed** string used in **`locator(...)`** on DOM nodes in that component, **or** passed to **child** components as the **first segment** of their **`testId`** (the **base** the parent extends with **`getTestId`** / extra **`locator`** parts), when **the surrounding component is static**. The value **does not** come from props.
+
+A file that defines a **static** component should declare the id **at module scope**, **above** the component, as **`const testId = 'some-string-literal';`**. Use that binding in **`locator(testId)`/`getTestId(testId, ...)`** (and related calls) in the same file, instead of repeating the literal: if the component later becomes dynamic (gets a `testId` prop), the locator calls do not change, and the code stays uniform. No `as const` is needed: the type of a primitive literal is already the exact literal type.
+
+**Ids are literals so that they can be found.** A `testId` and all its parts are written in the code as literals so that a plain text search for the id finds every place where it is marked (in the app) and used (in the tests). For the same reason a static `testId` is **never exported**: it is defined in the same file where it is used (the file of the component), not in a shared constants file imported by the component and by a page object. A dynamic `testId` comes from props.
 
 ```tsx
 const testId = 'ProductHeaderButton';
 
+// ...
 <button {...locator(testId)}>Click me!</button>;
 ```
 
-If one file defines several static components (rare), give each its own binding right before it:
-`const productListTestId = 'ProductList'`.
+**`testId` values live in one namespace for the whole application**: they must be **unique across the project**, so they are long enough to describe the whole context of their component. Short generic ids (`'FindLink'`, `'MarginBlock'`, `'Comment'`, `'PageTitle'`) are not allowed: the same id appears somewhere else sooner or later and makes a test silently find the wrong element; prefer `'ShopConnectionFindLink'`. The only exception is a base component that is single in the whole project: the one `Header` may well have the id `'Header'`. If there is a **`testId` of the parent context**, derive the id from it, even for a static block.
 
-**Dynamic id**: always comes from the parent:
+Searching **inside a parent** in tests does **not** make a generic id safe: components get nested into each other (often later, in other changes, by other developers). With `<div {...locator('Foo')}>{showComment && <p {...locator('Comment')} />}<Bar /></div>`, where `Bar` also renders `locator('Comment')`, a page object selector `locator('Foo').findByTestId('Comment')` finds the comment of `Bar` when `Foo` has none, and the check passes although it must fail. `locator(testId, 'Comment')` has no such problem. How exactly ids are formed is up to the project (camelCase words without separators are recommended, §3): look at the existing ids in neighbouring files and follow them; when in doubt, the name of the component itself is a fine id.
+
+**Recommendation:** if a component has **one root element** wrapping all its content, put **`locator(testId)` without a suffix** on that root. Then a test can check that the component is on the page and search for its child locators inside the root.
+
+Do **not** name these bindings in **`UPPER_SNAKE_CASE`** like generic application constants.
+
+If one file defines **several** static components (this should be **rare**), give each its own **camelCase** binding, still at the top level and **immediately before** the corresponding component—e.g. **`const productListTestId = 'ProductList'`** for **`ProductList`**, and so on.
+
+**Dynamic `testId`** — a **varying** string **passed in from the parent** via the **`testId`** prop. A dynamic component **always** declares **`testId?: string`** and **must** receive its marking value from above; it does **not** invent a file-level `testId` for its own root in isolation.
 
 ```tsx
 type Props = {children: React.ReactNode; testId?: string};
@@ -90,101 +119,129 @@ function Button({children, testId}: Props) {
 }
 ```
 
-If you classify a component as dynamic, do not stop in its file: go up to the parent that renders it and add
-`testId={getTestId(parentTestId, 'childSegment')}` there. For a large new block, work top-down: establish ids at the
-highest owner, then descend to the leaf DOM nodes.
+The parent is responsible for passing a **unique** string for that instance.
 
-`testId` is always an optional string prop, strictly without a destructured default (`{testId = '…'}`): a default
-makes it harder to find in the code where the component is rendered by its `testId`.
+`testId` must always be an optional string prop, strictly **without a destructured default** (`{testId = '...'}`) — a default makes it harder to find where the component is rendered in the code by its `testId`.
 
-## 3. Composing ids for children
+When a component defines **several child locators**—which is the **usual** case: multiple **`locator(...)`** spreads on DOM nodes and/or **`testId`** props on child components—**each** of those children must receive a **distinct** id derived from the parent’s base. Achieve that by **suffixing** the parent’s `testId`: either pass the extra part **into `locator`** on a DOM node, e.g. **`<div {...locator(testId, 'submit')}>`**, or, when forwarding a **`testId`** prop into a child component, **compose** the string with **`getTestId`**, e.g. **`<Button testId={getTestId(testId, 'submit')} />`**. Details of multiple parts and separators are in §3.
 
-`locator` and `getTestId` take any number of parts before an optional parameters object, and join them with the
-project separator (`'foo'`, `'bar'` → `foo-bar`). Use extra parts to namespace children:
+### 2.3 Nested custom components inside an already marked tree
+
+**Rule:** Any **custom child component** that must be marked for tests **inside** a component that is already part of the locator story (whether that parent is static or dynamic) is **dynamic for marking purposes**: it **must** accept **`testId` from its parent**, with the parent supplying the appropriate **suffix** via **`getTestId(testId, ...)`**.
+
+So the locator tree **decomposes** into:
+
+- **Static components** — each uses **its own permanent** id strings in the file for DOM it owns directly; they act as **anchors** on the page.
+- **Inside** each such static (or higher dynamic) subtree: a **tree of dynamic components**, each taking **`testId` from its parent**, extended with **suffixes** (or equivalent composition) so every marked child stays unique.
+
+The `testId` of a child is derived from the `testId` of its parent component **even when the child’s DOM is not inside the parent’s DOM** (a popup, a dialog or a tooltip rendered at the end of `body`, a portal): composition follows the component tree, not the DOM tree.
+
+### 2.4 Several copies of a static component on one page
+
+Sometimes a **static** component is still rendered **more than once** in the DOM — for example, a **mobile** and a **desktop** version of the same block, one of them hidden by CSS — so its selector does not find **one** element. Such a component **stays static**: copies of one block are not “distinct places” in the sense of §2.1, and a dynamic `testId` is only for a component that really appears in different places of a page as different instances. Then:
+
+- if the component **knows** which copy it is, tell the copies apart with a **boolean parameter** of the locator (e.g. **`{isMobile}`**, see §4);
+- if it does **not** know (the same element is created once and inserted in two places), do **not** add such a flag only for locators: put a **`testId`** on the **parents** of the copies instead, and find the component **inside its parent** in the page object.
+
+Rarely, two implementations of the same block that tests never need to tell apart may carry the **same** locators — for example, an old and a new footer, of which only one is on a page. This is an exception: double-check it, and never give the same `testId` to different components otherwise.
+
+---
+
+## 3. Composing `testId` from parts (suffixes for children)
+
+The **`locator`** and **`getTestId`** APIs accept **any number of parts** before an optional **parameters object**. Parts are stringified and joined with **`testIdSeparator`** (e.g. `'foo'` + `'bar'` → `'foo-bar'`).
+
+Use extra parts to **namespace children** under a parent `testId`:
 
 ```tsx
 <div {...locator(testId, 'panel', 'head')}>...</div>
-<Panel testId={getTestId(testId, 'panel', 'head')} />
 ```
 
-Pass parts variadically, never nest one call inside another:
+Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 
 ```tsx
-// Bad
+<div {...locator(testId, 212, true)}>...</div>
+```
+
+**Parts are static.** A part of a `testId` is a **string literal**, a value of an **enum**, or a value from a **static list in the code** (a module-level array or config object). Anything dynamic — data from the backend, translated text, user input, a template string with data like `` `point-${point.kind}` `` — goes into **parameters** (§4), never into the id.
+
+**Parts contain no hyphens.** A part of several words is written in **camelCase** (`'expandButton'`, `'ShopConnectionFindLink'`), without hyphens and underscores (not `'expand-button'`, not `'hotSale_icon'`); a project may set its own casing in its rules. create-locator joins parts with the separator itself, so a composite id is passed **by parts** — `getTestId('HeaderCategory', 'Link')`, not `'HeaderCategory-Link'` — in the app and in tests (`findByTestId('OffersBlock', 'Offer', 'Link')`).
+
+**Pass parts variadically — never nest one call inside another.** Because every part is joined for you, do **not** build a string with `getTestId` and feed it back into `locator`/`getTestId`. Add the extra segments as further arguments instead:
+
+```tsx
+// Good — parts passed variadically
+<div {...locator(testId, 'panel', 'head')}>...</div>
+<Panel testId={getTestId(testId, 'panel', 'head')} />
+
+// Bad — nesting getTestId inside another call
 <div {...locator(getTestId(testId, 'panel'), 'head')}>...</div>
 <Panel testId={getTestId(getTestId(testId, 'panel'), 'head')} />
 ```
 
-The same applies to the test side: `findByTestId(testId, 'panel', 'head')`, never
-`findByTestId(getTestId(testId, 'panel'), 'head')`.
+The same applies to any locator-kit helper built on this API (e.g. a test-side `findByTestId(testId, 'panel', 'head')`): supply the segments as arguments rather than pre-joining them with `getTestId`.
 
-When a component marks several children, each gets a distinct suffix off the parent base.
+In **page objects** (unlike app code, §1), a composite id repeated in several selectors may be kept in a variable or a property; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly fileUploaderTestId = getTestId(this.testId, 'FileUploader')`, then `locator(this.fileUploaderTestId, 'SearchInput')`.
 
-## 4. List rows: parameters, not indexes
+**Rules that disable rendering** (both `locator` and `getTestId`):
 
-The last argument may be a plain object of parameters. It does not join into the `testId` string: it becomes
-separate `data-*` attributes for more specific queries.
+- If **any part** is `''`, `null`, or `undefined`, the result is **empty** (`locator` → `{}`, `getTestId` → `''`).
+- If the parent omits `testId` (`undefined`), then `locator(testId, 'child')` and `getTestId(testId, 'child')` both collapse to empty—no attributes are emitted (same as production mode’s “no markers”, that is for this one chain the library treats the id as absent).
 
-The root DOM node of every list item gets a parameter with a value the test already knows: a friendly id, a SKU, an
-id returned by an entity helper, not an internal row id that a test cannot look up independently. React `key` is
-often the right choice, when it is itself one of these.
+**So no ternaries around locators.** `locator`, `getTestId` and the `testId` prop handle a missing `testId` themselves: write `{...locator(testId, {offerId: offer.id})}` and `testId={getTestId(testId, 'item')}`, never `{...(testId ? locator(testId) : {})}` or `testId={testId ? getTestId(testId, 'item') : undefined}`. A ternary that **chooses one of literal ids** (`isPrimary ? 'PrimaryButton' : 'SecondaryButton'`) is fine, and the parameters object may be built by any logic.
 
-**Write the parameter key in lowercase, on both sides.** create-locator does not normalize casing: the key becomes
-the attribute suffix literally. `chipId` produces `data-test-chipId`, which is not a valid lowercase HTML `data-*`
-name and can log a React warning; worse, a casing mismatch between where the app writes it and where a test reads it
-never matches, and fails as a plain "element not found" with no hint about casing.
+---
+
+## 4. Locator parameters (last argument: plain object)
+
+The **last argument** may be a **plain object** of **parameters**. It does **not** become part of the `testId` string; it becomes **separate `data-*` attributes** for more specific queries.
+
+- Attribute names are **`parameterAttributePrefix` + key** (e.g. `data-test-` + `productId` → `data-test-productid`). Write the keys in **camelCase**, like the rest of the code, readable for humans (**`productId`**, **`isMobile`**, **`cartItemId`**): create-locator lowercases the attribute name itself.
+- Values are **`String(value)`** for each entry whose value is **not** `null` or **`undefined`** (those keys are skipped).
+- **Booleans and numbers** are allowed and stringify (`true` → `"true"`, `12` → `"12"`), so do **not** wrap values in `String(...)` yourself: `{selected: selected ?? false}`, not `{selected: String(selected ?? false)}`.
+- **States of an element** are parameters too: `{selected}`, `{active}`, `{inProcess}` — a test reads or filters by them.
+
+Example (list rows):
 
 ```tsx
-{
-  productList.map((product) => (
-    <div key={product.friendlyId} {...locator(testId, 'item', {productid: product.friendlyId})}>
-      <button {...locator(testId, 'button')}>Click me!</button>
+function CartProductList({productList, testId}: {productList: {id: string}[]; testId?: string}) {
+  return (
+    <div>
+      {productList.map((product) => (
+        <div key={product.id} {...locator(testId, 'item', {productId: product.id})}>
+          <button {...locator(testId, 'button')}>Click me!</button>
+        </div>
+      ))}
     </div>
-  ));
+  );
 }
 ```
 
-Keys with `null` or `undefined` values emit no attribute.
+The row gets a stable `data-testid` plus e.g. `data-test-productid="..."`.
 
-**A positional index in this markup is wrong**: it breaks as soon as the order or filtering changes. Reading
-already-marked rows by position inside a page object is a different question (document `code-rules`, "Lists in page
-objects").
+**Lists in general:** when the items of a list get a locator, that locator **always** has **parameters** to tell **one row instance** from another, on the **root DOM node** of each item’s markup (as above) — even if no test needs to tell the rows apart yet: otherwise tests cannot distinguish the items. The analogy with React’s **`key`** is complete: if an element with a locator has a `key`, the locator gets the matching parameter. This does **not** mean marking every list in the code: only lists that tests need (§1, “Mark only what tests need”). Use the **business id** of the entity (e.g. **product id** for a product list) — or the same value you pass as React’s **`key`**, since **`key`** is already chosen to identify rows. The **positional index** of the row is also a good, often convenient parameter, also together with an id (**`{index, productId}`**): a user acts on rows by position (“the first”, “the last”) and does not see ids, and tests often do the same. A test-side `nth(index)` does not replace an index parameter: it counts matches in DOM order and gets confused by hidden copies (mobile and desktop versions), nested matches, cloned carousel slides, order set by CSS, and virtualized or paged lists.
 
-## 5. Quick decision checklist
-
-| Situation                                        | What to do                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Mark one obvious region of a page                | module-level `const testId = 'MyWidget'`; `{...locator(testId)}` on the DOM node         |
-| Component may appear in several places on a page | dynamic: the parent passes `getTestId(…, 'suffix')`; the child spreads `locator(testId)` |
-| Distinguish list rows                            | parameters object on the row root node with the entity id (section 4)                    |
-| Forward marking into a child component           | `getTestId(testId, 'child')` for the prop; `locator` stays inside the child              |
-| Feature off or marking optional                  | omit `testId`: empty parts make `locator` return `{}`                                    |
-| The element a test needs has no markup at all    | decide static or dynamic (section 2) first, then wire from the highest owner down        |
-
-## 6. Full semantics of composing ids
-
-Read this when an id is not rendered, collapses unexpectedly, or you need to know exactly what ends up in the DOM.
-
-**Parts** are stringified with `String(…)` (strings, numbers, booleans) and joined with the project
-`testIdSeparator`: `locator(testId, 212, true)`.
-
-**What collapses an id to empty.** If any part is `''`, `null` or `undefined`, the result is empty: `locator`
-returns `{}`, `getTestId` returns `''`. So if a parent omits `testId`, both `locator(testId, 'child')` and
-`getTestId(testId, 'child')` are empty, the same way as in production. This is why an optional `testId?: string` is
-safe to thread through a tree: an unmarked branch produces no attributes instead of ids like `undefined-child`.
-
-**Parameters object** (the last argument) never joins into the `testId` string:
-
-- the attribute name is `parameterAttributePrefix + key` verbatim, without any casing normalization;
-- the value is `String(value)` for every entry whose value is not `null` or `undefined` (those keys are skipped);
-  booleans and numbers stringify (`true` → `"true"`, `12` → `"12"`);
-- parameters may follow suffix parts: `locator(testId, 'panel', {id: 313, ismobile: true})`.
-
-**`getTestId`** takes the same arguments as `locator` but returns only the joined string; a trailing parameters
-object is ignored. If `testId` is missing or the chain collapses, it returns `''`, and any downstream
-`locator('', …)` stays empty:
+**Parameters object can follow suffix parts:**
 
 ```tsx
+<div {...locator(testId, 'panel', {isMobile: 'true'})}>...</div>
+<div {...locator(testId, 'panel', {id: 313, isMobile: true})}>...</div>
+<div {...locator(testId, 'panel', {skipped: null, alsoSkipped: undefined})}>...</div>
+```
+
+In the last example, keys with `null` / `undefined` produce **no** extra attributes.
+
+---
+
+## 5. `getTestId`: pass composed ids to child components
+
+`getTestId` has the **same argument shape** as `locator` but returns **only the joined `testId` string**. If the last argument is a **parameters object**, it is **ignored for the `testId` string** (parameters exist for `locator`’s DOM attributes, not for the id string).
+
+Use it when a **child React component** needs a **`testId` prop** derived from the parent’s `testId`:
+
+```tsx
+import {getTestId, locator} from 'utils/locator';
+
 export function Container({testId}: {testId?: string}) {
   return (
     <div {...locator(testId, 'root')}>
@@ -194,8 +251,34 @@ export function Container({testId}: {testId?: string}) {
 }
 ```
 
-**Behavior of `createSimpleLocator`.** It builds the `testId` by joining all non-object arguments with
-`testIdSeparator` until a trailing object or the end; `null`, `undefined` or `''` in any part collapses the whole
-id. `locator` sets the `testIdAttribute` (for example, `data-test-id`) and, when the last argument is an object,
-adds `parameterAttributePrefix + key` for each non-nullish value. `getTestId` returns the joined string and never
-includes parameter keys.
+If `testId` is missing or degenerate (`''` / `undefined` / `null` in a way that collapses the chain per rules above), **`getTestId` yields `''`**, and downstream `locator('', ...)` stays empty—consistent with “no markers unless fully specified”.
+
+---
+
+## 6. Quick decision checklist for AI edits
+
+| Situation                                              | What to do                                                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mark a single obvious region on the page               | Top-level `const testId = 'MyWidgetTitle'` (or per-component `*TestId` if several static components share the file); `{...locator(testId)}` on the DOM node.       |
+| Same component may appear in multiple places on a page | Treat as **dynamic**; parent passes composed **`testId`** (often **`getTestId(..., 'suffix')`**); child spreads **`locator(testId)`** on internal DOM (see §2–§3). |
+| Need distinct DOM per list item                        | Add **parameters**: the row **`index`** and/or the entity id or the same value you pass as React’s **`key`** in the list (`{index, productId}`).                   |
+| Need to forward marking to a child component           | Use **`getTestId(testId, 'child')`** for the prop; keep **`locator` inside the child** on real elements.                                                           |
+| Optional marking / feature off                         | Omit `testId` or rely on empty parts so `locator` returns `{}`.                                                                                                    |
+
+---
+
+## 7. Special cases
+
+**Components that are not ours.** A component of an external library (or an icon component generated from SVG) has no `testId` prop. Spread `{...locator(...)}` on it **only when there is no other way**, and only after checking that it accepts arbitrary `data-*` attributes and passes them to its **root DOM element** — otherwise the markup silently does not work. Slot props of UI libraries that are passed down to DOM elements (for example, MUI `inputProps`) are fine for locators.
+
+**Renamed or removed locators.** When you change or remove an **existing** locator, update its uses in the autotests (selectors of page objects) in the same change.
+
+---
+
+## 8. Implementation reference (behavioral summary)
+
+`createSimpleLocator` (see `index.ts`):
+
+- Builds **`testId`** by joining all non-object arguments with `testIdSeparator` until it hits a trailing object or runs out of parts; **`null` / `undefined` / `''` in parts collapse the whole id**.
+- **`locator`** sets `testIdAttribute` (e.g. `data-testid`) and, if the last arg is an object, adds `parameterAttributePrefix + name` for each non-nullish value.
+- **`getTestId`** returns that joined string and **does not** incorporate parameter object keys into the id.

@@ -1,15 +1,16 @@
-import {E2edError} from '../error';
-
-import {browser} from './browser';
-import {doc} from './doc';
-import {help} from './help';
-import {start} from './start';
-import {state} from './state';
-import {test} from './test';
-
 type Subcommand = (args: readonly string[]) => Promise<number> | number;
 
-const subcommands: Readonly<Record<string, Subcommand>> = {browser, doc, help, start, state, test};
+/**
+ * Loaders of subcommands: each subcommand module (with its dependencies) is loaded only when it is run.
+ */
+const subcommands: Readonly<Record<string, () => Promise<Subcommand>>> = {
+  browser: async () => (await import('./browser')).browser,
+  doc: async () => (await import('./doc')).doc,
+  help: async () => (await import('./help')).help,
+  start: async () => (await import('./start')).start,
+  state: async () => (await import('./state')).state,
+  test: async () => (await import('./test')).test,
+};
 
 /**
  * Runs `e2ed-ai` command with arguments; returns exit code.
@@ -20,14 +21,15 @@ export const runAiCommand = async (args: readonly string[]): Promise<number> => 
   const [subcommandName = 'help', ...subcommandArgs] = args;
 
   try {
-    const subcommand = subcommands[subcommandName];
+    const loadSubcommand = subcommands[subcommandName];
 
-    if (subcommand === undefined) {
-      throw new E2edError(
+    if (loadSubcommand === undefined) {
+      throw new Error(
         `Unknown subcommand ${JSON.stringify(subcommandName)}; subcommands: ${Object.keys(subcommands).join(', ')} (see "e2ed-ai help")`,
       );
     }
 
+    const subcommand = await loadSubcommand();
     const exitCode = await subcommand(subcommandArgs);
 
     return exitCode;

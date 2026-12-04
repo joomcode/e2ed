@@ -1,8 +1,6 @@
 import {spawn} from 'node:child_process';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getPlaywrightTestDirectory} from './getPlaywrightTestDirectory';
 import {getProjectDirectory} from './getProjectDirectory';
@@ -16,7 +14,7 @@ export const browser = (args: readonly string[]): Promise<number> => {
   const [aiRunId, ...cliArgs] = args;
 
   if (aiRunId === undefined || cliArgs.length === 0) {
-    throw new E2edError(
+    throw new Error(
       'Usage: e2ed-ai browser <aiRunId> <playwright-cli arguments...> (see "e2ed-ai help browser")',
     );
   }

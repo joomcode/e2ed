@@ -1,8 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 
-import {E2edError} from '../error';
-
 type Options = Readonly<{filePath: string; includeStack?: readonly string[]; text: string}>;
 
 const includeRegExp = /^\s*<!--\s*e2ed-ai\s+include:\s*(.+?)\s*-->\s*$/;
@@ -27,13 +25,13 @@ export const expandIncludes = ({filePath, includeStack = [filePath], text}: Opti
       const includedPath = resolve(dirname(filePath), includedRelativePath);
 
       if (includeStack.includes(includedPath)) {
-        throw new E2edError(
+        throw new Error(
           `Cyclic include of "${includedRelativePath}" in ${place}: ${[...includeStack, includedPath].join(' -> ')}`,
         );
       }
 
       if (!existsSync(includedPath)) {
-        throw new E2edError(
+        throw new Error(
           `File "${includedRelativePath}" included in ${place} does not exist ("${includedPath}")`,
         );
       }

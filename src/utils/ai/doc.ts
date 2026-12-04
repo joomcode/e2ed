@@ -1,8 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {expandIncludes} from './expandIncludes';
 import {getAiAdditionsDirectory} from './getAiAdditionsDirectory';
 import {getBaseAiDocument} from './getBaseAiDocument';
@@ -21,7 +19,7 @@ export const doc = (args: readonly string[]): number => {
   const [name, ...restArgs] = args;
 
   if (name === undefined || restArgs.length > 0) {
-    throw new E2edError('Usage: e2ed-ai doc <name> (see "e2ed-ai help doc")');
+    throw new Error('Usage: e2ed-ai doc <name> (see "e2ed-ai help doc")');
   }
 
   const projectDirectory = getProjectDirectory(process.cwd());

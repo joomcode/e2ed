@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -23,12 +23,26 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
   const configDirectory = mkdtempSync(join(tmpdir(), 'e2ed-install-ai-'));
   const projectDirectory = createAiProject();
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
-  const install = (): ReturnType<typeof runNode> =>
-    runNode(projectDirectory, [join(e2edDirectory, 'bin', 'installAi.js')], {
+  const install = (...args: readonly string[]): ReturnType<typeof runNode> =>
+    runNode(projectDirectory, [join(e2edDirectory, 'bin', 'installAi.js'), ...args], {
       [claudeConfigDirectoryVariableName]: configDirectory,
     });
 
   try {
+    const help = install('--help');
+    const unknownArguments = install('--force');
+
+    await expect(
+      [
+        help.exitCode,
+        help.stdout.startsWith('e2ed-install-ai: installs AI pipeline'),
+        unknownArguments.exitCode,
+        unknownArguments.stderr.includes('nothing is installed'),
+        readdirSync(configDirectory),
+      ],
+      'e2ed-install-ai prints help and rejects unknown arguments without installation',
+    ).eql([0, true, 1, true, []]);
+
     const firstInstall = install();
 
     await expect(

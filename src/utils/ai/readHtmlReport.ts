@@ -1,7 +1,7 @@
 import {createReadStream, existsSync} from 'node:fs';
 
-import {E2edError} from '../error';
-import {readJsonDataFromHtmlReport} from '../parse';
+// eslint-disable-next-line import/no-internal-modules -- not the whole utils/parse (startup speed of e2ed-ai)
+import {readJsonDataFromHtmlReport} from '../parse/readJsonDataFromHtmlReport';
 
 import type {ApiStatistics, FullTestRun, TestMetaPlaceholder} from '../../types/internal';
 
@@ -21,14 +21,14 @@ const openSource = async (source: string): Promise<AsyncIterable<Uint8Array>> =>
     const response = await fetch(source);
 
     if (!response.ok || response.body === null) {
-      throw new E2edError(`Cannot read HTML report from "${source}": status ${response.status}`);
+      throw new Error(`Cannot read HTML report from "${source}": status ${response.status}`);
     }
 
     return response.body;
   }
 
   if (!existsSync(source)) {
-    throw new E2edError(`HTML report file "${source}" does not exist`);
+    throw new Error(`HTML report file "${source}" does not exist`);
   }
 
   return createReadStream(source);

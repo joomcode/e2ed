@@ -31,7 +31,7 @@ You write nothing during the inventory: proposed signatures are expected, implem
 
 - Steps may be written in another language than the code: map by meaning, never transliterate a step into a method
   name.
-- **One step, one call.** A step covering several interactions ("clicks all disabled toggles one by one") becomes one
+- **One step, one call.** A step covering several interactions ("fills in all fields of the address form") becomes one
   page object method that performs them, not several lines in the test.
 - **The only allowed addition** is a guard assertion for the state the next action needs (an `assertShown()` before
   a click, a wait for interactivity before the first click on a page), even when the spec does not state it.

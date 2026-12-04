@@ -1,8 +1,8 @@
 # e2ed-ai exploring the pages of tests
 
 In phase 7 you go through the action parts of the tests by hand, in the very browsers of the tests: with their
-device, user, test data, configuration and mocks. No reading of source gives these facts, and no agent but you sees
-the running application, so exploring is done once per run, before the inventory of the action parts.
+browser state, user, test data, configuration and mocks. No reading of source gives these facts, and no agent but you
+sees the running application, so exploring is done once per run, before the inventory of the action parts.
 
 ## How it works
 
@@ -13,7 +13,8 @@ the running application, so exploring is done once per run, before the inventory
    ```
 
    In explore mode e2ed disables timeouts; after each test its browser stays open, and the command prints for each
-   test how to attach to its browser.
+   test how to attach to its browser. The pack runs a limited number of tests at once (its `concurrency`): with more
+   tests, the browsers of the next tests appear only after you close the pages of the explored ones.
 
 2. If the setup part of a test fails, the test ends with an error and its browser is not published: diagnose it by
    the document `test-runs`, fix the cause, run again.

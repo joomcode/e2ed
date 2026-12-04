@@ -217,12 +217,13 @@ const read = async (source: Source): Promise<ReadResult> => {
   return {error, jsons, names, yields};
 };
 
-const measure = async (action: () => Promise<unknown>): Promise<number> => {
+const measure = async <Result>(
+  action: () => Promise<Result>,
+): Promise<Readonly<{durationInMs: number; result: Result}>> => {
   const startTime = Date.now();
+  const result = await action();
 
-  await action();
-
-  return Date.now() - startTime;
+  return {durationInMs: Date.now() - startTime, result};
 };
 
 const getFirstContentStart = (report: Report): number => report.blocks[0]?.contentStart ?? 0;
@@ -563,7 +564,7 @@ test(
     ).eql(expectedJsons);
 
     await expect(
-      await getSourcesFailures(report, [
+      getSourcesFailures(report, [
         {name: 'string', source: () => html},
         {name: 'Promise<string>', source: () => Promise.resolve(html)},
         {name: 'Uint8Array', source: () => bytes},
@@ -597,12 +598,12 @@ test(
     ).eql([]);
 
     await expect(
-      await getTagSplitFailures(report),
+      getTagSplitFailures(report),
       'First <script> tag split between chunks is found (the next tag is not taken instead)',
     ).eql([]);
 
     await expect(
-      await getSeparatorSplitFailures(report),
+      getSeparatorSplitFailures(report),
       'Separator of test runs split between chunks does not break reading',
     ).eql([]);
 
@@ -712,12 +713,12 @@ test(
     await expect(truncationPoints.length, 'There are many points of report truncation').gt(300);
 
     await expect(
-      await getTruncationFailures(smallReport, truncationPoints),
+      getTruncationFailures(smallReport, truncationPoints),
       'Truncated report yields all complete data, and then throws exact error',
     ).eql([]);
 
     await expect(
-      await getCorruptionFailures(smallReport),
+      getCorruptionFailures(smallReport),
       'Invalid JSON in <script> tag is skipped with error, and all other data is read',
     ).eql([]);
 
@@ -740,13 +741,12 @@ test(
 
     await expect(hugeReport.html.length, 'Huge test run is bigger than 1 MB').gt(1_000_000);
 
-    const hugeStringDuration = await measure(() => read(hugeReport.html));
-    let hugeResult: ReadResult | undefined;
-    const hugeChunksDuration = await measure(async () => {
-      hugeResult = await read(toAsyncChunks(hugeReport.html, 1024));
-    });
+    const {durationInMs: hugeStringDuration} = await measure(() => read(hugeReport.html));
+    const {durationInMs: hugeChunksDuration, result: hugeResult} = await measure(() =>
+      read(toAsyncChunks(hugeReport.html, 1024)),
+    );
 
-    await expect(hugeResult?.names, 'Huge test run is read from small chunks').eql(
+    await expect(hugeResult.names, 'Huge test run is read from small chunks').eql(
       hugeReport.items.map(({name}) => name),
     );
 
@@ -762,19 +762,19 @@ test(
 
     await expect(bigBlockReport.html.length, 'Big <script> tag is bigger than 1 MB').gt(1_000_000);
 
-    const bigBlockDuration = await measure(() => read(toAsyncChunks(bigBlockReport.html, 1024)));
-    let corruptedBigBlockResult: ReadResult | undefined;
-    const corruptedBigBlockDuration = await measure(async () => {
-      corruptedBigBlockResult = await read(toAsyncChunks(corruptBlock(bigBlockReport, 0, 0), 1024));
-    });
+    const {durationInMs: bigBlockDuration} = await measure(() =>
+      read(toAsyncChunks(bigBlockReport.html, 1024)),
+    );
+    const {durationInMs: corruptedBigBlockDuration, result: corruptedBigBlockResult} =
+      await measure(() => read(toAsyncChunks(corruptBlock(bigBlockReport, 0, 0), 1024)));
 
     await expect(
-      corruptedBigBlockResult?.error?.startsWith(parseError),
+      corruptedBigBlockResult.error?.startsWith(parseError),
       'Invalid big <script> tag produces parse error',
     ).eql(true);
 
     await expect(
-      corruptedBigBlockResult?.names.at(-1),
+      corruptedBigBlockResult.names.at(-1),
       'Data after invalid big <script> tag is read',
     ).eql('apiStatistics');
 
@@ -809,7 +809,7 @@ test(
     ];
 
     await expect(
-      await getReadChunksCountOnFirstYield(delayChunks),
+      getReadChunksCountOnFirstYield(delayChunks),
       'Test runs after invalid <script> tag are yielded before the end of source',
     ).lt(delayChunks.length / 2);
   },

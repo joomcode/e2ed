@@ -1,18 +1,20 @@
 import {copyFileSync, existsSync, renameSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {
-  AI_LITE_REPORT_FILE_NAME,
-  AI_LOG_FILE_NAME,
-  AI_REPORT_FILE_NAME,
-} from '../../constants/internal';
+// eslint-disable-next-line import/no-internal-modules, import/no-restricted-paths -- utils/ai loads only leaf modules (startup speed of e2ed-ai)
+import {AI_LITE_REPORT_FILE_NAME, AI_LOG_FILE_NAME, AI_REPORT_FILE_NAME} from '../../constants/ai';
 
 import {AUTOTESTS_DIRECTORY_NAME} from './constants';
+import {moveAiScreenshots} from './moveAiScreenshots';
+import {moveAiTestOutputs} from './moveAiTestOutputs';
 
 type Return = Readonly<{
   liteReportPath: string | undefined;
   logPath: string | undefined;
   reportPath: string | undefined;
+  screenshotPaths: readonly string[];
+  testOutputsDirectory: string | undefined;
+  testOutputsFilePaths: readonly string[];
 }>;
 
 /**
@@ -34,13 +36,19 @@ const moveFile = (sourcePath: string, targetPath: string): string | undefined =>
 };
 
 /**
- * Moves reports and log of the pack `autotests/packs/ai.ts` to the directory of tests run of AI pipeline.
+ * Moves reports and log of the pack `autotests/packs/ai.ts`, screenshots and Playwright outputs of tests
+ * of tests run (started at `startedAt`) to the directory of tests run of AI pipeline.
  * @internal
  */
-export const moveAiReports = (projectDirectory: string, testsRunDirectory: string): Return => {
+export const moveAiReports = (
+  projectDirectory: string,
+  testsRunDirectory: string,
+  startedAt: Date,
+): Return => {
   const reportsDirectory = join(projectDirectory, AUTOTESTS_DIRECTORY_NAME, 'reports');
 
   return {
+    ...moveAiTestOutputs(projectDirectory, testsRunDirectory, startedAt),
     liteReportPath: moveFile(
       join(reportsDirectory, AI_LITE_REPORT_FILE_NAME),
       join(testsRunDirectory, 'lite-report.json'),
@@ -53,5 +61,6 @@ export const moveAiReports = (projectDirectory: string, testsRunDirectory: strin
       join(reportsDirectory, AI_REPORT_FILE_NAME),
       join(testsRunDirectory, 'report.html'),
     ),
+    screenshotPaths: moveAiScreenshots(projectDirectory, testsRunDirectory, startedAt),
   };
 };

@@ -23,17 +23,24 @@ const testFileGlobs =
     ? allTestsPack.testFileGlobs
     : (JSON.parse(testFileGlobsJson) as readonly string[]);
 
-const isExplore = Boolean(process.env['E2ED_EXPLORE']);
+/**
+ * Maximum number of tests (browsers) running concurrently on the computer of a developer.
+ */
+const maxConcurrency = 8;
+
+process.env['E2ED_ORIGIN'] ??= 'https://bing.com';
 
 /**
  * Pack of AI pipeline (tests are set by `e2ed-ai test`).
- * In explore mode each test keeps its browser open, so all tests should run concurrently.
+ * All tests run concurrently (in explore mode each test keeps its browser open), skipped tests are run too.
+ * Tests of e2ed open `https://bing.com`, as the commands `npm run test:*` do.
  */
 export const pack: Pack = {
   ...allTestsPack,
-  concurrency: isExplore ? Math.max(testFileGlobs.length, 1) : allTestsPack.concurrency,
+  concurrency: Math.min(Math.max(testFileGlobs.length, 1), maxConcurrency),
   liteReportFileName: AI_LITE_REPORT_FILE_NAME,
   logFileName: AI_LOG_FILE_NAME,
   reportFileName: AI_REPORT_FILE_NAME,
+  skipTests: [],
   testFileGlobs,
 };
