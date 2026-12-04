@@ -1,5 +1,3 @@
-import {E2edError} from '../error';
-
 import {helpTexts} from './helpTexts';
 
 const commonHelp = `e2ed-ai: internal command of e2ed for AI pipeline (it is used by the pipeline itself, not by humans).
@@ -15,7 +13,7 @@ export const help = (args: readonly string[]): number => {
   const [subcommand, ...restArgs] = args;
 
   if (restArgs.length > 0) {
-    throw new E2edError('Usage: e2ed-ai help [subcommand]');
+    throw new Error('Usage: e2ed-ai help [subcommand]');
   }
 
   if (subcommand === undefined) {
@@ -27,7 +25,7 @@ export const help = (args: readonly string[]): number => {
   const text = helpTexts[subcommand];
 
   if (text === undefined) {
-    throw new E2edError(
+    throw new Error(
       `Unknown subcommand ${JSON.stringify(subcommand)}; subcommands: ${Object.keys(helpTexts).join(', ')}`,
     );
   }

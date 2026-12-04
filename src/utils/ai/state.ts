@@ -1,5 +1,3 @@
-import {E2edError} from '../error';
-
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getAiStateChange} from './getAiStateChange';
 import {getProjectDirectory} from './getProjectDirectory';
@@ -15,7 +13,7 @@ export const state = (args: readonly string[]): number => {
   const [aiRunId, action, key, value, ...restArgs] = args;
 
   if (restArgs.length > 0 || (action !== undefined && key === undefined)) {
-    throw new E2edError(
+    throw new Error(
       'Usage: e2ed-ai state <aiRunId> [set <key> <value> | append <key> <value> | delete <key>] (see "e2ed-ai help state")',
     );
   }

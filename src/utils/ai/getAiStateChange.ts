@@ -1,5 +1,3 @@
-import {E2edError} from '../error';
-
 import {AI_RUN_STATUSES} from './constants';
 
 import type {AiState} from '../../types/internal';
@@ -41,29 +39,29 @@ const parseValue = (key: string, value: string): unknown => {
  */
 export const getAiStateChange = ({action, key, value}: Options): ((state: AiState) => AiState) => {
   if (!keyRegExp.test(key)) {
-    throw new E2edError(
+    throw new Error(
       `Invalid state field name ${JSON.stringify(key)} (expected like "baselineLintErrors")`,
     );
   }
 
   if (managedKeys.includes(key)) {
-    throw new E2edError(`State field "${key}" is managed by e2ed-ai itself and cannot be changed`);
+    throw new Error(`State field "${key}" is managed by e2ed-ai itself and cannot be changed`);
   }
 
   if (action === 'delete') {
     if (value !== undefined) {
-      throw new E2edError('Action "delete" does not take a value (see "e2ed-ai help state")');
+      throw new Error('Action "delete" does not take a value (see "e2ed-ai help state")');
     }
 
     if (key === 'status') {
-      throw new E2edError('State field "status" is required and cannot be deleted');
+      throw new Error('State field "status" is required and cannot be deleted');
     }
 
     return ({[key]: _deletedValue, ...state}) => state as AiState;
   }
 
   if (value === undefined || (action !== 'append' && action !== 'set')) {
-    throw new E2edError(
+    throw new Error(
       `Unknown state action ${JSON.stringify(action)} or missing value (see "e2ed-ai help state")`,
     );
   }
@@ -71,7 +69,7 @@ export const getAiStateChange = ({action, key, value}: Options): ((state: AiStat
   const parsedValue = parseValue(key, value);
 
   if (key === 'status' && !(AI_RUN_STATUSES as readonly unknown[]).includes(parsedValue)) {
-    throw new E2edError(
+    throw new Error(
       `Invalid status ${JSON.stringify(value)}; valid statuses: ${AI_RUN_STATUSES.join(', ')}`,
     );
   }
@@ -84,7 +82,7 @@ export const getAiStateChange = ({action, key, value}: Options): ((state: AiStat
     const previousValue = state[key] ?? [];
 
     if (!Array.isArray(previousValue)) {
-      throw new E2edError(`Cannot append to state field "${key}", because it is not an array`);
+      throw new Error(`Cannot append to state field "${key}", because it is not an array`);
     }
 
     return {...state, [key]: [...(previousValue as unknown[]), parsedValue]};

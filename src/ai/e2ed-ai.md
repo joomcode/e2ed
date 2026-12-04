@@ -77,7 +77,7 @@ An implementer brief contains:
   `testId` or parameter to add;
 - for a test file: its path, the scenario (steps verbatim), which part to write (the setup part or the action
   part, see phase 4), each step paired with the page object or entity helper call that implements it, the exact
-  expected values from the spec;
+  expected values from the spec, and the `#` comments of the spec that concern the scenario;
 - precedents: paths of existing files that do the same thing, found during the inventory.
 
 When an implementer reports `not done`, resolve it yourself (a wrong path, an existing helper, a missing backend
@@ -86,7 +86,8 @@ endpoint) and dispatch again with a corrected brief; never let it improvise a su
 ## State of the run
 
 Each run of the pipeline has an identifier `aiRunId` and a directory `autotests/reports/ai/<aiRunId>/`: all
-artifacts of the run are there (test runs, dev stand log, inventory and explore notes, browser snapshots). Its state
+artifacts of the run are there (test runs with their reports, screenshots and traces, dev stand log, inventory and
+explore notes, browser snapshots; the document `test-runs`, "Artifacts of a tests run"). Its state
 is in `state.json` of this directory and is changed only by `e2ed-ai state` (see `e2ed-ai help state`).
 
 Keep the state complete enough to continue the run from it alone, after a context compaction or in a new session:
@@ -142,8 +143,10 @@ The project additions may forbid questions (except an invalid spec): then stop w
 
 ### F1. Read the spec
 
-Read the spec in full. If `lint.mjs` reports that it does not parse or is invalid, stop and report: the pipeline
-never fixes a spec. Scenarios with a test identifier tag already have tests (update mode: the tests are brought to
+Read the spec in full, including its `#` comments (usually a block under `Feature`, sometimes next to a scenario):
+they are a part of the spec, with important information, details, clarifications and context of the scenarios.
+Take them into account in every phase and pass the relevant ones in the briefs. If `lint.mjs` reports that the spec
+does not parse or is invalid, stop and report: the pipeline never fixes a spec. Scenarios with a test identifier tag already have tests (update mode: the tests are brought to
 the current spec); scenarios without a tag are new.
 
 Read `code-rules` now and keep its section "e2ed building blocks" in mind for all planning.

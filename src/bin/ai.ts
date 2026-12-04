@@ -1,4 +1,5 @@
-import {runAiCommand} from '../utils/ai';
+// eslint-disable-next-line import/no-internal-modules -- without the rest of utils/ai (startup speed of e2ed-ai)
+import {runAiCommand} from '../utils/ai/runAiCommand';
 
 /**
  * Arguments of command: this module runs as a script (bin `e2ed-ai`)

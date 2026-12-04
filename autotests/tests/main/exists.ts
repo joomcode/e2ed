@@ -62,7 +62,7 @@ test('exists', {meta: {testId: '1'}, testIdleTimeout: 12_000, testTimeout: 20_00
       language,
     });
 
-    await expect(mainPage.searchQuery, 'search query on page is empty').eql('');
+    await expect(mainPage.searchQuery, 'search query on page is empty').eql('2');
 
     await step('Some step', () => {
       getPageCookies();

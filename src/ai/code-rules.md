@@ -101,11 +101,11 @@ Prefer explicit runtime checks over unsafe casts.
 - If a value can be `undefined`, check it with `assertValueIsDefined` (from `e2ed/utils`); in entity helpers it
   also gives clearer test errors.
 - Avoid postfix non-null assertions like `result!` when the value may stay `undefined`. The declaration-site
-  `let page!: CheckoutPage` of "Variables assigned inside steps" is a different construct and is the required
+  `let page!: ProfilePage` of "Variables assigned inside steps" is a different construct and is the required
   form there.
 - If a wrapped step may swallow or reroute errors, make sure the function cannot return `undefined` silently.
 - Do not add casts that are not required: a literal that already belongs to a union needs no `as`
-  (`channelType = 'sea'`, not `'sea' as ChannelType`). If TypeScript still complains, fix the surrounding type.
+  (`sortOrder = 'asc'`, not `'asc' as SortOrder`). If TypeScript still complains, fix the surrounding type.
 
 ## Page object API design
 
@@ -146,9 +146,9 @@ Model repeated UI blocks as lists of page object instances, not as methods recei
 
 - Put stable locator parameters on the root DOM node of every list item: the entity id (a friendly id, or the value
   used as React `key`) and the index of the row (indexes are recommended, see the document `locators`).
-- Create a small page object for the repeated item (for example, `OrderCard`), pass the root selector (and, when
+- Create a small page object for the repeated item (for example, `CommentCard`), pass the root selector (and, when
   useful, the id from the locator parameter) to its constructor, and put item-specific selectors and actions in it.
-- On the parent page object, expose a reader such as `readOrderCards(): Promise<readonly OrderCard[]>` that finds
+- On the parent page object, expose a reader such as `readCommentCards(): Promise<readonly CommentCard[]>` that finds
   the root elements, reads their ids from locator parameters and creates item instances. Use it when the test needs
   the ids (to correlate with entity data) and the list is short.
 - Avoid one page object instance with many methods accepting ids or selectors to emulate different rows.
@@ -197,22 +197,22 @@ A step callback is where an entity or a page comes into existence, but later ste
 them need the value. Declare it with a definite assignment assertion directly above the step that assigns it:
 
 ```ts
-let checkoutPage!: CheckoutPage;
+let profilePage!: ProfilePage;
 
-await When('The checkout page is opened with this cart item', async () => {
-  checkoutPage = await navigateToPage(CheckoutPage, {cartItems: cart.cartItems, language, user});
+await When('The profile page of this user is opened', async () => {
+  profilePage = await navigateToPage(ProfilePage, {language, user});
 });
 
-const {paymentOptionCard} = checkoutPage;
+const {notificationSettings} = profilePage;
 ```
 
-- The annotated type is the entity or page type itself (`let user!: User`, `let dealPage!: DealPage`), never
+- The annotated type is the entity or page type itself (`let user!: User`, `let settingsPage!: SettingsPage`), never
   `| undefined`: `let createdUser: User | undefined` forces an `assertValueIsDefined` and an alias after every
   step, so a five-step test carries ten lines of plumbing the scenario never asked for.
 - `assertValueIsDefined` stays for values that can genuinely be absent at runtime: an array element, an optional
   field of an API response, a `find` result. Step callbacks are awaited in order, so a variable assigned in a step
   is set before the next line reads it.
-- Name the variable after the value (`user`, `cart`, `checkoutPage`), without prefixes like `createdUser`.
+- Name the variable after the value (`user`, `order`, `profilePage`), without prefixes like `createdUser`.
 - One `let` per value, immediately above its own step, not a block of declarations at the top of the test.
 - Values that do not come from a step (language, amounts, anything computed from an assigned variable) stay
   `const` outside the callbacks.
@@ -222,7 +222,7 @@ const {paymentOptionCard} = checkoutPage;
 Tests use page object APIs, not raw selectors.
 
 - When a test needs a selector derived from an id or a locator parameter, extend the page object API (a method like
-  `getBadgeSelectorByProductId(productId, badgeKey)` or a ready property) instead of filtering in the test.
+  `getTagSelectorByItemId(itemId, tagKey)` or a ready property) instead of filtering in the test.
 - Use `findByTestId` inside page object properties and methods that build selectors from typed parameters.
 - Use `.find(…)` or CSS and text selectors only for markup the app does not control and cannot mark with a locator.
 - If the app renders the node, add or reuse its locator (document `locators`) and access it through a page object.
@@ -261,7 +261,7 @@ Page route classes build on the project base page route instead of re-implementi
   `` `${super.getPath()}${queryString}` ``.
 - Model optional query and path params as a typed route params union, and emit only params that are present.
 - In `isMatchUrl`, do not pass a possibly relative URL straight into `new URL(url)` (it throws on paths like
-  `/pt/checkout/success`): use a pathname-safe check or parse against a base origin.
+  `/en/profile/settings`): use a pathname-safe check or parse against a base origin.
 - `assertUrlMatchRoute(urlOrPath, route)` (from `e2ed/actions`) checks that the full route URL contains the given
   URL or path. A document URL with query params that the route does not have fails it: build the expected route
   with the same query, or pass only the pathname.

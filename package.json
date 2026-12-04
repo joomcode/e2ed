@@ -44,6 +44,7 @@
     "eslint": "8.57.1",
     "eslint-config-airbnb-base": "15.0.0",
     "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-e2ed": "0.0.3",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-typescript-sort-keys": "3.3.0",

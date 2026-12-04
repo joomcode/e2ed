@@ -31,10 +31,10 @@ implement the spec, say so instead of auditing a guess.
 ## What to read
 
 1. The rules of autotests code: `node -e "require('e2ed/bin/ai')" -- doc code-rules`.
-2. The spec, in full.
+2. The spec, in full, including its `#` comments: they are a part of the spec (details, clarifications, context).
 3. Every implementing test file, in full.
 4. Every page object method and entity helper that a test calls. **This is not optional**: a call named
-   `assertPrivacyPolicyLink` proves nothing until you have read what it asserts, and a method that only checks
+   `assertTermsLink` proves nothing until you have read what it asserts, and a method that only checks
    existence does not cover a step that demands a correct value.
 
 ## Mapping you are checking against
@@ -95,29 +95,29 @@ makes the test body read like implementation instead of intent.
 ## Output
 
 Per scenario, in the spec order. Steps with the verdict `covered` get one line; anything else gets the reason and
-what would fix it. For example, in a project with `qaseId` test identifiers:
+what would fix it. For example (the form of the test identifier tag is set by the project):
 
 ```
-### @qaseId-10355 Cookie popup toggles work correctly
-file: autotests/tests/cookieConsent/cookieConsentPopupToggles.ts
+### @testId-17 Notification settings are saved
+file: autotests/tests/notifications/notificationSettingsSaved.ts
 meta: test identifier ✅  title ✅
 
-  When Clicks the Learn more button in the cookie popup   covered   clickLearnMore()
-  Then The functional toggle is selected and disabled     covered   assertFunctionalCategorySelectedAndDisabled()
-  Then All other toggles are not selected                 partial   assertOtherCategoriesNotSelected() checks only
-                                                                    'performance'; the spec says all others
-  When Clicks the Accept button (not Accept all)          missing   no clickAccept call: add it after the toggle check
-  —                                                       extra     assertTitleIsNotEmpty() has no step behind it
+  When Opens the notification settings               covered   openNotificationSettings()
+  Then The email channel switch is on and disabled   covered   assertEmailChannelOnAndDisabled()
+  Then All other channel switches are off            partial   assertOtherChannelsOff() checks only
+                                                               'sms'; the spec says all others
+  When Clicks the Save button                        missing   no clickSave call: add it after the switch check
+  —                                                  extra     assertTitleIsNotEmpty() has no step behind it
 ```
 
 After the scenarios, add a code quality section, one line per finding, with file and line:
 
 ```
 ## Code quality
-low-level               cookieConsentPopupToggles.ts:24 — .find('.toggle') in the test body;
-                        belongs in CookiePopup, e.g. assertCategoryToggle(category, state)
-extract-to-page-object  cookieConsent*.ts — openPopup + clickLearnMore + waitForCategories repeats
-                        in 3 tests; propose CookiePopup.openCategories()
+low-level               notificationSettingsSaved.ts:24 — .find('.switch') in the test body;
+                        belongs in NotificationSettings, e.g. assertChannelSwitch(channel, state)
+extract-to-page-object  notificationSettings*.ts — openSettings + selectTab + waitForChannels repeats
+                        in 3 tests; propose NotificationSettings.openChannels()
 ```
 
 If there are no findings, write `## Code quality — clean` instead.

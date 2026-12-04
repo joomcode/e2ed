@@ -1,8 +1,8 @@
 # e2ed-ai exploring the pages of tests
 
 In phase 7 you go through the action parts of the tests by hand, in the very browsers of the tests: with their
-device, user, test data, configuration and mocks. No reading of source gives these facts, and no agent but you sees
-the running application, so exploring is done once per run, before the inventory of the action parts.
+browser state, user, test data, configuration and mocks. No reading of source gives these facts, and no agent but you
+sees the running application, so exploring is done once per run, before the inventory of the action parts.
 
 ## How it works
 

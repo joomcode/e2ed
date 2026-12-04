@@ -1,8 +1,6 @@
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {getProjectRelativePath} from './getProjectRelativePath';
 
 const globCharactersRegExp = /[*?[\]{}!]/;
@@ -20,7 +18,7 @@ export const getTestFileGlobs = (
     const absolutePath = resolve(testFile);
 
     if (!globCharactersRegExp.test(testFile) && !existsSync(absolutePath)) {
-      throw new E2edError(`Test file "${absolutePath}" does not exist`);
+      throw new Error(`Test file "${absolutePath}" does not exist`);
     }
 
     return getProjectRelativePath(projectDirectory, absolutePath);

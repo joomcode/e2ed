@@ -1,8 +1,6 @@
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {PLAYWRIGHT_CLI_DOCUMENT_NAME} from './constants';
 import {getAiDocumentNames} from './getAiDocumentNames';
 import {getAiDocumentsDirectory} from './getAiDocumentsDirectory';
@@ -23,7 +21,7 @@ export const getBaseAiDocument = (name: string): Return => {
   const names = getAiDocumentNames();
 
   if (!documentNameRegExp.test(name) || !names.includes(name)) {
-    throw new E2edError(
+    throw new Error(
       `Unknown AI pipeline document ${JSON.stringify(name)}; available documents: ${names.join(', ')}`,
     );
   }

@@ -1,8 +1,6 @@
 import {existsSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 
-import {E2edError} from '../error';
-
 import {createAiRun} from './createAiRun';
 import {createLocalMainDocument} from './createLocalMainDocument';
 import {findUnfinishedAiRun} from './findUnfinishedAiRun';
@@ -21,7 +19,7 @@ export const start = (args: readonly string[]): number => {
   const [specArg, ...restArgs] = args.filter((arg) => arg !== newFlag);
 
   if (specArg === undefined || restArgs.length > 0) {
-    throw new E2edError(
+    throw new Error(
       'Usage: e2ed-ai start <path to .feature file> [--new] (see "e2ed-ai help start")',
     );
   }
@@ -29,7 +27,7 @@ export const start = (args: readonly string[]): number => {
   const absoluteSpecPath = resolve(specArg);
 
   if (!absoluteSpecPath.endsWith('.feature') || !existsSync(absoluteSpecPath)) {
-    throw new E2edError(`Spec file "${absoluteSpecPath}" does not exist or is not a .feature file`);
+    throw new Error(`Spec file "${absoluteSpecPath}" does not exist or is not a .feature file`);
   }
 
   const projectDirectory = getProjectDirectory(dirname(absoluteSpecPath));
