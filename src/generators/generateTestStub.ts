@@ -4,6 +4,7 @@ type Options<TestMeta> = Readonly<{
   kindMap?: Readonly<Record<string, string>>;
   name: string;
   options: TestOptions<TestMeta>;
+  stepBody?: string;
   steps?: readonly Step[];
 }>;
 
@@ -16,13 +17,27 @@ const getStringLiteral = (value: string): string =>
   `'${JSON.stringify(value).slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'")}'`;
 
 /**
- * Generates source code of test stub with the specified name, options and empty steps.
+ * Code of the body of a step callback: `stepBody` (indented, on its own lines), or empty body for empty `stepBody`.
+ */
+const getStepBodyCode = (stepBody: string): string =>
+  stepBody === ''
+    ? '{}'
+    : `{\n${stepBody
+        .split('\n')
+        .map((line) => (line === '' ? '' : `    ${line}`))
+        .join('\n')}\n  }`;
+
+/**
+ * Generates source code of test stub with the specified name, options and steps.
+ * The body of each step callback is `stepBody` (by default, a comment that the step is not implemented yet:
+ * unlike an empty function, it does not trigger lint warnings); the empty `stepBody` gives empty callbacks.
  * The kind of step is replaced by its value from `kindMap`, if any.
  */
 export const generateTestStub = <TestMeta = TestMetaPlaceholder>({
   kindMap = {'*': 'Star'},
   name,
   options,
+  stepBody = '/* not implemented */',
   steps = [],
 }: Options<TestMeta>): string => {
   const getStepName = (kind: string): string =>
@@ -39,7 +54,7 @@ export const generateTestStub = <TestMeta = TestMetaPlaceholder>({
   const stepsCode = steps
     .map(
       ({definition, kind}) =>
-        `  await ${getStepName(kind)}(${getStringLiteral(definition)}, async () => {});`,
+        `  await ${getStepName(kind)}(${getStringLiteral(definition)}, async () => ${getStepBodyCode(stepBody)});`,
     )
     .join('\n\n');
 

@@ -36,10 +36,15 @@ Read, in this order:
 These are the ones that break the run rather than just reading badly:
 
 - **Test files are created by the pipeline as stubs.** A stub already has the test name, the options with the test
-  identifier (`meta`) and the step components with the exact step texts and empty callbacks. Never change the test
-  name, the test identifier or any other `meta` field, and never change step kinds, step texts or their order: you
-  only fill the callbacks and add the code around them that the rules allow. Never write a test identifier yourself
-  and never remove an existing one.
+  identifier (`meta`) and the step components with the exact step texts and callbacks that contain only the comment
+  `/* not implemented */`. Never change the test name, the test identifier or any other `meta` field, and never
+  change step kinds, step texts or their order: you only fill the callbacks (replacing the comment
+  `/* not implemented */` with the code of the step) and add the code around them that the rules allow. Never write
+  a test identifier yourself and never remove an existing one.
+- **A setup part declares no variables for the action part.** In the setup part, a value that only the action part
+  reads is not assigned (`await navigateToPage(SearchPage, {language})`, not `searchPage = …`): an unused variable
+  fails the checks. When you write the action part, add the variable (`let searchPage!: SearchPage;` before the step
+  that creates the value) and the assignment in that step.
 - **Step components carry the spec text verbatim** (document `code-rules`, "Step components"): one step component per
   scenario step, the kind matching the spec keyword, the text a plain string literal copied byte-for-byte.
 - **Outside the step components there are only declarations and computations.** Every action, expectation, entity

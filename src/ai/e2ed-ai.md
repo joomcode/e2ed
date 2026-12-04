@@ -109,7 +109,7 @@ Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
 
 ## Budget and stuck detection
 
-- The budget is the number of e2ed runs (`e2ed-ai test` calls) of one pipeline run: 12 by default (the project may
+- The budget is the number of e2ed runs (`e2ed-ai test` calls) of one pipeline run: 16 by default (the project may
   change it). Every run counts: exploring in phase 7, runs of phase 11, runs after the review and after the full
   checks, partial runs. Edits, checks and reviews without a run do not spend the budget. Before each run, check
   `testsRuns` in the state.
@@ -135,13 +135,23 @@ The project additions may forbid questions (except an invalid spec): then stop w
 
 ### F0. Start
 
-1. `e2ed-ai start <spec>`. If `isResumed` is `true`, read the state and continue from its `phase` (re-read the
+1. `e2ed-ai start <spec>` (with `--new` when the human asks for a new run instead of continuing the unfinished one).
+   If `isResumed` is `true`, read the state, start the dev stand (step 3) and continue from its `phase` (re-read the
    documents of that phase and the notes in the run directory first).
 2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements.
 3. Start the dev stand in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait until it
-   reports that it is ready. Remember that you started it: you stop it at the end.
+   reports that it is ready. Remember that you started it: you stop it at the end. If it does not start because a dev
+   stand is already running (for example, its port is busy), find out whose it is:
+   `ps -ax -o pid,command | grep '[r]unLocalDevStand.mjs'` shows its process with the `aiRunId` of its run.
+   - The dev stand of this run (left running when the run was interrupted, now resumed): use it; restart it only if
+     it is unhealthy (`devStand.log`).
+   - The dev stand of another run whose `status` is `finished` or `stopped`, or whose run directory is gone: it is
+     left over; stop it (SIGTERM to that process, it stops the dev server) and start yours.
+   - The dev stand of another run with `status` `running` or `waitingForAnswer`: another pipeline may be using it
+     right now (look at `updatedAt` of its state); ask the human whether to stop it.
+   - Not a dev stand of the pipeline: report what listens on the port and ask the human; never stop it yourself.
 4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its
    pre-existing errors. From now on, no new errors may appear anywhere, and the errors of this feature only go away.
 
@@ -184,9 +194,9 @@ Run `node autotests/scripts/generateTestStubs.mjs <spec>`. It prints JSON:
 ```
 
 For scenarios without a tag it creates test identifiers, test stub files (name, options with the identifier, step
-components with the exact step texts and empty callbacks) and adds the tags to the spec; for tagged scenarios it
-returns the paths of their existing tests. Save the JSON to `tests` in the state. Then `fastLint.mjs`: no new
-errors; `lint.mjs`: the errors of this feature only go away.
+components with the exact step texts and callbacks with only the comment `/* not implemented */`) and adds the tags
+to the spec; for tagged scenarios it returns the paths of their existing tests. Save the JSON to `tests` in the
+state. Then `fastLint.mjs`: no new errors; `lint.mjs`: the errors of this feature only go away.
 
 ### F4. Boundary between the setup part and the action part
 
@@ -214,6 +224,11 @@ route around it with raw selectors or casts in the tests.
 Dispatch an implementer per test file, for the setup part only. Files run in parallel only when they share no
 editable dependency (page object, entity helper, index file); when in doubt, sequentially. After each file (or after
 the parallel group) run `fastLint.mjs`.
+
+The setup part declares no variables that only the action part reads: for example, the page object returned by
+`navigateToPage` is not assigned while no setup step uses it (the implementer of the action part adds the variable
+and the assignment). The action steps keep the comment `/* not implemented */` until F10, so the setup parts pass
+`fastLint.mjs`.
 
 ### F7. Exploring in the browser
 
@@ -268,7 +283,9 @@ comes back with no findings at all. Never replace the review with your own readi
 3. Stop the dev stand and every process you started.
 4. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
    status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the
-   run directory. Nothing is committed.
+   run directory. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
+   pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a new run
+   (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 
 ## Update mode
 

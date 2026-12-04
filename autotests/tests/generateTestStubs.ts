@@ -120,13 +120,21 @@ test('Functions for generating test stubs work correctly', {meta: {testId: '45'}
       "import {Given, Then, When} from 'e2ed';",
       '',
       'test(\'Search by image\', {"meta":{"testId":"46"}}, async () => {',
-      "  await Given('Main page is opened', async () => {});",
+      "  await Given('Main page is opened', async () => {",
+      '    /* not implemented */',
+      '  });',
       '',
-      "  await When('Upload an image', async () => {});",
+      "  await When('Upload an image', async () => {",
+      '    /* not implemented */',
+      '  });',
       '',
-      "  await Then('Search results are shown', async () => {});",
+      "  await Then('Search results are shown', async () => {",
+      '    /* not implemented */',
+      '  });',
       '',
-      "  await When('Upload another image', async () => {});",
+      "  await When('Upload another image', async () => {",
+      '    /* not implemented */',
+      '  });',
       '});',
       '',
     ].join('\n'),
@@ -148,6 +156,7 @@ test('Functions for generating test stubs work correctly', {meta: {testId: '45'}
     generateTestStub({
       name: 'Custom',
       options: {meta: {testId: '48'}, testTimeout: 30_000},
+      stepBody: '',
       steps: [
         {definition: 'a', kind: '*'},
         {definition: 'b', kind: 'CustomStep'},
@@ -176,6 +185,7 @@ test('Functions for generating test stubs work correctly', {meta: {testId: '45'}
       kindMap: {Given: 'Дано'},
       name: 'Custom kind map',
       options: {meta: {testId: '49'}},
+      stepBody: '',
       steps: [
         {definition: 'a', kind: 'Given'},
         {definition: 'b', kind: '*'},
@@ -192,11 +202,24 @@ test('Functions for generating test stubs work correctly', {meta: {testId: '45'}
     "  await toString('c', async () => {});",
   ]);
 
+  await expect(
+    generateTestStub({
+      name: 'Custom step body',
+      options: {meta: {testId: '51'}},
+      stepBody: '// TODO\n\nawait pause();',
+      steps: [{definition: 'a', kind: 'When'}],
+    })
+      .split('\n')
+      .slice(4, -2),
+    'generateTestStub inserts multiline custom step body into each step with indentation',
+  ).eql(["  await When('a', async () => {", '    // TODO', '', '    await pause();', '  });']);
+
   const literals = trickyStrings.map((definition) =>
     getStepDefinitionLiteral(
       generateTestStub({
         name: 'q',
         options: {meta: {testId: '50'}},
+        stepBody: '',
         steps: [{definition, kind: 'Given'}],
       }),
     ),

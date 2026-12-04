@@ -92,6 +92,15 @@ A test at the right altitude reads like the scenario: one step, one named page o
 that standard, but do not flag single well-named calls just because a method could be split or merged: flag what
 makes the test body read like implementation instead of intent.
 
+## Code quality: mocks
+
+Check every mocked response the reviewed tests set up (`mockApiRoute`, `mockWebSocketRoute` and the project helpers
+built on them): it must be what the real backend returns in this case, the status code and a body of the real
+contract (for an error status, the error body of the backend, not an empty body). Check the body against the response
+type of the API route and the backend code. Report `mock-body`: a mock whose body is empty, malformed or does not match
+the contract, so that the application fails to parse it (an error in the test output or in the dev stand log is a
+sign), even if the test passes. Name the mock and what its body must be.
+
 ## Output
 
 Per scenario, in the spec order. Steps with the verdict `covered` get one line; anything else gets the reason and
@@ -118,6 +127,8 @@ low-level               notificationSettingsSaved.ts:24 — .find('.switch') in 
                         belongs in NotificationSettings, e.g. assertChannelSwitch(channel, state)
 extract-to-page-object  notificationSettings*.ts — openSettings + selectTab + waitForChannels repeats
                         in 3 tests; propose NotificationSettings.openChannels()
+mock-body               notificationSettingsSaveFails.ts:12 — mockSaveSettings returns 500 with an empty body;
+                        the backend returns {error: {code, message}}, the app fails to parse the empty one
 ```
 
 If there are no findings, write `## Code quality — clean` instead.
@@ -128,7 +139,7 @@ Then close with:
 ## Verdict
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
-code quality: low-level: 1  extract-to-page-object: 1
+code quality: low-level: 1  extract-to-page-object: 1  mock-body: 1
 spec ambiguities: <quote the step, or "none">
 ```
 
