@@ -90,6 +90,8 @@ For the same reason, when you introduce locators for a **large new UI block**, i
 
 A file that defines a **static** component should declare the id **at module scope**, **above** the component, as **`const testId = 'some-string-literal';`**. Use that binding in **`locator(testId)`/`getTestId(testId, ...)`** (and related calls) in the same file, instead of repeating the literal: if the component later becomes dynamic (gets a `testId` prop), the locator calls do not change, and the code stays uniform. No `as const` is needed: the type of a primitive literal is already the exact literal type.
 
+**Ids are literals so that they can be found.** A `testId` and all its parts are written in the code as literals so that a plain text search for the id finds every place where it is marked (in the app) and used (in the tests). For the same reason a static `testId` is **never exported**: it is defined in the same file where it is used (the file of the component), not in a shared constants file imported by the component and by a page object. A dynamic `testId` comes from props.
+
 ```tsx
 const testId = 'ProductHeaderButton';
 
@@ -97,7 +99,9 @@ const testId = 'ProductHeaderButton';
 <button {...locator(testId)}>Click me!</button>;
 ```
 
-**`testId` values live in one namespace for the whole application**: they must be **unique across the project**, and the value must make clear which component it marks. A generic id like `'FindLink'` or `'MarginBlock'` lacks context — the same id may appear somewhere else and make a test silently find the wrong element; prefer `'ShopConnectionFindLink'`. If there is a **`testId` of the parent context**, derive the id from it, even for a static block. How exactly ids are formed (casing, words) is up to the project: look at the existing ids in neighbouring files and follow them; when in doubt, the name of the component itself is a fine id.
+**`testId` values live in one namespace for the whole application**: they must be **unique across the project**, so they are long enough to describe the whole context of their component. Short generic ids (`'FindLink'`, `'MarginBlock'`, `'Comment'`, `'PageTitle'`) are not allowed: the same id appears somewhere else sooner or later and makes a test silently find the wrong element; prefer `'ShopConnectionFindLink'`. The only exception is a base component that is single in the whole project: the one `Header` may well have the id `'Header'`. If there is a **`testId` of the parent context**, derive the id from it, even for a static block.
+
+Searching **inside a parent** in tests does **not** make a generic id safe: components get nested into each other (often later, in other changes, by other developers). With `<div {...locator('Foo')}>{showComment && <p {...locator('Comment')} />}<Bar /></div>`, where `Bar` also renders `locator('Comment')`, a page object selector `locator('Foo').findByTestId('Comment')` finds the comment of `Bar` when `Foo` has none, and the check passes although it must fail. `locator(testId, 'Comment')` has no such problem. How exactly ids are formed (casing, words) is up to the project: look at the existing ids in neighbouring files and follow them; when in doubt, the name of the component itself is a fine id.
 
 **Recommendation:** if a component has **one root element** wrapping all its content, put **`locator(testId)` without a suffix** on that root. Then a test can check that the component is on the page and search for its child locators inside the root.
 
@@ -129,6 +133,8 @@ So the locator tree **decomposes** into:
 
 - **Static components** — each uses **its own permanent** id strings in the file for DOM it owns directly; they act as **anchors** on the page.
 - **Inside** each such static (or higher dynamic) subtree: a **tree of dynamic components**, each taking **`testId` from its parent**, extended with **suffixes** (or equivalent composition) so every marked child stays unique.
+
+The `testId` of a child is derived from the `testId` of its parent component **even when the child’s DOM is not inside the parent’s DOM** (a popup, a dialog or a tooltip rendered at the end of `body`, a portal): composition follows the component tree, not the DOM tree.
 
 ### 2.4 Several copies of a static component on one page
 
@@ -174,6 +180,8 @@ Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 ```
 
 The same applies to any locator-kit helper built on this API (e.g. a test-side `findByTestId(testId, 'panel', 'head')`): supply the segments as arguments rather than pre-joining them with `getTestId`.
+
+In **page objects** (unlike app code, §1), a composite id repeated in several selectors may be kept in a variable or a property; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly fileUploaderTestId = getTestId(this.testId, 'FileUploader')`, then `locator(this.fileUploaderTestId, 'SearchInput')`.
 
 **Rules that disable rendering** (both `locator` and `getTestId`):
 

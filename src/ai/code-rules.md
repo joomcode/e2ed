@@ -117,13 +117,28 @@ Page objects own selectors, locators, UI actions and UI assertions.
   `Object.assign(this, {…})` from `this.pageParams`) instead of re-reading `this.pageParams` in separate methods.
 - Hide UI peculiarities behind named page object methods: if a control needs a quirk (a mouse offset, a hover
   before a click, a wait), put it in one method with a clear name instead of repeating it inline in tests.
-- Selectors of a page object of a static component are built directly from its `testId`: `locator(this.testId, 'X')`,
-  without `this.self.findByTestId(…)` (every locator inside a static component is unique on the page). Selectors of
-  a page object of a dynamic component are built only inside its root `self`. When a component cannot be found
-  unambiguously by itself (for example, several copies of it are in the DOM), its page object takes the parent
-  selector and finds the root inside it: `constructor(…, parent?: Selector)`,
-  `this.self = parent ? parent.findByTestId(this.testId) : locator(this.testId)`. Filling selectors in the
-  constructor is normal for such page objects.
+- Selectors of a page object are built directly from its `testId`: `locator(this.testId, 'X')`, without
+  `this.self.findByTestId(…)`. When the root is found as `locator(this.testId)`, the `testId` is unique on the page,
+  and so are all the ids derived from it.
+- Searching inside `self` is needed only when the root of the page object is unique only inside a parent (several
+  copies of the component are in the DOM, or the component got a static `testId` although it is rendered in several
+  places). Then the page object takes the parent selector, finds its root inside it and builds all child selectors
+  inside this root: `constructor(…, parent?: Selector)`,
+  `this.self = parent ? parent.findByTestId(this.testId) : locator(this.testId)`,
+  `this.title = this.self.findByTestId(this.testId, 'Title')`. Filling selectors in the constructor is normal for
+  such page objects.
+- Select by locator parameters right in the locator: `locator(this.testId, 'Row', {productId})`.
+  `filterByLocatorParameter(…)` is only for filtering a selector that is already given (for example, `self` found
+  inside a parent).
+- One page object corresponds to one component of the app: do not assemble a page object from parts of different
+  components, they drift apart when the app changes. An exception is a block that is a separate unit of the
+  interface without its own component in the code.
+- A static `testId` is written in the page object itself, not passed to its constructor.
+- One `testId` gets either a page object or a selector, not both; do not duplicate selectors.
+- Locators repeated inside a common widget in several places (a tooltip, a field) belong to one page object of this
+  widget, reused everywhere.
+- Page objects should not grow large: when one does, extract child page objects from it (blocks, tabs, sections:
+  there almost always are some), to keep it easy to maintain and control.
 
 ## Lists in page objects
 
@@ -221,7 +236,9 @@ Tests use page object APIs, not raw selectors.
 - Do not use `.nth(…)` to pick one of several matches of an element that must be unique: the selector itself must be
   unambiguous. Playwright works in strict mode: an action (like a click) on a selector that matches more than one
   element fails, and this catches duplicated locators after app changes. Rows of a list are told apart by their
-  locator parameters (`filterByLocatorParameter`).
+  locator parameters (see "Page object API design").
+- Test code does not call `.nth(…)` at all: a test gets a row or an item through a page object method or a list of
+  item page objects.
 - Data of an element is read from its locator parameters with `getLocatorParameter(…)`, not with
   `getAttribute('data-…')` and not from its text. Check the concrete element that holds a value, not the text of a
   whole block.
