@@ -49,6 +49,7 @@ docker run \
        --env E2ED_DEBUG=$E2ED_DEBUG \
        --env E2ED_ORIGIN=$E2ED_ORIGIN \
        --env E2ED_TIMEOUT_FOR_GRACEFUL_SHUTDOWN_IN_SECONDS=$E2ED_TIMEOUT_FOR_GRACEFUL_SHUTDOWN_IN_SECONDS \
+       --env NODE_OPTIONS \
        --env __INTERNAL_E2ED_PATH_TO_PACK=$1 \
        --label $CONTAINER_LABEL \
        --rm \
