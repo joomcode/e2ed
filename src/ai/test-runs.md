@@ -44,15 +44,43 @@ Read in this order, and stop as soon as the cause is clear:
 
 1. the summary of `e2ed-ai test`;
 2. the HTML report of the run (`report.html`): the failed step, its error and the log events before it; read it by
-   `readHtmlReport` from `e2ed/utils` when you need the data, not as text;
+   `readHtmlReport` from `e2ed/utils/ai` when you need the data, not as text;
 3. the screenshot of the failed test (`screenshots/`): what the page showed at the moment of the error;
-4. `error-context.md` and `trace.zip` of the failed test (`test-outputs/`): the trace is the main tool to investigate
+4. when the failure may come from the backend or the network (an error response, test data not created, a slow
+   endpoint): the timeline of HTTP responses of the test (see below);
+5. `error-context.md` and `trace.zip` of the failed test (`test-outputs/`): the trace is the main tool to investigate
    a failure that is not clear from its error and screenshot. Read the files of the trace by `unzip -l` and
    `unzip -p`, searching them instead of reading whole files;
-5. the lite report (`lite-report.json`) and the pack logs;
-6. `devStand.log` in the run directory: errors of the application, a crashed or degraded dev stand.
+6. the lite report (`lite-report.json`) and the pack logs;
+7. `devStand.log` in the run directory: errors of the application, a crashed or degraded dev stand.
 
 Never read a whole large log or report into the context: search it for the test, the step and the error.
+
+## Timeline of HTTP responses
+
+A quick tool for questions about requests and responses (what the backend answered, which request failed, how long
+it took), without reading the whole trace. `getResponsesTimeline` from `e2ed/utils/ai` collects the HTTP responses
+from the log events of the HTML report and prints them by time, one line per response: time (UTC), status, duration,
+source, test run (file and retry), attempt of the request, method and URL, the beginning of the body.
+
+```sh
+node -e "
+const {getResponsesTimeline, readHtmlReport} = require('e2ed/utils/ai');
+readHtmlReport('<tests run directory>/report.html').then(({fullTestRuns}) =>
+  console.log(getResponsesTimeline(fullTestRuns, {status: '!200'})));
+"
+```
+
+- Sources: `test` is the requests of the test itself (`request`, API wrappers, test data) and the responses awaited by
+  the test (`waitForResponse`); `page` is the responses of the page that the project logs by its mappers
+  (`mapBackendResponseToLog`, `mapBackendResponseErrorToLog`): which of them get to the report and with which fields
+  depends on the project (see the project additions). A response of the page that is also a response of the test is
+  shown once, as `test`.
+- Options (all optional): `status` (`500`, a class `5xx` or a negation `!200`), `url` and `filePath` (substrings),
+  `source` (`test` or `page`), `bodyLength` (200 by default), `isSummary` (counts of responses grouped by status,
+  source, URL and body, with long hex ids replaced by `<id>`: for repeating errors and noisy pages).
+- Responses that never completed (pending requests, network errors) are not in the report: they are only in
+  `trace.zip`, the tool for a full, deep analysis.
 
 ## Usual causes
 

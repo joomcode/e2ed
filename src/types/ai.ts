@@ -47,3 +47,57 @@ export type AiTestsRun = Readonly<{
   statusCounts: Readonly<Record<string, number>>;
   testFileGlobs: readonly string[];
 }>;
+
+/**
+ * HTTP response from log events of test run in HTML report (an item of the timeline of responses).
+ * Source `test`: requests of the test itself (`request`) and responses awaited by the test (`waitForResponse`);
+ * source `page`: responses of the page, logged by project mappers (`mapBackendResponseToLog`,
+ * `mapBackendResponseErrorToLog`).
+ */
+export type ResponseInTimeline = Readonly<{
+  attempt: string;
+  body: string;
+  duration: string;
+  filePath: string;
+  method: string;
+  retryIndex: number;
+  source: ResponseInTimelineSource;
+  statusCode: number;
+  timeInMs: number;
+  url: string;
+}>;
+
+/**
+ * Source of HTTP response in the timeline of responses.
+ */
+export type ResponseInTimelineSource = 'page' | 'test';
+
+/**
+ * Options of the timeline of HTTP responses of test runs.
+ */
+export type ResponsesTimelineOptions = Readonly<{
+  /**
+   * Maximum length of response body in a line (200 by default).
+   */
+  bodyLength?: number;
+  /**
+   * Only responses of test runs with file path containing this substring.
+   */
+  filePath?: string;
+  /**
+   * Counts of responses grouped by status, source, URL and body instead of the timeline.
+   */
+  isSummary?: boolean;
+  /**
+   * Only responses from this source.
+   */
+  source?: ResponseInTimelineSource;
+  /**
+   * Only responses with this status: exact (`500`), class (`5xx`) or negation (`!200`).
+   */
+  status?: string;
+  /**
+   * Only responses with URL containing this substring.
+   */
+  url?: string;
+}>;
