@@ -9,6 +9,16 @@ import {readPackageVersion} from './readPackageVersion';
 
 type InstallInfo = Readonly<Record<string, unknown>>;
 
+const helpText = `e2ed-install-ai: installs AI pipeline of e2ed (skills and agents of Claude Code).
+Run it from the directory of the project with e2ed (or any directory inside it):
+  npx e2ed-install-ai
+It puts pointers (skills "e2ed-ai", "e2ed-locators", agents "e2ed-ai-implementer", "e2ed-ai-reviewer")
+to the configuration directory of Claude Code ("CLAUDE_CONFIG_DIR" or "~/.claude"), overwriting the previous installation.
+Then run the pipeline in Claude Code by "/e2ed-ai <path to .feature file>".
+Options:
+  --help, -h  print this help (nothing is installed)
+`;
+
 /**
  * Reads information about previous installation (if any).
  */
@@ -27,10 +37,25 @@ const readInstallInfo = (path: string): InstallInfo | undefined => {
 /**
  * Installs pointers of AI pipeline (skills and agents) to the configuration directory of Claude Code,
  * overwriting previous installation; returns exit code.
+ * With `--help` (or `-h`) prints help, and with unknown arguments prints error, without installation.
  * Pointers are stable between versions of e2ed: they run `e2ed-ai doc` from e2ed of the project.
  * @internal
  */
-export const installAi = (): number => {
+export const installAi = (args: readonly string[]): number => {
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(helpText);
+
+    return 0;
+  }
+
+  if (args.length > 0) {
+    process.stderr.write(
+      `e2ed-install-ai: unknown arguments ${JSON.stringify(args)}, nothing is installed (see "e2ed-install-ai --help")\n`,
+    );
+
+    return 1;
+  }
+
   try {
     const configDirectory = getClaudeConfigDirectory();
     const sourceDirectory = join(getAiDocumentsDirectory(), 'install');

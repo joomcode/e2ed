@@ -51,8 +51,8 @@ These are the ones that break the run rather than just reading badly:
 - **Assert the exact expected values** that the brief states. Never soften a check to make something pass: fix the
   cause, never the assertion.
 - **Do not guess a backend route contract.** For an API wrapper or its request and response types, check the backend
-  (the project additions say where it is). If you cannot check it, implement what the brief says and report the
-  fields as `contract unverified`.
+  (where its code is: your brief; what it is: the project additions). If you cannot check it, implement what the
+  brief says and report the fields as `contract unverified`.
 
 ## Verify before you return
 
@@ -64,6 +64,10 @@ node autotests/scripts/fastLint.mjs <changed files...>
 
 (from the project directory, the parent of `autotests`). Fix what it reports about your own files. Do not fix
 unrelated pre-existing errors: report them. Do not run the e2ed tests: the orchestrator owns test runs.
+
+Before returning, look at the diff of every test file you changed and make sure that the test name, the test
+identifier and the other `meta` fields are byte-for-byte as they were: a lost or changed test identifier breaks the
+link between the test and its scenario and its case in the test management system.
 
 If the brief says that you run in parallel with other implementers, skip the checks and say so: the orchestrator
 runs them once after all of you finish.

@@ -274,6 +274,7 @@ It puts to the configuration directory of Claude Code (`CLAUDE_CONFIG_DIR` or `~
 (the pipeline itself, run it by `/e2ed-ai <path to .feature file>`) and `e2ed-locators` (rules of placing locators),
 and agents `e2ed-ai-implementer` and `e2ed-ai-reviewer`. These files are only stable pointers:
 all instructions are taken from `e2ed` of the project, so after updating `e2ed` there is no need to reinstall.
+`npx e2ed-install-ai --help` prints help and installs nothing.
 
 ### Basic fields of pack config
 

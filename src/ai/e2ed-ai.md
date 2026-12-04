@@ -78,7 +78,11 @@ An implementer brief contains:
 - for a test file: its path, the scenario (steps verbatim), which part to write (the setup part or the action
   part, see phase 4), each step paired with the page object or entity helper call that implements it, the exact
   expected values from the spec, and the `#` comments of the spec that concern the scenario;
-- precedents: paths of existing files that do the same thing, found during the inventory.
+- precedents: paths of existing files that do the same thing, found during the inventory;
+- for a layer with API wrappers, API routes or their types: where the backend code is and how to read it (the path of
+  its local checkout from the local additions, or the way the project additions give when there is none), and what
+  you already checked of the contract. The implementer does not read the playbook and its additions: this is the
+  only way it learns where the backend is.
 
 When an implementer reports `not done`, resolve it yourself (a wrong path, an existing helper, a missing backend
 endpoint) and dispatch again with a corrected brief; never let it improvise a substitute. Read its `notes`.
