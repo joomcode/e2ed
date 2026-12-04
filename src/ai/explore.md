@@ -13,7 +13,8 @@ sees the running application, so exploring is done once per run, before the inve
    ```
 
    In explore mode e2ed disables timeouts; after each test its browser stays open, and the command prints for each
-   test how to attach to its browser.
+   test how to attach to its browser. The pack runs a limited number of tests at once (its `concurrency`): with more
+   tests, the browsers of the next tests appear only after you close the pages of the explored ones.
 
 2. If the setup part of a test fails, the test ends with an error and its browser is not published: diagnose it by
    the document `test-runs`, fix the cause, run again.
