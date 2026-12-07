@@ -38,6 +38,8 @@ test(
 
     await switchToTab(newTab);
 
+    await navigateToPage(E2edReportExample);
+
     await mockApiRoute(CreateProductRoute, (routeParams, {method, query, requestBody, url}) => {
       const responseBody = {
         id: routeParams.id,
