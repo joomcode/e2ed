@@ -58,7 +58,9 @@ mistake of the inventory.
 - **Route contracts**: read the real contract in the backend (where it is: the local additions) instead of inferring
   it from the app TypeScript types. When you cannot, mark the proposed signature as `contract unverified`.
 - **Types, constants, generators** (`autotests/types`, `autotests/constants`, `autotests/generators`): check what the
-  application already exports for autotests before proposing a new enum.
+  application already exports for autotests before proposing a new enum. For every text of the application, fixture
+  path or other value the scenarios check or use: the existing constant to reuse, or the new constant to add (its file
+  and name), if the value is used in more than one file (`code-rules`, "Where code goes").
 - **Locators**: find the React component that renders the element, check whether it already spreads `locator(…)` or
   receives `testId`, and follow it up the tree far enough to say whether it is static or dynamic.
 - **Page routes** (`autotests/routes/pageRoutes`): the route of every page the scenario opens or reaches, and how its

@@ -60,6 +60,16 @@ Project scripts (run from the project directory, the parent of `autotests`; thei
 
 Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never by other commands.
 
+Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
+`E2ED_AI_*` (each is described where it is read, as `E2ED_AI_CONCURRENCY` in the pack). Only when one of them clearly
+fails on this computer because of its own code (a busy port, another OS, a command missing here), and no existing
+option helps, you may add an option: a new `E2ED_AI_*` variable that changes how it works on this computer; without
+the variable it works exactly as before. An option never changes what is checked or produced (timeouts and retries of
+tests, checks of the pack, skipped tests, the set of tests): a failing check is a problem of the tests, not of the dev
+stand or the pack. From then on run it with the variable, write the full command with the date, `aiRunId` and the
+reason to the local additions `autotests/ai/e2ed-ai.local.md` (besides the answers of F0, the only thing you write
+there), give the diff to the reviewer (F12) and show it in the report (F13).
+
 ## Agents
 
 - **implementer** (`e2ed-ai-implementer`): writes code, one layer of supporting code or one test file per dispatch.
@@ -267,11 +277,13 @@ test in explore mode, sparingly: once per page.
 
 ### F12. Review
 
-Dispatch the reviewer with the spec path and the test files. Act on every finding: implement `missing` and
-`partial`, remove `extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`,
-move `low-level` code into page objects and extract the `extract-to-page-object` sequences (an implementer for code,
-you only for trivial fixes). Then `fastLint.mjs`, the test run (F11) and a full review again, until the review
-comes back with no findings at all. Never replace the review with your own reading of the diff.
+Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any).
+Act on every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion (or ask whether
+the spec is incomplete), reorder `reordered`, move `low-level` code into page objects, extract the
+`extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks
+and narrow or remove an `option-scope` option (an implementer for code, you only for trivial fixes). Then
+`fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no findings at all. Never
+replace the review with your own reading of the diff.
 
 ### F13. Finish
 
@@ -283,7 +295,8 @@ comes back with no findings at all. Never replace the review with your own readi
 3. Stop the dev stand and every process you started.
 4. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
    status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the
-   run directory. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
+   run directory. Options `E2ED_AI_*` added in this run go in a separate block: the variable, its value, why, and the
+   diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
    pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a new run
    (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 

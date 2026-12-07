@@ -20,6 +20,7 @@ export type E2edEnvironment = {
   ['E2ED_EXPLORE']?: string;
   ['E2ED_ORIGIN']?: string;
   ['E2ED_TERMINATION_SIGNAL']?: NodeJS.Signals;
+  ['E2ED_TEST_FILE_GLOBS']?: string;
   [PATH_TO_PACK_VARIABLE_NAME]?: string;
   [PATH_TO_TEST_FILE_VARIABLE_NAME]?: string;
   ['PWD']?: string;

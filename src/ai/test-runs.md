@@ -8,8 +8,11 @@ How to run the tests of the feature and how to read a failure (phases 7 and 11, 
 node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
 ```
 
-- Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0, timeouts of the
-  pack. Do not change packs, timeouts or other settings to make a test pass.
+- Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0.
+- The pack `ai.ts` takes all timeouts (`navigationTimeout`, `testIdleTimeout`, `testTimeout` and the others) from the
+  main pack of the project (the pack by which the tests run locally and in CI) and never overrides them: the written
+  tests then run by the main pack and must be stable there. Do not change packs, timeouts or other settings to make a
+  test pass; a slow dev stand is not a reason for longer timeouts.
 - The pack runs all given tests concurrently (up to a limit of the pack) and runs skipped tests too
   (`skipTests: []`): a test of the feature skipped in the project is still run by the pipeline and must pass.
 - The command waits until e2ed ends, writes the full e2ed output to a file, moves all artifacts of the run to
@@ -85,7 +88,7 @@ readHtmlReport('<tests run directory>/report.html').then(({fullTestRuns}) =>
 ## Usual causes
 
 - **Navigation timeout** (the page never loaded): first just run again; a cold stand compiles a page for the first
-  time much longer. Do not cure a slow cold stand with waits.
+  time much longer. Do not cure a slow cold stand with waits or longer timeouts.
 - **Test idle timeout** (a step inside an already loaded page took too long, often a client call like
   `getLocatorParameter` in a loop over a list): read the count once and index into it (`code-rules`, "Lists in page
   objects"). The two timeouts read almost the same: check which one it is before deciding that the stand is down.

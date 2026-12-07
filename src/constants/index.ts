@@ -1,9 +1,4 @@
-export {
-  AI_LITE_REPORT_FILE_NAME,
-  AI_LOG_FILE_NAME,
-  AI_REPORT_FILE_NAME,
-  AI_TEST_FILE_GLOBS_VARIABLE_NAME,
-} from './ai';
+export {AI_LITE_REPORT_FILE_NAME, AI_LOG_FILE_NAME, AI_REPORT_FILE_NAME} from './ai';
 export {EndE2edReason, ExitCode} from './end';
 export {ARE_TIMEOUTS_DISABLED, DEBUG_PORT, IS_DEBUG, IS_EXPLORE} from './environment';
 export {READ_FILE_OPTIONS} from './fs';

@@ -26,7 +26,8 @@ document).
 
 The spec path and the test files that implement it (from your task). If the test files were not given, find them by
 the test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files
-implement the spec, say so instead of auditing a guess.
+implement the spec, say so instead of auditing a guess. Sometimes also a diff of options `E2ED_AI_*` (see "Options of
+the scripts").
 
 ## What to read
 
@@ -92,6 +93,16 @@ A test at the right altitude reads like the scenario: one step, one named page o
 that standard, but do not flag single well-named calls just because a method could be split or merged: flag what
 makes the test body read like implementation instead of intent.
 
+## Code quality: placement
+
+Check that the code is in the right directory (`code-rules`, "Where code goes"). Report:
+
+- `extract-to-constant`: a value (a text of the application, a fixture path, an id) written as a literal in more than
+  one reviewed file, or written as a literal while `autotests/constants` already has it. Name the constant to add (file
+  and name) or the existing one.
+- `misplaced`: reusable code in the wrong place: business setup of test data outside `entities`, a generic action
+  outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`. Name where it belongs.
+
 ## Code quality: mocks
 
 Check every mocked response the reviewed tests set up (`mockApiRoute`, `mockWebSocketRoute` and the project helpers
@@ -100,6 +111,13 @@ contract (for an error status, the error body of the backend, not an empty body)
 type of the API route and the backend code. Report `mock-body`: a mock whose body is empty, malformed or does not match
 the contract, so that the application fails to parse it (an error in the test output or in the dev stand log is a
 sign), even if the test passes. Name the mock and what its body must be.
+
+## Options of the scripts
+
+If the task gives a diff of options `E2ED_AI_*` (new environment variables of the script `runLocalDevStand.mjs` or the
+pack `ai.ts`), check each: without the variable the behavior is the same as before, and the option changes only how
+the script works on this computer, never what is checked or produced (timeouts and retries of tests, checks of the
+pack, skipped tests, the set of tests). Report `option-scope`: an option that goes further.
 
 ## Output
 
@@ -127,6 +145,8 @@ low-level               notificationSettingsSaved.ts:24 — .find('.switch') in 
                         belongs in NotificationSettings, e.g. assertChannelSwitch(channel, state)
 extract-to-page-object  notificationSettings*.ts — openSettings + selectTab + waitForChannels repeats
                         in 3 tests; propose NotificationSettings.openChannels()
+extract-to-constant     notificationSettings*.ts — the text 'Settings saved' is repeated in 3 tests;
+                        add savedSettingsText to autotests/constants/settings.ts
 mock-body               notificationSettingsSaveFails.ts:12 — mockSaveSettings returns 500 with an empty body;
                         the backend returns {error: {code, message}}, the app fails to parse the empty one
 ```
@@ -139,7 +159,8 @@ Then close with:
 ## Verdict
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
-code quality: low-level: 1  extract-to-page-object: 1  mock-body: 1
+code quality: low-level: 1  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0  mock-body: 1
+options: option-scope: 0 (or "none given")
 spec ambiguities: <quote the step, or "none">
 ```
 

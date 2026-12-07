@@ -2,9 +2,6 @@ import {spawn} from 'node:child_process';
 import {createWriteStream} from 'node:fs';
 import {join} from 'node:path';
 
-// eslint-disable-next-line import/no-internal-modules, import/no-restricted-paths -- utils/ai loads only leaf modules (startup speed of e2ed-ai)
-import {AI_TEST_FILE_GLOBS_VARIABLE_NAME} from '../../constants/ai';
-
 import {getE2edDirectory} from './getE2edDirectory';
 
 type Options = Readonly<{
@@ -40,7 +37,8 @@ export const runE2edForAi = ({
       cwd: projectDirectory,
       env: {
         ...process.env,
-        [AI_TEST_FILE_GLOBS_VARIABLE_NAME]: JSON.stringify(testFileGlobs),
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        E2ED_TEST_FILE_GLOBS: JSON.stringify(testFileGlobs),
         [exploreVariableName]: isExplore ? aiRunId : '',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

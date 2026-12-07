@@ -3,8 +3,9 @@
 These rules apply to writing and reviewing code under `autotests/**` of the project
 (tests, page objects, routes, API wrappers, entity helpers, types and constants).
 They are for the pipeline orchestrator, the implementer and the reviewer.
-Where to place files and how to name them is set by the project (its `AGENTS.md` files and project additions);
-how to mark up application code with locators is the document `locators`.
+What goes into which directory of `autotests` is the section "Where code goes"; the project refines the placement and
+sets the naming (its `AGENTS.md` files and project additions). How to mark up application code with locators is the
+document `locators`.
 
 ## e2ed building blocks
 
@@ -48,6 +49,24 @@ A short map of what e2ed gives; read the types in `node_modules/e2ed` when a det
   a navigation or a reload that the test does not start itself; see the document `test-runs`).
 - **Utilities.** `log(…)` and `assertValueIsDefined(…)` (from `e2ed/utils`), `createClientFunction` (code in the
   browser), `useContext` (state shared inside one test run).
+
+## Where code goes
+
+The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
+
+- `tests`: one test per scenario; it composes the pieces below and holds the expectations specific to its scenario.
+- `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements.
+- `routes` (`pageRoutes`, `apiRoutes`) and `types`: page and API routes, request and response bodies, entity types.
+- `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
+- `entities`: reusable business logic of test data: creating users, orders and other entities through the API
+  wrappers, with their defaults and dependencies (section "Entity helper signatures").
+- `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
+  ways of navigation.
+- `utils`: reusable general utilities: functions without business logic and without the browser.
+- `constants`: reusable values: texts of the application that tests check, paths of fixture files, ids, limits. A
+  value used in more than one file (two tests of a feature, a test and a page object) is defined once in `constants`
+  under a name that says what it is, and imported everywhere; never repeat it as a literal.
+- `generators`: functions that produce values (random data); `fixtures`: ready-made files and example objects.
 
 ## API wrapper contracts
 
