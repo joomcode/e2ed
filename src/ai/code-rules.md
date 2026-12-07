@@ -55,8 +55,12 @@ A short map of what e2ed gives; read the types in `node_modules/e2ed` when a det
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
 
 - `tests`: one test per scenario; it composes the pieces below and holds the expectations specific to its scenario.
-- `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements.
-- `routes` (`pageRoutes`, `apiRoutes`) and `types`: page and API routes, request and response bodies, entity types.
+- `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
+  a page exports only the page itself; any other page object (a part of a page reused by tests, other pages or
+  components, an item of a list) goes to `pageObjects/components`.
+- `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
+- `types`: types used in more than one file: types of entities in `types/entities`, request and response bodies of API
+  routes (section "Reusable types and generators").
 - `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
 - `entities`: reusable business logic of test data: creating users, orders and other entities through the API
   wrappers, with their defaults and dependencies (section "Entity helper signatures").
@@ -92,6 +96,10 @@ Files under `autotests/entities` create reusable test entities and may compose s
 
 - Prefer named reusable types or enums over inline string unions when the same concept is used in several files.
 - Route params, page params and page object methods import shared types instead of redefining equivalent unions.
+- Never derive a type from code with type operators (`ReturnType`, `Parameters`, `InstanceType`,
+  `Awaited<ReturnType<…>>`, indexed access into a class or a function): a type used in more than one place is declared
+  once in `autotests/types` (types of entities in `autotests/types/entities`) and imported. A variable holding a page
+  object is typed by its class (`let cartPage!: CartPage`).
 - Generators avoid random values unless uniqueness is required (for example, a unique SKU).
 
 ## Entity type modeling
