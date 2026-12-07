@@ -1315,6 +1315,41 @@ test('getCodeReport(...) function works correctly', {meta: {testId: '36'}}, asyn
     {key: '"* d"', reference: 'in HTML report step 8'},
   ]);
 
+  const retryTestRun = {
+    ...htmlReportTestRun,
+    logEvents: [
+      getLogEvent(LogEventType.InternalCore, 'Initialization', [
+        getLogEvent(LogEventType.InternalUtil, 'Waited for 1s before running this retry'),
+      ]),
+      getLogEvent(LogEventType.InternalUtil, 'Waited for 15s before running this retry'),
+      getLogEvent(LogEventType.Given, 'a'),
+    ],
+  } as unknown as FullTestRun;
+
+  await expect(
+    getHtmlReportStepsWithReference(retryTestRun),
+    'getHtmlReportStepsWithReference skips the wait before a retry and a group of such service events only',
+  ).eql([{key: '"Given a"', reference: 'in HTML report step 3'}]);
+
+  const retryWithLogTestRun = {
+    ...htmlReportTestRun,
+    logEvents: [
+      getLogEvent(LogEventType.InternalCore, 'Initialization', [
+        getLogEvent(LogEventType.InternalUtil, 'Waited for 1s before running this retry'),
+        getLogEvent(LogEventType.Util, 'Log outside of steps'),
+      ]),
+      getLogEvent(LogEventType.Given, 'a'),
+    ],
+  } as unknown as FullTestRun;
+
+  await expect(
+    getHtmlReportStepsWithReference(retryWithLogTestRun),
+    'getHtmlReportStepsWithReference keeps a group with not only service events as "Unknown" step',
+  ).eql([
+    {key: '"Unknown Initialization"', reference: 'in HTML report step 1'},
+    {key: '"Given a"', reference: 'in HTML report step 2'},
+  ]);
+
   await expect(
     getTestInHtmlReportReference(htmlReportTestRun, 'testId'),
     'getTestInHtmlReportReference contains test name, test identifier, file path and retry',

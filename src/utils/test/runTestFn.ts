@@ -1,4 +1,8 @@
-import {LogEventType, TestRunStatus} from '../../constants/internal';
+import {
+  BEFORE_RETRY_WAIT_LOG_MESSAGE_END,
+  LogEventType,
+  TestRunStatus,
+} from '../../constants/internal';
 import {setTestRunPromise} from '../../context/testRunPromise';
 import {getTestTimeout} from '../../context/testTimeout';
 
@@ -37,7 +41,10 @@ export const runTestFn = async ({
   if (beforeRetryTimeout !== undefined) {
     const timeoutWithUnits = getDurationWithUnits(beforeRetryTimeout);
 
-    log(`Waited for ${timeoutWithUnits} before running this retry`, LogEventType.InternalUtil);
+    log(
+      `Waited for ${timeoutWithUnits}${BEFORE_RETRY_WAIT_LOG_MESSAGE_END}`,
+      LogEventType.InternalUtil,
+    );
   }
 
   const {fullMocks} = getFullPackConfig();

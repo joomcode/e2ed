@@ -54,7 +54,11 @@ export {
   LogEventType,
 } from './log';
 /** @internal */
-export {ADDITIONAL_STEP_TIMEOUT, MESSAGE_BACKGROUND_COLOR_BY_STATUS} from './log';
+export {
+  ADDITIONAL_STEP_TIMEOUT,
+  BEFORE_RETRY_WAIT_LOG_MESSAGE_END,
+  MESSAGE_BACKGROUND_COLOR_BY_STATUS,
+} from './log';
 /** @internal */
 export {SCREENSHOT_NOT_SPECIFIED_ERROR_MESSAGE} from './matchScreenshot';
 export {CREATE_PAGE_TOKEN} from './pages';

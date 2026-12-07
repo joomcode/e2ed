@@ -15,6 +15,13 @@ export const ADDITIONAL_STEP_TIMEOUT = 1_000;
 export const BACKEND_RESPONSE_ERROR_LOG_MESSAGE = 'Got a backend response (';
 
 /**
+ * End of message of log about the wait before a retry of test
+ * (the whole message is `Waited for <duration> before running this retry`).
+ * @internal
+ */
+export const BEFORE_RETRY_WAIT_LOG_MESSAGE_END = ' before running this retry';
+
+/**
  * Message of log for backend responses.
  */
 export const BACKEND_RESPONSES_LOG_MESSAGE = 'Got a backend responses to log';
