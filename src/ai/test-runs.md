@@ -8,7 +8,18 @@ How to run the tests of the feature and how to read a failure (phases 7 and 11, 
 node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
 ```
 
-- Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0.
+- Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0. Stability matters
+  more than time: run all tests by default, and always after any change of any file, after a restart of the dev stand
+  and after the review.
+- Only the failed tests may be run again, and only when all of this holds: no file has changed since the last run of
+  all tests (check `git status` and `git diff`: tests, page objects, helpers, mocks, constants, locators, application
+  code, any file), the dev stand was not restarted, and the failures look like the environment (a navigation timeout,
+  an error of the dev stand), not like a mistake of a test. Such a run only answers whether the failure repeats: a test
+  that passes alone but fails among others points to the dev stand under concurrent tests. At the slightest doubt, run
+  all tests.
+- The feature is green only after a run of all its tests in which all of them passed. A passed run of some tests never
+  makes it green, and the final runs (phases 11 and 13) are always runs of all tests. A test that failed in a run of
+  all tests and passed in a run of failed tests is reported as flaky, with the cause.
 - The pack `ai.ts` takes all timeouts (`navigationTimeout`, `testIdleTimeout`, `testTimeout` and the others) from the
   main pack of the project (the pack by which the tests run locally and in CI) and never overrides them: the written
   tests then run by the main pack and must be stable there. Do not change packs, timeouts or other settings to make a
@@ -100,8 +111,11 @@ readHtmlReport('<tests run directory>/report.html').then(({fullTestRuns}) =>
   click (`code-rules`, "Actions and assertions").
 - **An "Unknown" step in the check of the HTML report steps**: code that writes to the report outside the step
   components; move it inside the right step (`code-rules`, "Step components").
-- **Intermittent failures, or a run much slower than before**: the dev stand may be degraded (memory, slow
-  responses); read `devStand.log`, restart the stand by the same script.
+- **Intermittent failures, or a run much slower than before**: before restarting the dev stand, check whether a single
+  request is slow by itself (open the slow page once while no tests run, for example with `curl`). If it is fast, the
+  slowness comes from concurrent tests, not from degradation, and a restart will not help: lower the concurrency by an
+  option of the pack, if the project has one (playbook, "Options for this computer"). If a single request is slow too,
+  the dev stand may be degraded (memory, slow responses): read `devStand.log`, restart the stand by the same script.
 
 `waitForStartOfPageLoad` is allowed only right before a navigation or a reload that the test does not start itself,
 and only when two consecutive failures (the second one certainly not on a cold stand) prove that the test does not

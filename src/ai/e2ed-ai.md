@@ -61,14 +61,17 @@ Project scripts (run from the project directory, the parent of `autotests`; thei
 Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never by other commands.
 
 Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
-`E2ED_AI_*` (each is described where it is read, as `E2ED_AI_CONCURRENCY` in the pack). Only when one of them clearly
-fails on this computer because of its own code (a busy port, another OS, a command missing here), and no existing
-option helps, you may add an option: a new `E2ED_AI_*` variable that changes how it works on this computer; without
-the variable it works exactly as before. An option never changes what is checked or produced (timeouts and retries of
-tests, checks of the pack, skipped tests, the set of tests): a failing check is a problem of the tests, not of the dev
-stand or the pack. From then on run it with the variable, write the full command with the date, `aiRunId` and the
-reason to the local additions `autotests/ai/e2ed-ai.local.md` (besides the answers of F0, the only thing you write
-there), give the diff to the reviewer (F12) and show it in the report (F13).
+`E2ED_AI_*`: the project additions of this document list them ("Options of this project"), and each is described where
+it is read. Use an option only when the dev stand or the pack clearly does not work on this computer as is (a busy
+port, another OS, a command missing here, a dev stand overloaded by concurrent tests). If no existing option helps and
+the cause is in the code of the script or the pack itself, you may add one: a new `E2ED_AI_*` variable that changes
+how it works on this computer (without the variable it works exactly as before), described where it is read, with its
+line in the list of options in `autotests/ai/e2ed-ai.md` (create the section if there is none); its diff goes to the
+reviewer (F12). An option never changes what is checked or produced (timeouts and retries of tests, checks of the
+pack, skipped tests, the set of tests): a failing check is a problem of the tests, not of the dev stand or the pack.
+When you use an option, run with it from then on, write the full command with the date, `aiRunId` and the reason to
+the local additions `autotests/ai/e2ed-ai.local.md` (besides the answers of F0, the only thing you write there) and
+show it in the report (F13).
 
 ## Agents
 
@@ -269,7 +272,8 @@ As F6: an implementer per test file, now for the action part (steps after the bo
 ### F11. Test run (as in CI)
 
 Run all tests of the feature: `e2ed-ai test <aiRunId> <test files...>` (no explore mode, as in CI). Green means
-all tests passed and the check of the HTML report steps (it is part of the run) passed. On failures, diagnose by the
+all tests passed in one run of all tests and the check of the HTML report steps (it is part of the run) passed; when
+only the failed tests may be run again, see the document `test-runs` ("Running"). On failures, diagnose by the
 document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object method, a helper or a
 locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs` and run again.
 To see a page that exploring could not reach (the second page of a multi-page scenario), run the partially written
@@ -287,18 +291,21 @@ replace the review with your own reading of the diff.
 
 ### F13. Finish
 
-1. `fullLint.mjs` once (not in parallel with test runs). On errors: fix, `fastLint.mjs`, and if the code changed not
-   only by formatting, run the tests again (F11). Whether a new review is needed, decide yourself with all your
-   context: skip it only in trivial cases where you are sure the logic did not change; when in doubt, review. Then
-   `fullLint.mjs` again.
-2. `lint.mjs`: no errors of this feature and no new errors anywhere.
-3. Stop the dev stand and every process you started.
-4. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
+1. `fullLint.mjs` once (not in parallel with test runs); it also fixes files itself (linters and the formatter). On
+   errors: fix them, `fastLint.mjs`; whether a new review is needed, decide yourself with all your context: skip it
+   only in trivial cases where you are sure the logic did not change; when in doubt, review. Then `fullLint.mjs` again.
+2. If any file changed since the last run of all tests (check `git status` and `git diff`: your fixes or the fixes of
+   `fullLint.mjs`, even only formatting), run all tests again (F11), and repeat 1–2 while files change. The pipeline
+   finishes only with a run of all tests in which all of them passed, on the final code: no file changes after it.
+3. `lint.mjs`: no errors of this feature and no new errors anywhere.
+4. Stop the dev stand and every process you started.
+5. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
    status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the
-   run directory. Options `E2ED_AI_*` added in this run go in a separate block: the variable, its value, why, and the
-   diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
-   pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a new run
-   (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
+   run directory. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a
+   new option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how
+   to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask
+   for a new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to
+   the human.
 
 ## Update mode
 
