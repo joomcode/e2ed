@@ -56,6 +56,9 @@
     "@types/node": ">=22",
     "typescript": ">=5"
   },
+  "overrides": {
+    "flat-cache": "4.0.1"
+  },
   "exports": {
     ".": "./index.js",
     "./actions": "./actions/index.js",
