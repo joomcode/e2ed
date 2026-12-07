@@ -1,5 +1,79 @@
 # Changelog
 
+## [v0.23.0](https://github.com/joomcode/e2ed/tree/v0.23.0) (2026-12-07)
+
+[Full Changelog](https://github.com/joomcode/e2ed/compare/v0.22.0...v0.23.0)
+
+- [fix: unstable internal test on mocks](https://github.com/joomcode/e2ed/commit/4dce65df091f19c4c309c634f261dd7723d28f63) ([uid11](https://github.com/uid11))
+- [fix: error with `Initialization` internal step](https://github.com/joomcode/e2ed/commit/f76d9aa3337fc941a4686cc9ce4ac75da7a32ed8) ([uid11](https://github.com/uid11))
+- [fix: override `flat-cache` broken version](https://github.com/joomcode/e2ed/commit/bb6ae4ad3e93d3e3f059f24f3ffb256313823668) ([uid11](https://github.com/uid11))
+- [fix: add instructions about `E2ED_AI_*` variables](https://github.com/joomcode/e2ed/commit/6a3918111b4e9185fe9a59d89a85acb816306650) ([uid11](https://github.com/uid11))
+- [fix: remove `AI_TEST_FILE_GLOBS_VARIABLE_NAME` constant](https://github.com/joomcode/e2ed/commit/cdffda475165fc8b8b68522f519d4c341d5c3687) ([uid11](https://github.com/uid11))
+- [fix: add `stepBody` parameter to `generateTestStub`](https://github.com/joomcode/e2ed/commit/55409e22a7fda9478d559fe8d8ddfc5fef0ba96b) ([uid11](https://github.com/uid11))
+- [fix: NODE_OPTIONS to docker](https://github.com/joomcode/e2ed/commit/a4bf9d67345d95379421595c9457e5883449cf8e) ([uid11](https://github.com/uid11))
+- [Merge pull request #149 from joomcode/feat/update-locators-docs](https://github.com/joomcode/e2ed/commit/f116d4560a88927b71e59d675ca33b2923d5eb5b) ([uid11](https://github.com/uid11))
+
+  feat: updates for AI (locators docs, etc)
+
+- [fix: add `e2ed-install-ai --help`](https://github.com/joomcode/e2ed/commit/f53a945968940503e85dda794090276f9315b4ac) ([uid11](https://github.com/uid11))
+- [feat: add `getResponsesTimeline` util for AI](https://github.com/joomcode/e2ed/commit/65732851333d4da1f00760e301672c0df652c57a) ([uid11](https://github.com/uid11))
+- [feat: add `eslint-plugin-e2ed` and turn on it](https://github.com/joomcode/e2ed/commit/1ab46a25d84c577ebada613601187b6e90528d1b) ([uid11](https://github.com/uid11))
+- [feat: support trace.zip and other artifacts in e2ed-ai test](https://github.com/joomcode/e2ed/commit/bd4db6bd24c417387788e354c59b05cc67fb3e37) ([uid11](https://github.com/uid11))
+- [fix: more accurate instructions for AI](https://github.com/joomcode/e2ed/commit/f5ac268f9d43349fc771ad85a330dd23cbf0a7c1) ([uid11](https://github.com/uid11))
+- [feat: update locators docs for AI](https://github.com/joomcode/e2ed/commit/314d17e93d29e328c82eb8644a039ee8eb337169) ([uid11](https://github.com/uid11))
+- [Merge pull request #148 from joomcode/feat/set-cookies-to-context](https://github.com/joomcode/e2ed/commit/fc36f08e1775127f4ade3234918e1116fd3534e7) ([uid11](https://github.com/uid11))
+
+  feat: add `e2ed-ai` infrastructure
+
+- [feat: add `e2ed-ai` playbook](https://github.com/joomcode/e2ed/commit/549f755f33bd82611e4e213a452687126c5c230c) ([uid11](https://github.com/uid11))
+- [feat: add `e2ed-install-ai` public command](https://github.com/joomcode/e2ed/commit/d144bea03a1d04c13621b0a899addaf242e065cf) ([uid11](https://github.com/uid11))
+- [feat: add `e2ed-ai` public command for AI pipeline](https://github.com/joomcode/e2ed/commit/38d64b11c78968317ab03f1ebe49183cc1206b6a) ([uid11](https://github.com/uid11))
+- [feat: add 'generateTestStub` function](https://github.com/joomcode/e2ed/commit/901b0db2e50c8ce7b61ec060341c4480b3551240) ([uid11](https://github.com/uid11))
+- [fix: `assertHtmlReportSteps` check in internal tests](https://github.com/joomcode/e2ed/commit/a7f9861d0d6c9b4a054bc48920ebd446add1a23c) ([uid11](https://github.com/uid11))
+- [chore: update Playwright to 1.65.2 and `devDependencies`](https://github.com/joomcode/e2ed/commit/0697f21080a15ff1c83877b3f8234ce6933426c1) ([uid11](https://github.com/uid11))
+- [feat: add `codeReport` to e2ed initial state](https://github.com/joomcode/e2ed/commit/05cbb81be45567e6a77d3179ab3ab788745d283d) ([uid11](https://github.com/uid11))
+
+  fix: move configurator types to `configurator/types`
+
+  feat: add `getCamelCaseFileName` util function
+
+  fix: add `getHtmlReportStepsErrors` util function
+
+  fix: `assertHtmlReportSteps` use `getHtmlReportStepsErrors` util
+
+- [feat: add `assertHtmlReportSteps` function](https://github.com/joomcode/e2ed/commit/db109255e0b5965f471869a4ef5156e3d3cfada0) ([uid11](https://github.com/uid11))
+- [feat: add `getStepComparisonErrors` to public API](https://github.com/joomcode/e2ed/commit/e83351844c79b5f89e6c038f0168563462c3da79) ([uid11](https://github.com/uid11))
+- [tests: add more tests on mocks](https://github.com/joomcode/e2ed/commit/370ba7ec22217af5115f7ea3325ccf2759eb7e96) ([uid11](https://github.com/uid11))
+- [fix: support errors in config](https://github.com/joomcode/e2ed/commit/f0ccd594e011d9ad2115b9eef61b7f61777cfd95) ([uid11](https://github.com/uid11))
+- [fix: try to move mocks to page.context()](https://github.com/joomcode/e2ed/commit/7453e2de8fb682734d56bdde72860cba3f1ca3e7) ([uid11](https://github.com/uid11))
+- [feat: add `E2ED_EXPLORE` mode for exploration](https://github.com/joomcode/e2ed/commit/d2e499e54d1dcba457bf0937bef40d05ab220eee) ([uid11](https://github.com/uid11))
+
+  fix: e2ed process exit
+
+- [fix: support screenshot file names on different languages](https://github.com/joomcode/e2ed/commit/0339ad7a4a492408a219660139616c2675bbb54b) ([uid11](https://github.com/uid11))
+- [fix: set cookie to context in `setHeadersAndNavigateToUrl`](https://github.com/joomcode/e2ed/commit/5b0b26012518f27d1ee37226caa947e871967701) ([uid11](https://github.com/uid11))
+- [Merge pull request #147 from joomcode/feat/read-data-from-html-report](https://github.com/joomcode/e2ed/commit/2c777605476a9e9aa5962e1533e262e788232d05) ([uid11](https://github.com/uid11))
+
+  feat: read test runs from HTML report
+
+- [PRO-21872 feat: add function `readJsonDataFromHtmlReport` to public API](https://github.com/joomcode/e2ed/commit/82869790b6e24d7d21a4daa85876a2669bf360d1) ([uid11](https://github.com/uid11))
+
+  feat: export function for getting reference of scenarios and tests
+
+  fix: use correct expires in getCookies/setCookies actions
+
+- [Merge pull request #146 from joomcode/fix/code-report-keys-order](https://github.com/joomcode/e2ed/commit/008e2f3ebb1ac69a0a27bd5cf9ae621fb05e2d55) ([uid11](https://github.com/uid11))
+
+  feat: fully deterministic `getCodeReport` result
+
+- [PRO-22458 feat: sort all data in CodeReport](https://github.com/joomcode/e2ed/commit/4bfee8096060111cf073224e5efd5f55bde88462) ([uid11](https://github.com/uid11))
+
+  chore: update CODE_OF_CONDUCT to 3.0
+
+  fix: readFilesByGlobs use liner number of promises
+
+  fix: add testIdentifier to test and scenario references
+
 ## [v0.22.0](https://github.com/joomcode/e2ed/tree/v0.22.0) (2026-08-25)
 
 [Full Changelog](https://github.com/joomcode/e2ed/compare/v0.21.8...v0.22.0)
