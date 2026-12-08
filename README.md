@@ -305,12 +305,16 @@ an array of functions that will be executed, in order, after the pack completes.
 The functions accept a lite report object, and can return custom report properties,
 which in this case will be included in the lite report.
 Each function can thus access the results of the previous function.
+If a function throws, the next functions are not run, the message of the error (with the name of the function)
+is added to the errors of the run in the reports, and e2ed exits with code `HasErrorsInDoAfterPackFunctions`.
 
 `doBeforePack: ((startInfo: StartInfo) => FullPackConfig | undefined)[]`:
 an array of functions that will be executed, in order, before the pack starts.
 The functions accept a start info object, and can return new full pack config,
 which in this case will be included in the start info object, and will be used for running pack.
 Each function can thus access the results of the previous function.
+If a function throws, the tests are not run, the message of the error (with the name of the function)
+is added to the errors of the run in the reports, and e2ed exits with code `HasErrorsInDoBeforePackFunctions`.
 
 `enableCsp: boolean`: enables Content-Security-Policy checks in browser.
 This parameter can be overridden in the test-specific options.

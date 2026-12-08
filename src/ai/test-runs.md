@@ -29,8 +29,8 @@ node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
 - The command waits until e2ed ends, writes the full e2ed output to a file, moves all artifacts of the run to
   `<runDirectory>/tests-<number>/` and prints the summary: the end reason, counts of test runs by status, a short
   error of each failed test (message, cause, expected and received values, the place in the test file), errors and
-  warnings of the pack (`Pack error:`, `Pack warning:`; including the check of the HTML report steps) and the paths of
-  all artifacts.
+  warnings of the pack (`Pack error:`, `Pack warning:`; for example, of a check of the HTML report steps, if the
+  project has one) and the paths of all artifacts.
 - Every run spends the budget (playbook, "Budget and stuck detection").
 - The dev stand must be up: a run without it fails with navigation timeouts in every test, which reads like broken
   tests.
@@ -41,7 +41,7 @@ The directory `<runDirectory>/tests-<number>/` of one `e2ed-ai test` call (the s
 
 - `output.log`: the full output of e2ed;
 - `report.html`: the HTML report (steps, log events and errors of each test run);
-- `lite-report.json`: the lite report (end reason, results, errors of the pack);
+- `lite-report.json`: the lite report (end reason, results, errors and warnings of the pack);
 - `pack-logs.log`: the logs of the pack;
 - `screenshots/`: the screenshots taken during the run, by e2ed on a test error
   (`retry<N>/<test name>.<N>.viewport.png`, the page at the moment of the error) and by the tests themselves;
@@ -70,6 +70,14 @@ Read in this order, and stop as soon as the cause is clear:
 7. `devStand.log` in the run directory: errors of the application, a crashed or degraded dev stand.
 
 Never read a whole large log or report into the context: search it for the test, the step and the error.
+
+Lines `Pack error:` and `Pack warning:` of the summary are errors and warnings of the run as a whole, not of one test:
+of the pack, its functions and the infrastructure of the run. Any error fails the run, even when all tests passed.
+Typical errors: an error thrown by a `doBeforePack` or `doAfterPack` function of the pack (for example, by a check of
+the HTML report steps, if the project has one), unsuccessful tests of the run, test files found by the pack and not
+visited while running tests, two different tests with the same name, an uncaught exception in e2ed or in a test.
+Warnings do not fail the run: they are only additional information. Usually a warning is an unhandled rejection of a
+promise in a test, and its common cause is a missing `await`.
 
 ## Timeline of HTTP responses
 

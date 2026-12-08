@@ -12,5 +12,5 @@ export const getPackProblemsLines = ({errors, warnings}: LiteReport): readonly s
   ].flatMap(([kind, text]) => {
     const [firstLine = '', ...restLines] = text.split('\n');
 
-    return [`${kind}: ${firstLine}`, ...restLines.map((line) => `  ${line}`)];
+    return [`${kind}: ${firstLine}`, ...restLines.map((line) => (line === '' ? '' : `  ${line}`))];
   });
