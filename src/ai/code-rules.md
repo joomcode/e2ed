@@ -56,8 +56,9 @@ The directories of `autotests`. Before adding anything, look for an existing pie
 
 - `tests`: one test per scenario; it composes the pieces below and holds the expectations specific to its scenario.
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
-  a page exports only the page itself; any other page object (a part of a page reused by tests, other pages or
-  components, an item of a list) goes to `pageObjects/components`.
+  a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
+  components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
+  rendered only on this page; parts used only inside the page object stay with it.
 - `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
 - `types`: types used in more than one file: types of entities in `types/entities`, request and response bodies of API
   routes (section "Reusable types and generators").

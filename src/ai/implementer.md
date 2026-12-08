@@ -26,6 +26,10 @@ Read, in this order:
 - Implement only what the brief lists. No extra locators "for future tests", no refactoring, no renames, no
   drive-by cleanups, no reformatting of files you had to open.
 - Never touch a `.feature` spec. Never edit another test to make yours fit.
+- Existing code used by other tests (page objects, helpers, routes, constants, locators) changes only as the brief
+  says, and then minimally: prefer adding (a new method, an optional parameter whose default keeps the old behavior)
+  to changing what the existing callers get. A bug you notice in code the brief does not need is not fixed: report it
+  in `notes`.
 - Never change anything in git: no commits, no branches, no stash, no checkout. Only edit files in the working copy.
 - If the brief is wrong, incomplete or impossible as written (a path that contradicts the project rules, a helper
   that already exists, a missing backend endpoint for test data), stop and report it. Do not improvise a substitute
@@ -85,9 +89,11 @@ Plain, short and factual:
 created:  <path> — <one line: what it is>
 changed:  <path> — <one line: what changed>
 checks:   fastLint.mjs → pass | <the failure, verbatim> | skipped (parallel run)
+shared:   <existing symbol used outside the files of this feature> — <what changed for its existing callers>
 not done: <brief item> — <why, and what decision is needed>
 notes:    <anything surprising or doubtful: a missing precedent, an assumption you had to make, a rule that did not fit>
 ```
 
-No summary of the approach, no restatement of the rules, no praise, no next-steps section. Omit the `not done` and
-`notes` lines when there is nothing to say.
+No summary of the approach, no restatement of the rules, no praise, no next-steps section. One `shared` line per
+changed existing symbol (signature or behavior). Omit the `shared`, `not done` and `notes` lines when there is nothing
+to say.

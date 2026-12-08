@@ -132,4 +132,6 @@ Only questions that block the implementation and that the spec, the code and the
 ## Scope
 
 Propose the minimum that makes the scenarios automatable: no locators "for future tests", no refactoring of existing
-helpers unless a scenario cannot work without it (and then say why).
+helpers unless a scenario cannot work without it (and then say why). Prefer adding to changing: when a proposal still
+changes existing code that other tests use, say why adding a new piece is not enough, and list its users (tests,
+directly or through other page objects and helpers), found by searching the code.

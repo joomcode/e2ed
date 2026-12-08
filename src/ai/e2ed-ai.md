@@ -21,6 +21,14 @@ Priorities: quality and stability of the result first, autonomy second, time and
 - **Fix the cause, never the check.** No removed or softened assertions, no blind waits, no skipped tests to get a
   green run.
 - **Never report something as done when part of it was skipped**: say which part and why.
+- **Do not affect other tests.** The pipeline writes or updates the tests of its spec and nothing else: it does not
+  improve other tests or the code they use. Existing code used by other tests (page objects, entity helpers, API
+  wrappers, routes, constants, utilities, existing locators of the application) changes only when the scenarios of
+  the spec cannot work without it, and then minimally: prefer adding (a new method, an optional parameter whose
+  default keeps the old behavior) to changing what the existing callers get. A bug or anything suspicious noticed in
+  other tests or in code that the scenarios do not need is not fixed: it goes to the final report. Record every change
+  of existing shared code in `notes` of the state when it is made (the symbol, what changed, why). The pipeline does
+  not run the other tests: CI runs them.
 - You stay responsible for what the agents produce: read their output and their code, do not trust it blindly.
 
 ## Documents and commands
@@ -281,13 +289,14 @@ test in explore mode, sparingly: once per page.
 
 ### F12. Review
 
-Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any).
-Act on every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion (or ask whether
-the spec is incomplete), reorder `reordered`, move `low-level` code into page objects, extract the
-`extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks
-and narrow or remove an `option-scope` option (an implementer for code, you only for trivial fixes). Then
-`fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no findings at all. Never
-replace the review with your own reading of the diff.
+Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any, and
+the changes of existing shared code from `notes`, if there are any). Act on every finding: implement `missing` and
+`partial`, remove `extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`,
+move `low-level` code into page objects, extract the `extract-to-page-object` sequences and the `extract-to-constant`
+values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change` change or turn it into an addition, and
+narrow or remove an `option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`,
+the test run (F11) and a full review again, until the review comes back with no findings at all. Never replace the
+review with your own reading of the diff.
 
 ### F13. Finish
 
@@ -300,12 +309,16 @@ replace the review with your own reading of the diff.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand and every process you started.
 5. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
-   status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the
-   run directory. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a
-   new option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how
-   to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask
-   for a new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to
-   the human.
+   status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the run
+   directory. Two more blocks, when not empty: **changes of shared code**: for each changed existing symbol that is used
+   outside the files of this feature, what changed and why, and the tests that use it, directly or through other page
+   objects and helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline
+   did not run these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left
+   unchanged. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a new
+   option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how to
+   continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a
+   new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the
+   human.
 
 ## Update mode
 

@@ -27,7 +27,7 @@ document).
 The spec path and the test files that implement it (from your task). If the test files were not given, find them by
 the test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files
 implement the spec, say so instead of auditing a guess. Sometimes also a diff of options `E2ED_AI_*` (see "Options of
-the scripts").
+the scripts") and a list of changes of existing shared code (see "Changes of shared code").
 
 ## What to read
 
@@ -112,6 +112,15 @@ type of the API route and the backend code. Report `mock-body`: a mock whose bod
 the contract, so that the application fails to parse it (an error in the test output or in the dev stand log is a
 sign), even if the test passes. Name the mock and what its body must be.
 
+## Changes of shared code
+
+The pipeline must not affect other tests: existing code used outside the reviewed files changes only when the
+scenarios cannot work without it, and adding is preferred to changing. Check each change of existing code that the
+task lists, and the existing page objects and helpers that the reviewed tests call (`git diff` of these files). Report
+`shared-change`: a change of existing code used by other tests that the scenarios do not need (a refactoring, a
+drive-by fix, an improvement), or a change of what the existing callers get where a new method or an optional
+parameter would do. Name the change, its other callers and the safer form.
+
 ## Options of the scripts
 
 If the task gives a diff of options `E2ED_AI_*` (new environment variables of the script `runLocalDevStand.mjs` or the
@@ -160,6 +169,7 @@ Then close with:
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
 code quality: low-level: 1  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0  mock-body: 1
+shared code: shared-change: 0
 options: option-scope: 0 (or "none given")
 spec ambiguities: <quote the step, or "none">
 ```
