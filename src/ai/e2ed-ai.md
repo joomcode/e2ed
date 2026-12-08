@@ -67,7 +67,9 @@ Project scripts (run from the project directory, the parent of `autotests`; thei
 | `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                      |
 | `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests and works until it is stopped; its output goes to `<runDirectory>/devStand.log`    |
 
-Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never by other commands.
+Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never by other commands. The pack writes
+the lite report and the HTML report (`liteReportFileName` and `reportFileName`): `e2ed-ai test` reads from them
+the summary of the run, its errors and warnings.
 
 Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
 `E2ED_AI_*`: the project additions of this document list them ("Options of this project"), and each is described where

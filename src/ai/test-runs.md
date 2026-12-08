@@ -28,8 +28,9 @@ node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
   (`skipTests: []`): a test of the feature skipped in the project is still run by the pipeline and must pass.
 - The command waits until e2ed ends, writes the full e2ed output to a file, moves all artifacts of the run to
   `<runDirectory>/tests-<number>/` and prints the summary: the end reason, counts of test runs by status, a short
-  error of each failed test (message, cause, expected and received values, the place in the test file), pack errors
-  (including the check of the HTML report steps) and the paths of all artifacts.
+  error of each failed test (message, cause, expected and received values, the place in the test file), errors and
+  warnings of the pack (`Pack error:`, `Pack warning:`; including the check of the HTML report steps) and the paths of
+  all artifacts.
 - Every run spends the budget (playbook, "Budget and stuck detection").
 - The dev stand must be up: a run without it fails with navigation timeouts in every test, which reads like broken
   tests.

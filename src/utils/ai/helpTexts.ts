@@ -44,7 +44,8 @@ e2ed-ai state <aiRunId> delete <key>
   "<runDirectory>/tests-<number>", screenshots of the run to its subdirectory "screenshots", and Playwright outputs
   of tests (trace.zip and error-context.md of failed tests) to its subdirectory "test-outputs".
   Then prints summary: end reason, counts of test runs by status,
-  short error of each failed test, pack errors and paths to the files. Exit code is the exit code of e2ed.
+  short error of each failed test, errors and warnings of the pack (problems of the run as a whole) and paths
+  to the files. Exit code is the exit code of e2ed.
   Each call is recorded in "testsRuns" of the state.
   With "--explore" tests run in explore mode (without timeouts): after each test its browser stays open,
   and the command prints how to attach to it (see "e2ed-ai help browser"); run the command in the background then.`,

@@ -125,10 +125,12 @@ a:visited {
 .errors__error {
   margin: 4px 0;
   color: var(--failed-color);
+  white-space: pre-wrap;
 }
 .warnings__error {
   margin: 4px 0;
   color: var(--broken-color);
+  white-space: pre-wrap;
 }
 .header {
   grid-area: header;

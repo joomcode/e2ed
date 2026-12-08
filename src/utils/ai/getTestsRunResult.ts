@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 
 import {getFullTestRunsSummary} from './getFullTestRunsSummary';
+import {getPackProblemsLines} from './getPackProblemsLines';
 import {readHtmlReport} from './readHtmlReport';
 
 import type {LiteReport} from '../../types/internal';
@@ -51,9 +52,7 @@ export const getTestsRunResult = async ({
 
     lines.push(`End reason: ${liteReport.endE2edReason}; ${liteReport.summaryPackResults}`);
 
-    for (const error of liteReport.errors) {
-      lines.push(`Pack error: ${error}`);
-    }
+    lines.push(...getPackProblemsLines(liteReport));
   }
 
   if (reportPath === undefined) {

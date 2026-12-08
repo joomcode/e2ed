@@ -259,8 +259,9 @@ node -e "require('e2ed/bin/ai')" -- help
 `help` describes all subcommands: `doc` (documents of the pipeline with project additions `autotests/ai/<name>.md`
 and local additions `autotests/ai/<name>.local.md`; the document `api` lists the whole API of `e2ed` with signatures
 and descriptions, it is generated from the declaration files on build), `start` and `state` (the run of the pipeline and its state
-in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`)
-and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
+in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`, which must write
+the lite report and the HTML report, `liteReportFileName` and `reportFileName`: the summary of the run, its errors
+and warnings are read from them) and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
 
 Additions to documents are written as explicit deltas ("instead of X do Y", "additionally do Z");
 a line `<!-- e2ed-ai include: <path> -->` in any of them is replaced by the content of the file.
