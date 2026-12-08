@@ -1,8 +1,8 @@
 /**
- * Internal Playwright methods of `expect`.
+ * Internal Playwright methods of `expect` for any values (they are in types of `e2ed`).
  * @internal
  */
-export const playwrightMethods = [
+export const playwrightValueMethods = [
   'rejects',
   'resolves',
   'toBe',
@@ -26,6 +26,17 @@ export const playwrightMethods = [
   'toMatch',
   'toMatchObject',
   'toStrictEqual',
+  'toThrow',
+  'toThrowError',
+  'toMatchSnapshot',
+] as const;
+
+/**
+ * Internal Playwright methods of `expect` for functions (mock functions and `toPass`):
+ * they are not in types of `e2ed`.
+ * @internal
+ */
+export const playwrightFunctionMethods = [
   'lastCalledWith',
   'lastReturnedWith',
   'nthCalledWith',
@@ -46,8 +57,16 @@ export const playwrightMethods = [
   'toReturn',
   'toReturnTimes',
   'toReturnWith',
-  'toThrow',
-  'toThrowError',
+  'toPass',
+] as const;
+
+/**
+ * Internal Playwright methods of `expect` only for Playwright objects
+ * (`Locator`, `Page`, `APIResponse`):
+ * they do not work with selectors of `e2ed`.
+ * @internal
+ */
+export const playwrightObjectMethods = [
   'toBeAttached',
   'toBeChecked',
   'toBeDisabled',
@@ -74,6 +93,4 @@ export const playwrightMethods = [
   'toHaveValue',
   'toHaveValues',
   'toHaveScreenshot',
-  'toPass',
-  'toMatchSnapshot',
 ] as const;

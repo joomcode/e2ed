@@ -14,6 +14,7 @@ A short map of what e2ed gives. The full list of its API, with signatures and de
 something this map does not name, e2ed may already have it.
 
 - **Test.** `test(name, options, testFn)` from the project (`autotests`); `options.meta` holds the test identifier.
+  A test file always contains exactly one test: e2ed supports only one test per file.
 - **Steps.** `Given`, `When`, `Then`, `And`, `But`, `Star` from `e2ed`: one step component per scenario step
   (see "Step components"). `step(name, body)` from `e2ed` is a technical step for grouping inside page objects
   and helpers, not a scenario step.
@@ -52,7 +53,8 @@ something this map does not name, e2ed may already have it.
   `contains`, `notContains`, `gt`, `gte`, `lt`, `lte`, `match`; for a selector itself, `toBeInViewport` and
   `toMatchScreenshot`. A lazy selector property passed as `actual` (not awaited) is retried by these matchers until
   the check passes (see "Stable assertions"). Generic matchers of Playwright (`toBe`, `toEqual`, `toMatchObject`, …)
-  are available too, but they check the value once, without retries.
+  are available too, but they check the value once, without retries; the matchers of Playwright for its objects
+  (`toBeVisible`, `toHaveText`, …) do not work with selectors of e2ed.
 - **Network.** `waitForRequest`, `waitForResponse` (and their `…ToRoute` variants) wait for browser traffic;
   `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests from the test itself
   go through the project API wrappers.
@@ -92,23 +94,46 @@ is used only when e2ed has no means for the task, and only through two functions
 
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
 
-- `tests`: one test per scenario; it composes the pieces below and holds the expectations specific to its scenario.
+- `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations
+  specific to its scenario.
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
   rendered only on this page; parts used only inside the page object stay with it.
 - `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
-- `types`: types used in more than one file: types of entities in `types/entities`, request and response bodies of API
-  routes (section "Reusable types and generators").
+- `types`: types used in more than one file (section "Reusable types and generators"). Only files of `types` export
+  types: a type used by a single file stays in it, not exported, and moves to `types` when a second file needs it.
+  - `types/entities/<domain>`: types of domain entities: the canonical type of an entity, its branded ids, unions of
+    its states and kinds, params of its entity helpers. Tests, page objects, entity helpers and API wrappers import
+    them from here.
+  - types of API routes: only the request and response bodies. A type of an entity that a body uses inside and that
+    appears anywhere else is declared in `types/entities` and imported into the type of the route.
+  - other `types/<topic>`: shared types not tied to one entity (events of analytics, mocks, server requests).
+  - A type that the application code already has is imported from it (a type import), not redefined.
 - `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
 - `entities`: reusable business logic of test data: creating users, orders and other entities through the API
   wrappers, with their defaults and dependencies (section "Entity helper signatures").
 - `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
   ways of navigation.
 - `utils`: reusable general utilities: functions without business logic and without the browser.
-- `constants`: reusable values: texts of the application that tests check, paths of fixture files, ids, limits. A
-  value used in more than one file (two tests of a feature, a test and a page object) is defined once in `constants`
-  under a name that says what it is, and imported everywhere; never repeat it as a literal.
+- `constants`: reusable values, one file per domain (`constants/<domain>`), values only (functions go to
+  `generators` or `utils`): texts of the application that tests check, default values of entity helpers
+  (`default…`), configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of
+  `constants` export values: a value used in more than one file (two tests of a feature, a test and a page object) is
+  defined once in `constants` under a name that says what it is, and imported everywhere; never repeat it as a
+  literal.
+- `constants/external.ts`: the only place where autotests take runtime values from the application code (enums,
+  constants, pure functions). It re-exports them, and all other files import them from `autotests/constants/external`,
+  never from the application directly; type imports from the application are allowed anywhere.
+  - Re-export only from application files whose runtime imports lead, through the whole chain, only to other files of
+    the application of the same kind, never to a package (React, a UI library, any dependency of the application).
+    Autotests run in their own environment: in CI, in the Docker image of e2ed, without `node_modules` of the
+    application. A package reached through such a chain is missing there, and the tests fail on loading, although
+    locally, with the `node_modules` of the application at hand, they may pass. Type imports in these files are fine:
+    they are erased.
+  - If the needed value is exported from a file with other runtime imports, move the value to a separate file in the
+    same directory, without such imports, and import it from this file both in the application (at the old place) and
+    in `constants/external.ts`.
 - `generators`: functions that produce values (random data); `fixtures`: ready-made files and example objects.
 
 ## API wrapper contracts

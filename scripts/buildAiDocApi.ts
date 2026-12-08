@@ -567,22 +567,34 @@ const renderEntry = ({jsDoc, localTypes, members = [], signature}: Entry): strin
     .replace(/\n {2,}\n/g, '\n\n');
 };
 
-/**
- * Get names of Playwright's matchers available in `expect` of `e2ed`.
- */
-const getPlaywrightMatchers = (): readonly string[] => {
-  const modulePath = join(e2edDirectory, 'utils', 'expect', 'playwrightMethods.js');
-  // eslint-disable-next-line global-require, import/no-dynamic-require
-  const {playwrightMethods} = require(modulePath) as {playwrightMethods: readonly string[]};
+type PlaywrightMatchers = Readonly<{
+  playwrightFunctionMethods: readonly string[];
+  playwrightObjectMethods: readonly string[];
+  playwrightValueMethods: readonly string[];
+}>;
 
-  return playwrightMethods;
+/**
+ * Get names of Playwright's matchers available in `expect` of `e2ed` (for values and for Playwright objects).
+ */
+const getPlaywrightMatchers = (): PlaywrightMatchers => {
+  const modulePath = join(e2edDirectory, 'utils', 'expect', 'playwrightMethods.js');
+
+  // eslint-disable-next-line global-require, import/no-dynamic-require
+  return require(modulePath) as PlaywrightMatchers;
 };
+
+/**
+ * Get list of names as code spans (in Markdown).
+ */
+const getNamesList = (names: readonly string[]): string =>
+  names.map((name) => `\`${name}\``).join(', ');
 
 /**
  * Get all sections of the document.
  */
 const getSections = (): readonly Section[] => {
   const expectTypesPath = join(e2edDirectory, 'utils', 'expect', 'types.d.ts');
+  const playwrightMatchers = getPlaywrightMatchers();
 
   return [
     {
@@ -608,9 +620,7 @@ const getSections = (): readonly Section[] => {
         ...getTypeMembersEntries(expectTypesPath, 'NonSelectorAdditionalMatchers'),
         ...getTypeMembersEntries(expectTypesPath, 'SelectorMatchers'),
       ],
-      intro: `Matchers of e2ed in \`expect(actual, description)\`. With a lazy property of a selector as \`actual\` (not awaited), they are retried until the check passes or \`assertionTimeout\` expires; \`toBeInViewport\` and \`toMatchScreenshot\` take the selector itself. Matchers of Playwright are also available, with their signatures, but they check the value once, without retries: ${getPlaywrightMatchers()
-        .map((matcher) => `\`${matcher}\``)
-        .join(', ')}.`,
+      intro: `Matchers of e2ed in \`expect(actual, description)\`. With a lazy property of a selector as \`actual\` (not awaited), they are retried until the check passes or \`assertionTimeout\` expires; \`toBeInViewport\` and \`toMatchScreenshot\` take the selector itself. Matchers of Playwright for values are also available, with their signatures, but they check the value once, without retries: ${getNamesList(playwrightMatchers.playwrightValueMethods)}. Matchers of Playwright for functions (${getNamesList(playwrightMatchers.playwrightFunctionMethods)}) are not in the types of e2ed: do not use them. Matchers of Playwright for its objects (${getNamesList(playwrightMatchers.playwrightObjectMethods)}) do not work with selectors of e2ed (\`expect(selector, …).toBeVisible()\` fails): check a lazy property of the selector with a matcher of e2ed instead (\`expect(selector.visible, …).ok()\`).`,
       title: 'Matchers of `expect`',
     },
     {
