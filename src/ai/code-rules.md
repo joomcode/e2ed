@@ -116,15 +116,22 @@ The directories of `autotests`. Before adding anything, look for an existing pie
 - `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
   ways of navigation.
 - `utils`: reusable general utilities: functions without business logic and without the browser.
-- `constants`: reusable values, one file per domain (`constants/<domain>`), values only (functions go to
-  `generators` or `utils`): texts of the application that tests check, default values of entity helpers
-  (`default…`), configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of
-  `constants` export values: a value used in more than one file (two tests of a feature, a test and a page object) is
-  defined once in `constants` under a name that says what it is, and imported everywhere; never repeat it as a
-  literal.
-- `constants/external.ts`: the only place where autotests take runtime values from the application code (enums,
-  constants, pure functions). It re-exports them, and all other files import them from `autotests/constants/external`,
-  never from the application directly; type imports from the application are allowed anywhere.
+- `utils/external.ts`: the only place where autotests take functions from the application code, and these are only
+  pure functions from separate files of the application. It re-exports them, and all other files import them through
+  `autotests/utils`, never from the application directly. The rule of the import chain of `constants/external.ts`
+  (below) applies here too: no package may be reached through runtime imports. Together, `constants/external.ts`
+  and `utils/external.ts` keep all runtime dependencies of autotests on the application explicit and in one place
+  each.
+- `constants`: reusable constants, one file per domain (`constants/<domain>`). A constant is a primitive, an object
+  or array literal or an enum, never a function or a class (they go to `utils`, `generators` and other directories
+  of runtime code): texts of the application that tests check, default values of entity helpers (`default…`),
+  configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of `constants` export
+  constants: a constant used in more than one file (two tests of a feature, a test and a page object) is defined once
+  in `constants` under a name that says what it is, and imported everywhere; never repeat it as a literal.
+- `constants/external.ts`: the only place where autotests take constants from the application code (primitives,
+  object and array literals, enums; functions go through `utils/external.ts`). It re-exports them, and all other files
+  import them from `autotests/constants/external`, never from the application directly; type imports from the
+  application are allowed anywhere.
   - Re-export only from application files whose runtime imports lead, through the whole chain, only to other files of
     the application of the same kind, never to a package (React, a UI library, any dependency of the application).
     Autotests run in their own environment: in CI, in the Docker image of e2ed, without `node_modules` of the

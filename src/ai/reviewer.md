@@ -107,9 +107,9 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
   and name) or the existing one.
 - `misplaced`: reusable code in the wrong place: business setup of test data outside `entities`, a generic action
   outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`, a type exported outside
-  `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a value
-  exported outside `constants`, a runtime import from the application code outside `constants/external.ts`. Name where
-  it belongs.
+  `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
+  constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts` and
+  `utils/external.ts`. Name where it belongs.
 
 ## Code quality: mocks
 
