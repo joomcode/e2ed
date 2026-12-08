@@ -292,11 +292,11 @@ test in explore mode, sparingly: once per page.
 Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any, and
 the changes of existing shared code from `notes`, if there are any). Act on every finding: implement `missing` and
 `partial`, remove `extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`,
-move `low-level` code into page objects, extract the `extract-to-page-object` sequences and the `extract-to-constant`
-values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change` change or turn it into an addition, and
-narrow or remove an `option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`,
-the test run (F11) and a full review again, until the review comes back with no findings at all. Never replace the
-review with your own reading of the diff.
+move `low-level` code into page objects, replace or move `playwright-api` calls, extract the `extract-to-page-object`
+sequences and the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change`
+change or turn it into an addition, and narrow or remove an `option-scope` option (an implementer for code, you only for
+trivial fixes). Then `fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no
+findings at all. Never replace the review with your own reading of the diff.
 
 ### F13. Finish
 
@@ -314,11 +314,11 @@ review with your own reading of the diff.
    outside the files of this feature, what changed and why, and the tests that use it, directly or through other page
    objects and helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline
    did not run these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left
-   unchanged. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a new
-   option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell the human how to
-   continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a
-   new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the
-   human.
+   unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options
+   `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a new option the diff of
+   the script or the pack. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
+   pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a new run
+   (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 
 ## Update mode
 

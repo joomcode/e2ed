@@ -53,6 +53,9 @@ These are the ones that break the run rather than just reading badly:
   scenario step, the kind matching the spec keyword, the text a plain string literal copied byte-for-byte.
 - **Outside the step components there are only declarations and computations.** Every action, expectation, entity
   creation or `log` call goes inside a step: a report event outside the steps fails the run.
+- **Playwright directly only when e2ed cannot** (document `code-rules`, "Playwright API"):
+  `selector.getPlaywrightLocator()` or `getPlaywrightPage()`, never in a test, only in a page object or an action.
+  Report every such place in `notes`: where, which Playwright method, and what e2ed lacked.
 - **No selector building in a test.** No `locator`, `findByTestId` or `filterByLocatorParameter` in `tests/**`, and
   no imports of API wrappers there: tests call page objects and entity helpers only.
 - **Locator changes in application code are locator-only diffs**: add `testId` props, spread `{...locator(…)}`, add

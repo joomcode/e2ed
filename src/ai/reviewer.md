@@ -85,6 +85,9 @@ where. Report:
   `filterByLocatorParameter`, raw CSS or text selectors, `nth()` and `find()` chains, inline waits, hover-before-click
   quirks or coordinate offsets. Name the construct and the page object (existing or proposed) whose method should
   hide it.
+- `playwright-api`: Playwright used directly (`getPlaywrightLocator()`, `getPlaywrightPage()`) where e2ed has an
+  action, a selector property, an expectation or a utility for it, or anywhere in a test body (document `code-rules`,
+  "Playwright API"). Name the call and the e2ed replacement, or where the call belongs.
 - `extract-to-page-object`: a sequence of primitive calls that reads as one domain action or one domain assertion
   (fill three fields and submit; check five properties of the same card), or a call sequence repeated across the
   reviewed tests. Propose the method: which page object, a name, and what it takes.
@@ -168,7 +171,8 @@ Then close with:
 ## Verdict
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
-code quality: low-level: 1  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0  mock-body: 1
+code quality: low-level: 1  playwright-api: 0  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0
+              mock-body: 1
 shared code: shared-change: 0
 options: option-scope: 0 (or "none given")
 spec ambiguities: <quote the step, or "none">

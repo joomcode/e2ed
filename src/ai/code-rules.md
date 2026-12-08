@@ -50,6 +50,29 @@ A short map of what e2ed gives; read the types in `node_modules/e2ed` when a det
 - **Utilities.** `log(…)` and `assertValueIsDefined(…)` (from `e2ed/utils`), `createClientFunction` (code in the
   browser), `useContext` (state shared inside one test run).
 
+## Playwright API
+
+Tests work through the API of e2ed: its actions, selectors, `expect` and utilities. Every action of e2ed is a step in
+the report with the description of its selector, and this API is developed together with the tests. Playwright itself
+is used only when e2ed has no means for the task, and only through two functions:
+
+- `selector.getPlaywrightLocator()`: the Playwright `Locator` of this selector, built at the moment of the call, in the
+  current tab (and in the iframe after `switchToIframe`). For what an element can do and e2ed cannot: read an
+  attribute of every item of a list in one round trip (`evaluateAll`), drop files on an element (`drop({files})`).
+- `getPlaywrightPage()` from `e2ed`: the Playwright `Page` of the current tab (the one chosen by `switchToTab`,
+  otherwise the main one). For the page and the browser context: init scripts (`addInitScript`), permissions
+  (`context().grantPermissions`), routes and events of the page.
+
+- Before writing such code, make sure that e2ed has nothing for it: the map above, then the types and the JSDoc of
+  the exports in `node_modules/e2ed` (`actions`, `utils`, `Selector`, `expect`).
+- Never in a test: only inside a method of a page object or an action in `actions`, under a name that says what it
+  does. An interaction with the interface is wrapped in `step(name, body)` from `e2ed`, so that it appears in the
+  report like the actions of e2ed.
+- Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
+  `navigateToPage` or `navigateToUrl`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
+  Playwright instead of `expect` from `e2ed`.
+- Every such place is reported, with what e2ed lacked for it: these are candidates for new actions of e2ed.
+
 ## Where code goes
 
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
