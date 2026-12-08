@@ -47,6 +47,7 @@ Documents (each is printed with the project and local additions by `e2ed-ai doc 
 | ---------------- | -------------------------- | ------------------------------------------------------ |
 | `e2ed-ai`        | you                        | this playbook, at the start                            |
 | `code-rules`     | you, implementer, reviewer | before planning or checking any autotests code         |
+| `api`            | you, implementer, reviewer | when the map of e2ed in `code-rules` is not enough     |
 | `locators`       | you, implementer           | when application code needs locators                   |
 | `inventory`      | you                        | phases 2 and 8: what exists and what has to be added   |
 | `explore`        | you                        | phase 7: exploring the pages of tests in the browser   |

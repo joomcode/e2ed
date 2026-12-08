@@ -45,6 +45,8 @@ For each scenario, work out the concrete UI and data it needs, then look for eac
 before concluding that something is missing: a false "missing" causes duplicated helpers, the most expensive
 mistake of the inventory.
 
+- **e2ed itself**: an action, a selector method, a matcher or a utility of e2ed (the map in `code-rules`, then the
+  document `api`) before proposing a new helper or a call of Playwright.
 - **Existing tests** (`autotests/tests/**`): a scenario already covered, or a test doing the same setup, is the most
   valuable thing you can find. Search by the domain terms of the step and their synonyms, not only by the step text:
   a precedent often uses other words. Every precedent found goes to the implementer brief as a file path, with what

@@ -46,6 +46,9 @@ type Options = Readonly<{
  * Selector.
  */
 class Selector {
+  /**
+   * Readable description of the selector (its CSS selector and the chain of methods), for logs and errors.
+   */
   readonly description: string;
 
   private readonly args: Args | undefined;
@@ -89,6 +92,10 @@ class Selector {
     this.testIdSeparator = testIdSeparator;
   }
 
+  /**
+   * Bounding rectangle of the element (zero rectangle, if there is no element). Retried when passed to
+   * `expect`.
+   */
   get boundingClientRect(): Promise<DOMRectReadOnly> {
     const result = this.getPlaywrightLocator()
       .boundingBox()
@@ -106,6 +113,10 @@ class Selector {
     return result;
   }
 
+  /**
+   * Whether the checkbox or the radio button is checked (`null`, if it cannot be read: there is no element,
+   * or it is not a checkbox or a radio button). Retried when passed to `expect`.
+   */
   get checked(): Promise<boolean | null> {
     const result = this.getPlaywrightLocator()
       .isChecked()
@@ -116,6 +127,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * Number of elements matching the selector. Retried when passed to `expect`.
+   */
   get count(): Promise<number> {
     const result = this.getPlaywrightLocator().count();
 
@@ -124,6 +138,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * Whether at least one element matches the selector (it may be invisible). Retried when passed to `expect`.
+   */
   get exists(): Promise<boolean> {
     const result = this.getPlaywrightLocator()
       .count()
@@ -134,6 +151,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * `scrollHeight` of the element. Retried when passed to `expect`.
+   */
   get scrollHeight(): Promise<number> {
     const result = this.getPlaywrightLocator().evaluate((element) => element.scrollHeight);
 
@@ -142,6 +162,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * `scrollLeft` of the element. Retried when passed to `expect`.
+   */
   get scrollLeft(): Promise<number> {
     const result = this.getPlaywrightLocator().evaluate((element) => element.scrollLeft);
 
@@ -150,6 +173,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * `scrollTop` of the element. Retried when passed to `expect`.
+   */
   get scrollTop(): Promise<number> {
     const result = this.getPlaywrightLocator().evaluate((element) => element.scrollTop);
 
@@ -158,6 +184,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * `scrollWidth` of the element. Retried when passed to `expect`.
+   */
   get scrollWidth(): Promise<number> {
     const result = this.getPlaywrightLocator().evaluate((element) => element.scrollWidth);
 
@@ -166,6 +195,10 @@ class Selector {
     return result;
   }
 
+  /**
+   * Text content of the element, with the text of all its descendants (empty string, if there is none).
+   * Retried when passed to `expect`.
+   */
   get textContent(): Promise<string> {
     const result = this.getPlaywrightLocator()
       .textContent()
@@ -176,6 +209,10 @@ class Selector {
     return result;
   }
 
+  /**
+   * Value of the input, the textarea or the select (`null`, if the element has no value). Retried when passed
+   * to `expect`.
+   */
   get value(): Promise<string | null> {
     const result = this.getPlaywrightLocator()
       .inputValue()
@@ -186,6 +223,9 @@ class Selector {
     return result;
   }
 
+  /**
+   * Whether the element is visible. Retried when passed to `expect`.
+   */
   get visible(): Promise<boolean> {
     const result = this.getPlaywrightLocator().isVisible();
 
@@ -194,6 +234,10 @@ class Selector {
     return result;
   }
 
+  /**
+   * Creates a selector by CSS selector and attributes options (used by `createSelectorFunction`; in tests,
+   * use the selector functions of the project).
+   */
   static create({
     cssString,
     parameterAttributePrefix,
@@ -203,36 +247,61 @@ class Selector {
     return new Selector({cssString, parameterAttributePrefix, testIdAttribute, testIdSeparator});
   }
 
+  /**
+   * Creates a new root selector by CSS selector, with the same attributes options.
+   */
   createSelector(cssString: string): Selector {
     const {parameterAttributePrefix, testIdAttribute, testIdSeparator} = this;
 
     return new Selector({cssString, parameterAttributePrefix, testIdAttribute, testIdSeparator});
   }
 
+  /**
+   * Narrows the matched elements to the ones that also match the CSS selector.
+   */
   filter(cssSelectorString: string): Selector {
     return this.createChildSelector('filter', [cssSelectorString]);
   }
 
+  /**
+   * Narrows the matched elements to the ones with the locator parameter of the given value.
+   */
   filterByLocatorParameter(parameter: string, value: string): Selector {
     return this.filter(getAttributeCssSelector(this.getParameterAttribute(parameter), value));
   }
 
+  /**
+   * Narrows the matched elements to the ones with the test id built from the parts (as by `locator(…)`).
+   */
   filterByTestId(...args: readonly [Stringifiable, ...Stringifiable[]]): Selector {
     return this.filter(this.locator(...(args as [Stringifiable])));
   }
 
+  /**
+   * Finds the descendants of the matched elements that match the CSS selector.
+   */
   find(cssSelectorString: string): Selector {
     return this.createChildSelector('find', [cssSelectorString]);
   }
 
+  /**
+   * Finds the descendants of the matched elements with the locator parameter of the given value.
+   */
   findByLocatorParameter(parameter: string, value: string): Selector {
     return this.find(getAttributeCssSelector(this.getParameterAttribute(parameter), value));
   }
 
+  /**
+   * Finds the descendants of the matched elements with the test id built from the parts (as by `locator(…)`).
+   */
   findByTestId(...args: readonly [Stringifiable, ...Stringifiable[]]): Selector {
     return this.find(this.locator(...(args as [Stringifiable])));
   }
 
+  /**
+   * Value of the attribute of the element (`null`, if there is no such attribute). Retried when passed to
+   * `expect`.
+   */
   getAttribute(attributeName: string): Promise<string | null> {
     const result = this.getPlaywrightLocator().getAttribute(attributeName);
 
@@ -241,10 +310,18 @@ class Selector {
     return result;
   }
 
+  /**
+   * Value of the locator parameter of the element (`null`, if there is no such parameter). Retried when
+   * passed to `expect`.
+   */
   getLocatorParameter(parameter: string): Promise<string | null> {
     return this.getAttribute(this.getParameterAttribute(parameter));
   }
 
+  /**
+   * Playwright `Locator` of this selector, built at the moment of the call in the current tab (and in the
+   * iframe after `switchToIframe`). Use it only when e2ed has no means for the task.
+   */
   getPlaywrightLocator(): PlaywrightLocator {
     const args = this.args!;
     const selector = this.parentSelector!;
@@ -274,6 +351,9 @@ class Selector {
     }
   }
 
+  /**
+   * Computed value of the CSS property of the element. Retried when passed to `expect`.
+   */
   getStyleProperty(propertyName: string): Promise<string> {
     const result = this.getPlaywrightLocator().evaluate(
       (element, property) => getComputedStyle(element).getPropertyValue(property),
@@ -285,10 +365,16 @@ class Selector {
     return result;
   }
 
+  /**
+   * Test id of the element (`null`, if there is none). Retried when passed to `expect`.
+   */
   getTestId(): Promise<string | null> {
     return this.getAttribute(this.testIdAttribute);
   }
 
+  /**
+   * Whether the element has the attribute. Retried when passed to `expect`.
+   */
   hasAttribute(attributeName: string): Promise<boolean> {
     const result = this.getPlaywrightLocator()
       .getAttribute(attributeName)
@@ -299,22 +385,37 @@ class Selector {
     return result;
   }
 
+  /**
+   * Whether the element has the locator parameter. Retried when passed to `expect`.
+   */
   hasLocatorParameter(parameter: string): Promise<boolean> {
     return this.hasAttribute(this.getParameterAttribute(parameter));
   }
 
+  /**
+   * Whether the element has a test id. Retried when passed to `expect`.
+   */
   hasTestId(): Promise<boolean> {
     return this.hasAttribute(this.testIdAttribute);
   }
 
+  /**
+   * Selects the element with the index among the matched elements (from 0; `-1` is the last one).
+   */
   nth(index: number): Selector {
     return this.createChildSelector('nth', [index]);
   }
 
+  /**
+   * Selects the parent elements of the matched elements.
+   */
   parent(): Selector {
     return this.createChildSelector('parent');
   }
 
+  /**
+   * JSON presentation of the selector (its description).
+   */
   toJSON(): {description: string} {
     return {description: this.description};
   }
@@ -326,6 +427,10 @@ class Selector {
     return `<Selector for ${this.description}>`;
   }
 
+  /**
+   * Narrows the matched elements to the ones that contain the text (a substring) or match the regular
+   * expression.
+   */
   withText(textOrRegExp: RegExp | string): Selector {
     return this.createChildSelector('withText', [textOrRegExp]);
   }

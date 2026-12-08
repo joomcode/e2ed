@@ -14,6 +14,8 @@ import type {
 
 /**
  * Navigates to the page by page class and page params.
+ * @example
+ * const cartPage = await navigateToPage(CartPage, {language});
  */
 export const navigateToPage = async <SomePageClass extends AnyPageClassType>(
   ...args: NavigateToOrAssertPageArgs<SomePageClass>

@@ -9,7 +9,9 @@ document `locators`.
 
 ## e2ed building blocks
 
-A short map of what e2ed gives; read the types in `node_modules/e2ed` when a detail matters.
+A short map of what e2ed gives. The full list of its API, with signatures and descriptions, is the document `api`
+(`node -e "require('e2ed/bin/ai')" -- doc api`): read it before writing your own helper or code over Playwright for
+something this map does not name, e2ed may already have it.
 
 - **Test.** `test(name, options, testFn)` from the project (`autotests`); `options.meta` holds the test identifier.
 - **Steps.** `Given`, `When`, `Then`, `And`, `But`, `Star` from `e2ed`: one step component per scenario step
@@ -29,26 +31,39 @@ A short map of what e2ed gives; read the types in `node_modules/e2ed` when a det
   - The URL check is `route.isMatchUrl(documentUrl)`. By default it is `documentUrl.includes(route.getPath())`,
     so everything `getPath()` returns (including a query string, if the route puts it there) must be in the URL.
     A route overrides `isMatchUrl` when the URL legitimately differs (extra query params, redirects).
-  - `reloadPage(page)` reloads the current page and waits for it like a navigation.
+  - `reloadPage(page)` reloads the current page and waits for it like a navigation; `backPageHistory(page)` and
+    `forwardPageHistory(page)` go back and forward in the history of the browser.
 - **Routes.** Page routes extend `PageRoute<RouteParams>` (`getPath()`, `getOrigin()`, `isMatchUrl()`); API routes
   extend `ApiRoute` (method, URL, request and response types). Projects usually have their own base classes over
   them.
 - **Selectors.** Page objects build selectors with the project's `locator(…)` and the `Selector` methods (`find`,
-  `findByTestId`, `filterByTestId`, `filterByLocatorParameter`, `nth`, `parent`, `withText`, …); lazy properties
-  (`textContent`, `value`, `visible`, `exists`, `count`, `checked`, …) and `getLocatorParameter(…)` read state.
-- **Actions** (from `e2ed/actions`): `click`, `typeText`, `clearInput`, `pressKey`, `hover`, `check`,
-  `selectOption`, `setFilesToUpload`, `scroll`, `scrollIntoView`, `dragTo`, `switchToTab`, `waitForNewTab`,
-  `switchToIframe`, `setCookies`, `getCookies`, `takeScreenshot`, … Each of them logs itself in the report.
-- **Expectations.** `expect(actual, description)` from `e2ed`: `eql`, `ok`, `contains`, `gt`, `match`, … and
-  Playwright matchers like `toBeVisible`; a lazy selector property passed as `actual` is retried until it matches
-  (see "Stable assertions").
+  `findByTestId`, `findByLocatorParameter`, `filter`, `filterByTestId`, `filterByLocatorParameter`, `nth`, `parent`,
+  `withText`); lazy properties (`textContent`, `value`, `visible`, `exists`, `count`, `checked`,
+  `boundingClientRect`, …) and methods (`getLocatorParameter`, `getAttribute`, `hasAttribute`, `getStyleProperty`,
+  `getTestId`, `hasTestId`, …) read state.
+- **Actions** (from `e2ed/actions`): `click`, `doubleClick`, `typeText`, `clearInput`, `pressKey`, `hover`,
+  `clearHover`, `focus`, `blur`, `check`, `selectOption`, `setFilesToUpload`, `dispatchEvent`, `scroll`,
+  `scrollIntoView`, `dragTo`, `switchToTab`, `switchToMainTab`, `waitForNewTab`, `switchToIframe`,
+  `switchToMainWindow`, `setCookies`, `getCookies`, `takeScreenshot`, `takeElementScreenshot`,
+  `getBrowserConsoleMessages`, `getBrowserJsErrors`, … Each of them logs itself in the report.
+- **Assertions** (from `e2ed/actions`): `assertUrlMatchRoute(url, route)`, `assertNumbersAreApproximatelyEqual`,
+  `assertDistanceBetweenSelectorsGte` and `assertDistanceBetweenSelectorsLte`.
+- **Expectations.** `expect(actual, description)` from `e2ed` with its matchers: `eql`, `notEql`, `ok`, `notOk`,
+  `contains`, `notContains`, `gt`, `gte`, `lt`, `lte`, `match`; for a selector itself, `toBeInViewport` and
+  `toMatchScreenshot`. A lazy selector property passed as `actual` (not awaited) is retried by these matchers until
+  the check passes (see "Stable assertions"). Generic matchers of Playwright (`toBe`, `toEqual`, `toMatchObject`, …)
+  are available too, but they check the value once, without retries.
 - **Network.** `waitForRequest`, `waitForResponse` (and their `…ToRoute` variants) wait for browser traffic;
   `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests from the test itself
   go through the project API wrappers.
-- **Waiting.** `waitForInterfaceStabilization`, `waitForAllRequestsComplete`, `waitForStartOfPageLoad` (only before
-  a navigation or a reload that the test does not start itself; see the document `test-runs`).
-- **Utilities.** `log(…)` and `assertValueIsDefined(…)` (from `e2ed/utils`), `createClientFunction` (code in the
-  browser), `useContext` (state shared inside one test run).
+- **Waiting.** Wait for a state of the page with a retried check: `expect` on a lazy selector property waits until
+  the state is reached. Only when no such check can express the awaited state, `waitForInterfaceStabilization` waits
+  until the interface stops changing (the end of an action or an animation). `waitForAllRequestsComplete` waits for
+  requests; `waitForStartOfPageLoad` only before a navigation or a reload that the test does not start itself (see
+  the document `test-runs`). `waitForTimeout` only for a pause that the scenario itself requires (for example, to
+  check that something does not happen within some seconds), never to wait for the application.
+- **Utilities.** `log(…)`, `assertValueIsDefined(…)`, `getDocumentUrl()` and `getDocumentTitle()` (from
+  `e2ed/utils`), `createClientFunction` (code in the browser), `useContext` (state shared inside one test run).
 
 ## Playwright API
 
@@ -63,8 +78,8 @@ is used only when e2ed has no means for the task, and only through two functions
   otherwise the main one). For the page and the browser context: init scripts (`addInitScript`), permissions
   (`context().grantPermissions`), routes and events of the page.
 
-- Before writing such code, make sure that e2ed has nothing for it: the map above, then the types and the JSDoc of
-  the exports in `node_modules/e2ed` (`actions`, `utils`, `Selector`, `expect`).
+- Before writing such code, make sure that e2ed has nothing for it: the map above, then the document `api` (all
+  exports of e2ed with signatures and descriptions).
 - Never in a test: only inside a method of a page object or an action in `actions`, under a name that says what it
   does. An interaction with the interface is wrapped in `step(name, body)` from `e2ed`, so that it appears in the
   report like the actions of e2ed.

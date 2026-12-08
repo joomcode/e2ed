@@ -8,6 +8,10 @@ import type {AnyPageClassType, NavigateToOrAssertPageArgs} from '../../types/int
 
 /**
  * Asserts that we are on the expected page by page parameters.
+ * @example
+ * await click(cartPage.checkoutButton);
+ *
+ * const checkoutPage = await assertPage(CheckoutPage, {language});
  */
 export const assertPage = async <SomePageClass extends AnyPageClassType>(
   ...args: NavigateToOrAssertPageArgs<SomePageClass>

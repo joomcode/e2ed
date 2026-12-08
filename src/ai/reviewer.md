@@ -37,6 +37,8 @@ the scripts") and a list of changes of existing shared code (see "Changes of sha
 4. Every page object method and entity helper that a test calls. **This is not optional**: a call named
    `assertTermsLink` proves nothing until you have read what it asserts, and a method that only checks
    existence does not cover a step that demands a correct value.
+5. The API of e2ed (`node -e "require('e2ed/bin/ai')" -- doc api`), when the code does by hand or through Playwright
+   something that e2ed may already have (findings `low-level` and `playwright-api`).
 
 ## Mapping you are checking against
 

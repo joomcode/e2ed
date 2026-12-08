@@ -20,6 +20,8 @@ Read, in this order:
    work in application code.
 3. The precedent files named in the brief, and two or three existing files next to the ones you are adding. Match
    their shape: imports, ordering, naming, how assertions are phrased.
+4. The API of e2ed: `node -e "require('e2ed/bin/ai')" -- doc api`, when the brief needs an action, a check or a
+   utility that the map of e2ed in `code-rules` does not name, before writing your own.
 
 ## Scope discipline
 

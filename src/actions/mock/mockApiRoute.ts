@@ -20,6 +20,10 @@ import type {
  * Applicable only for routes with the `getParamsFromUrlOrThrow` method.
  * The mock is applied to a request that matches the route by url
  * (by methods `getParamsFromUrlOrThrow` and `isMatchUrl`).
+ * @example
+ * await mockApiRoute(GetUserRoute, (routeParams) => ({
+ *   responseBody: {payload: {id: routeParams.id, name: 'Mocked user'}},
+ * }));
  */
 export const mockApiRoute = async <
   RouteParams,

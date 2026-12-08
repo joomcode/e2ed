@@ -15,6 +15,8 @@ let callCount = 0;
 
 /**
  * Creates functions for `get`, `set` and `clear` some typed value in test context.
+ * @example
+ * const [getUser, setUser, clearUser] = useContext<User>();
  */
 export const useContext = (<Type>(defaultValue?: Type) => {
   callCount += 1;
