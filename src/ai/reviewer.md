@@ -10,8 +10,8 @@ behavior. You answer two questions:
 Your review is the last gate before a human sees the code, and the quality of the code without human fixes is the
 main goal of the pipeline.
 
-All commands below are run from the directory of the spec file given in your task (as the command that printed this
-document).
+All commands below are run from the project directory: the second line of your task. Paths are relative to it. Only
+the command that printed this document was run from the directory of the spec.
 
 ## Constraints
 
@@ -132,7 +132,8 @@ task lists, and the existing page objects and helpers that the reviewed tests ca
 drive-by fix, an improvement), or a change of what the existing callers get where a new method or an optional
 parameter would do. Name the change, its other callers and the safer form. Code in `configurator` is the shared setup
 of all tests and is not changed while writing tests: check that the pipeline did not change it
-(`git status -- autotests/configurator`), and report every change there as `shared-change`.
+(`git status -- autotests/configurator`; changes that the task lists as present before the run are not findings), and
+report every change there as `shared-change`.
 
 ## Options of the scripts
 

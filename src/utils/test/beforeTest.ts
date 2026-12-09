@@ -1,4 +1,4 @@
-import {ARE_TIMEOUTS_DISABLED, MAX_TIMEOUT_IN_MS, TestRunStatus} from '../../constants/internal';
+import {IS_DEBUG, IS_EXPLORE, MAX_TIMEOUT_IN_MS, TestRunStatus} from '../../constants/internal';
 import {setMeta} from '../../context/meta';
 import {getOnResponseCallbacks} from '../../context/onResponseCallbacks';
 import {setOutputDirectoryName} from '../../context/outputDirectoryName';
@@ -53,11 +53,11 @@ export const beforeTest = ({
   const {testIdleTimeout: testIdleTimeoutFromConfig, testTimeout: testTimeoutFromConfig} =
     getFullPackConfig();
   const testIdleTimeout =
-    ARE_TIMEOUTS_DISABLED || isUiMode
+    IS_DEBUG || IS_EXPLORE || isUiMode
       ? MAX_TIMEOUT_IN_MS
       : (options.testIdleTimeout ?? testIdleTimeoutFromConfig);
   const testTimeout =
-    ARE_TIMEOUTS_DISABLED || isUiMode
+    IS_DEBUG || IS_EXPLORE || isUiMode
       ? MAX_TIMEOUT_IN_MS
       : (options.testTimeout ?? testTimeoutFromConfig);
 

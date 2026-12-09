@@ -33,7 +33,11 @@ Priorities: quality and stability of the result first, autonomy second, time and
 
 ## Documents and commands
 
-All `e2ed-ai` commands are run from the directory of the spec (or any directory inside the project):
+**The project directory** is the parent of the nearest directory `autotests` above the spec (for
+`apps/pro-client/autotests/specs/x.feature` it is `apps/pro-client`); `e2ed-ai start` prints it as
+`projectDirectory`. The directory of the spec is used only by the installed skill and agents to print the documents.
+All commands of the pipeline (`e2ed-ai` and the project scripts) are run from the project directory, and all paths in
+them and in the state (the spec, test files, other files) are relative to it:
 
 ```sh
 node -e "require('e2ed/bin/ai')" -- <subcommand> [arguments...]
@@ -57,7 +61,7 @@ Documents (each is printed with the project and local additions by `e2ed-ai doc 
 Read a document right before the phase that needs it, and read it again after a context compaction: do not work
 from memory of what it says. The implementer and the reviewer read their own documents themselves.
 
-Project scripts (run from the project directory, the parent of `autotests`; their contract is fixed):
+Project scripts (run from the project directory; their contract is fixed):
 
 | Script                                                  | What it does                                                                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -92,8 +96,9 @@ show it in the report (F13).
 - **implementer** (`e2ed-ai-implementer`): writes code, one layer of supporting code or one test file per dispatch.
 - **reviewer** (`e2ed-ai-reviewer`): reviews the tests against the spec at the end.
 
-The first line of every brief is the absolute path to the spec: agents run `e2ed-ai doc` from its directory. A brief
-is self-contained: the agent sees nothing of your conversation. If the project or local additions set models or
+The first line of every brief is the absolute path to the spec: agents run `e2ed-ai doc` from its directory. The
+second line is the absolute path to the project directory: agents run all other commands from it. A brief is
+self-contained: the agent sees nothing of your conversation. If the project or local additions set models or
 effort for the agents, pass them as parameters of the agent call; otherwise do not pass them.
 
 An implementer brief contains:
@@ -127,6 +132,8 @@ Keep the state complete enough to continue the run from it alone, after a contex
 - `status`: `running`; `waitingForAnswer` before a question to a human; `finished` or `stopped` at the end;
 - `tests`: the JSON printed by `generateTestStubs.mjs` (phase 3);
 - `baselineLintErrors`: the errors of `lint.mjs` at the start (phase 0);
+- `baselineConfiguratorChanges`: the output of `git status --porcelain -- autotests/configurator` at the start
+  (phase 0), usually empty;
 - `boundaries`: the boundary between the setup part and the action part of each test (phase 4);
 - `questions`: each question to a human and the answer (`append`);
 - `notes`: anything else needed to continue (`append`), for example paths of inventory and explore notes in the run
@@ -162,9 +169,10 @@ The project additions may forbid questions (except an invalid spec): then stop w
 
 ### F0. Start
 
-1. `e2ed-ai start <spec>` (with `--new` when the human asks for a new run instead of continuing the unfinished one).
-   If `isResumed` is `true`, read the state, start the dev stand (step 3) and continue from its `phase` (re-read the
-   documents of that phase and the notes in the run directory first).
+1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a
+   new run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand
+   (step 3) and continue from its `phase` (re-read the documents of that phase and the notes in the run directory
+   first).
 2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements.
@@ -179,8 +187,9 @@ The project additions may forbid questions (except an invalid spec): then stop w
    - The dev stand of another run with `status` `running` or `waitingForAnswer`: another pipeline may be using it
      right now (look at `updatedAt` of its state); ask the human whether to stop it.
    - Not a dev stand of the pipeline: report what listens on the port and ask the human; never stop it yourself.
-4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its
-   pre-existing errors. From now on, no new errors may appear anywhere, and the errors of this feature only go away.
+4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its pre-existing
+   errors; save `baselineConfiguratorChanges`. From now on, no new errors may appear anywhere, and the errors of this
+   feature only go away.
 
 ### F1. Read the spec
 
@@ -296,14 +305,15 @@ test in explore mode, sparingly: once per page.
 
 ### F12. Review
 
-Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any, and
-the changes of existing shared code from `notes`, if there are any). Act on every finding: implement `missing` and
-`partial`, remove `extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`,
-move `low-level` code into page objects, replace or move `playwright-api` calls, extract the `extract-to-page-object`
-sequences and the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change`
-change or turn it into an addition, and narrow or remove an `option-scope` option (an implementer for code, you only for
-trivial fixes). Then `fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no
-findings at all. Never replace the review with your own reading of the diff.
+Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any,
+and the changes of existing shared code from `notes` and `baselineConfiguratorChanges`, if there are any). Act on
+every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion (or ask whether the
+spec is incomplete), reorder `reordered`, move `low-level` code into page objects, replace or move `playwright-api`
+calls, extract the `extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code,
+fix `mock-body` mocks, revert a `shared-change` change or turn it into an addition, and narrow or remove an
+`option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`, the test run (F11)
+and a full review again, until the review comes back with no findings at all. Never replace the review with your own
+reading of the diff.
 
 ### F13. Finish
 

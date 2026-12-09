@@ -8,13 +8,7 @@ export {ConsoleBackgroundColor} from './color';
 /** @internal */
 export {MAX_TIMEOUT_IN_MS} from './debug';
 export {EndE2edReason, ExitCode} from './end';
-export {
-  ARE_TIMEOUTS_DISABLED,
-  DEBUG_PORT,
-  IS_DEBUG,
-  IS_EXPLORE,
-  RunEnvironment,
-} from './environment';
+export {DEBUG_PORT, IS_DEBUG, IS_EXPLORE, RunEnvironment} from './environment';
 /** @internal */
 export {
   e2edEnvironment,

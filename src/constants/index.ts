@@ -1,6 +1,6 @@
 export {AI_LITE_REPORT_FILE_NAME, AI_LOG_FILE_NAME, AI_REPORT_FILE_NAME} from './ai';
 export {EndE2edReason, ExitCode} from './end';
-export {ARE_TIMEOUTS_DISABLED, DEBUG_PORT, IS_DEBUG, IS_EXPLORE} from './environment';
+export {DEBUG_PORT, IS_DEBUG, IS_EXPLORE} from './environment';
 export {READ_FILE_OPTIONS} from './fs';
 export {
   BAD_REQUEST_STATUS_CODE,

@@ -1,4 +1,4 @@
-import {ARE_TIMEOUTS_DISABLED, MAX_TIMEOUT_IN_MS} from '../../constants/internal';
+import {IS_DEBUG, MAX_TIMEOUT_IN_MS} from '../../constants/internal';
 
 import {assertValueIsDefined} from '../asserts';
 import {E2edError} from '../error';
@@ -61,7 +61,7 @@ export const getPromiseWithResolveAndReject = <
 
   const timeoutId = setTimeout(
     () => void rejectByTimeout(),
-    ARE_TIMEOUTS_DISABLED || isUiMode ? MAX_TIMEOUT_IN_MS : timeoutInMs,
+    IS_DEBUG || isUiMode ? MAX_TIMEOUT_IN_MS : timeoutInMs,
   );
 
   const clearRejectTimeout = (): void => {

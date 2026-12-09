@@ -498,7 +498,8 @@ You can pass the following optional environment variables to the `e2ed` process 
 then `nodejs` debugging is started on port `9229` (via `--inspect-brk=9229`).
 
 `E2ED_EXPLORE`: run `e2ed` in explore mode if this variable is not empty (for local run only).
-In this mode, timeouts are disabled (as in debug mode, but without debug mode itself), and after each test
+In this mode, the timeouts of the pack and of tests (`packTimeout`, `testTimeout`, `testIdleTimeout`) are disabled
+(other timeouts, of steps, waits, navigation, actions and assertions, work as usual), and after each test
 (passed or not; after a failed test, the browser shows the page at the moment of the error)
 its browser remains open and is bound under the name `<E2ED_EXPLORE>-<runId>` (via `browser.bind`),
 so you can connect to it, for example, with `playwright-cli attach <name>`.

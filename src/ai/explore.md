@@ -12,15 +12,15 @@ sees the running application, so exploring is done once per run, before the inve
    node -e "require('e2ed/bin/ai')" -- test <aiRunId> --explore <test files...>
    ```
 
-   In explore mode e2ed disables its own timeouts: of the pack and of a test (`packTimeout`, `testTimeout`,
-   `testIdleTimeout`), of steps and of its waits (`waitForAllRequestsComplete`, `waitForRequest`, `waitForResponse`
-   and the like): a test may stay open as long as needed, and a wait that never ends (for example, for the end of
-   requests on a page that sends them all the time) hangs. The timeouts of Playwright stay: of navigation
-   (`navigationTimeout`), of actions on elements (`selectorTimeout`) and of retries of checks (`assertionTimeout`).
-   As soon as a test ends, the command prints its status: `Test "<name>" passed`, or `Test "<name>" failed: <error>`
-   (or another status); then, if its browser stays open, a line about the browser and how to attach to it. The pack
-   runs a limited number of tests at once (its `concurrency`): with more tests, the next tests start only after you
-   close the pages of the previous ones.
+   In explore mode e2ed disables only the timeouts of the pack and of a test (`packTimeout`, `testTimeout`,
+   `testIdleTimeout`): after its last step a test stays open as long as needed. (A step without its own timeout waits
+   as long as the test, so it has no limit either.) The other timeouts work as in a normal run: of the waits of e2ed
+   (`waitForAllRequestsComplete`, `waitForRequest`, `waitForResponse` and the like), of navigation
+   (`navigationTimeout`), of actions on elements (`selectorTimeout`) and of checks (`assertionTimeout`); a wait that
+   does not end in time fails the test. As soon as a test ends, the command prints its status:
+   `Test "<name>" passed`, or `Test "<name>" failed: <error>` (or another status); then, if its browser stays open, a
+   line about the browser and how to attach to it. The pack runs a limited number of tests at once (its
+   `concurrency`): with more tests, the next tests start only after you close the pages of the previous ones.
 
 2. A test that did not pass (its setup part failed) is not explored. If its browser stays open, it only shows the
    page at the moment of the error: look at it if it helps, then close the page (attach and `tab-close`, as the line

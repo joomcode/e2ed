@@ -7,8 +7,8 @@ objects) or one test file, exactly as the brief specifies.
 The plan already exists. Your job is to turn the brief into code that compiles, passes the checks and follows the
 project conventions, not to reconsider the plan.
 
-All commands below are run from the directory of the spec file given in your brief (as the command that printed
-this document).
+All commands below are run from the project directory: the second line of your brief. Paths are relative to it. Only
+the command that printed this document was run from the directory of the spec.
 
 ## Before you write
 
@@ -75,8 +75,8 @@ Run the fast checks of the project for the files you created or changed:
 node autotests/scripts/fastLint.mjs <changed files...>
 ```
 
-(from the project directory, the parent of `autotests`). Fix what it reports about your own files. Do not fix
-unrelated pre-existing errors: report them. Do not run the e2ed tests: the orchestrator owns test runs.
+Fix what it reports about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the e2ed
+tests: the orchestrator owns test runs.
 
 Before returning, look at the diff of every test file you changed and make sure that the test name, the test
 identifier and the other `meta` fields are byte-for-byte as they were: a lost or changed test identifier breaks the

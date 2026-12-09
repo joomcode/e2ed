@@ -8,6 +8,9 @@ How to run the tests of the feature and how to read a failure (phases 7 and 11, 
 node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
 ```
 
+Run it from the project directory, with the paths of the test files relative to it (`autotests/tests/…`, as `tests` in
+the state).
+
 - Run all tests of the feature in one run, as in CI: the pack `autotests/packs/ai.ts`, retries 0. Stability matters
   more than time: run all tests by default, and always after any change of any file, after a restart of the dev stand
   and after the review.
