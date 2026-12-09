@@ -260,11 +260,12 @@ and the assignment). The action steps keep the comment `/* not implemented */` u
 ### F7. Exploring in the browser
 
 Read `explore` and `test-runs`. Run all tests of the feature in explore mode in the background
-(`e2ed-ai test <aiRunId> --explore <test files...>`). If a setup part fails, diagnose it, fix the cause at the
-cheapest level (the test → F6, the supporting code → F5), run `fastLint.mjs` and run again. When the setup parts
-pass, the browser of each test stays open: go through the action part of each test by hand with `e2ed-ai browser`,
-collect the facts (DOM, locator candidates, states, requests) into explore notes, then close each page so the run
-ends normally.
+(`e2ed-ai test <aiRunId> --explore <test files...>`); it prints the status of each test as soon as the test ends. If
+a setup part fails (`Test "<name>" failed: <error>`), close its page if it stays open (`explore`, step 2), diagnose
+the error, fix the cause at the cheapest level (the test → F6, the supporting code → F5), run `fastLint.mjs` and run
+again. When the setup parts pass, the browser of each test stays open: go through the action part of each test by
+hand with `e2ed-ai browser`, collect the facts (DOM, locator candidates, states, requests) into explore notes, then
+close each page so the run ends normally.
 
 Gate: a catastrophic problem of the scenario (the page is not the one the spec describes, the feature does not
 exist) → stop, report and ask.

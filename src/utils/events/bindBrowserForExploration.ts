@@ -1,19 +1,37 @@
-import {ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY, e2edEnvironment} from '../../constants/internal';
+import {
+  ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
+  e2edEnvironment,
+  type TestRunStatus,
+} from '../../constants/internal';
 import {getPlaywrightPage} from '../../useContext';
 
+import {getRunErrorSummary} from '../ai';
 import {generalLog} from '../generalLog';
 
-import type {RunId} from '../../types/internal';
+import type {RunError, RunId} from '../../types/internal';
 
-type Options = Readonly<{name: string; runId: RunId}>;
+type Options = Readonly<{name: string; runError: RunError; runId: RunId; status: TestRunStatus}>;
 
 /**
- * Binds browser of completed test for exploration (in explore mode),
- * and waits until the test page is closed or the browser is disconnected
- * (or e2ed is stopped by a signal).
+ * Logs the status of completed test (with the short summary of its error, if any),
+ * binds its browser for exploration (in explore mode), and waits until the test page is closed
+ * or the browser is disconnected (or e2ed is stopped by a signal).
+ * `e2ed-ai test` reads the status and the name of the bound browser from these log messages.
  * @internal
  */
-export const bindBrowserForExploration = async ({name, runId}: Options): Promise<void> => {
+export const bindBrowserForExploration = async ({
+  name,
+  runError,
+  runId,
+  status,
+}: Options): Promise<void> => {
+  const errorPart =
+    runError === undefined
+      ? ''
+      : `; error of the test: ${JSON.stringify(getRunErrorSummary(String(runError)))}`;
+
+  generalLog(`Test "${name}" ended with status "${status}" in explore mode${errorPart}`, {runId});
+
   const page = getPlaywrightPage();
   const browser = page.context().browser();
 
@@ -31,7 +49,7 @@ export const bindBrowserForExploration = async ({name, runId}: Options): Promise
   });
 
   generalLog(
-    `Browser of test "${name}" is bound as "${bindName}" for exploration (attach to it with "playwright-cli attach ${bindName}"); the test will end when its page is closed (for example, by "playwright-cli tab-close") or e2ed is stopped`,
+    `Browser of test "${name}" with status "${status}" is bound as "${bindName}" for exploration (attach to it with "playwright-cli attach ${bindName}"); the test will end when its page is closed (for example, by "playwright-cli tab-close") or e2ed is stopped`,
     {endpoint, runId},
   );
 

@@ -97,9 +97,10 @@ The directories of `autotests`. Before adding anything, look for an existing pie
 
 - `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations
   specific to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its
-  steps): a helper that a test needs is a method of a page object, a function of `entities` when it works with
-  a business entity, or a function of `utils` when it is general. So tests reuse code instead of repeating their own
-  helpers.
+  steps): a helper that a test needs is a method of a page object when it works with one page or its part, a function
+  of `entities` when it works with a business entity, an action of `actions` when it works with the browser but not
+  with one page (a mock of an API route, a special way of navigation, a reusable check of the browser state), or
+  a function of `utils` when it is general. So tests reuse code instead of repeating their own helpers.
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
@@ -135,8 +136,9 @@ The directories of `autotests`. Before adding anything, look for an existing pie
   configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of `constants` export
   constants: a constant used in more than one file (two tests of a feature, a test and a page object) is defined once
   in `constants` under a name that says what it is, and imported everywhere; never repeat it as a literal.
-  Two other places export values that look like constants, and this is correct: `configurator/constants.ts` exports
-  the common constants of the settings of the project (see `configurator`), and `fixtures` export static test data.
+  Other places export values that look like constants, and this is correct: `configurator/constants.ts` exports the
+  common constants of the settings of the project (see `configurator`), `fixtures` export static test data, and each
+  file of `packs` exports its pack.
 - `constants/external.ts`: the only place where autotests take constants from the application code (primitives,
   object and array literals, enums; functions go through `utils/external.ts`). It re-exports them, and all other files
   import them from `autotests/constants/external`, never from the application directly; type imports from the

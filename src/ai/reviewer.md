@@ -109,10 +109,10 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
   outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`, a type exported outside
   `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
   constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts` and
-  `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities` or `utils`).
-  Name where it belongs. Not `misplaced`: types exported from `configurator/types` (the common types of the project
-  that depend on its configuration), constants exported from `configurator/constants.ts` (the common constants of the
-  settings of the project) and test data exported from `fixtures`.
+  `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities`, `actions` or
+  `utils`). Name where it belongs. Not `misplaced`: types exported from `configurator/types` (the common types of the
+  project that depend on its configuration), constants exported from `configurator/constants.ts` (the common constants
+  of the settings of the project), test data exported from `fixtures` and the pack exported from each file of `packs`.
 
 ## Code quality: mocks
 
