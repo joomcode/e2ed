@@ -61,9 +61,9 @@ These are the ones that break the run rather than just reading badly:
   `selector.getPlaywrightLocator()` or `getPlaywrightPage()`, never in a test, only in a page object or an action.
   Report every such place in `notes`: where, which Playwright method, and what e2ed lacked.
 - **No selector building in a test.** No `locator`, `findByTestId` or `filterByLocatorParameter` in `tests/**`, and
-  no imports of API wrappers there (entity helpers call them). A test reads like its scenario: each step is one or a
-  few named calls of page objects, entity helpers and actions (including `navigateToPage` and the actions and mocks
-  of the project), never low-level UI work inline.
+  no imports from `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` there (`code-rules`, "Where code
+  goes"). A test reads like its scenario: each step is one or a few named calls of page objects, entity helpers and
+  actions (including `navigateToPage` and the actions and mocks of the project), never low-level UI work inline.
 - **Locator changes in application code are locator-only diffs**: add `testId` props, spread `{...locator(…)}`, add
   the import. Nothing else in the component changes.
 - **Assert the exact expected values** that the brief states. Never soften a check to make something pass: fix the

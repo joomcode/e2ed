@@ -104,12 +104,18 @@ is used only when e2ed has no means for the task, and only through two functions
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (existing tests, page
 objects, helpers, constants and types; in the pipeline the inventory finds them, document `inventory`).
 
-- `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations
-  specific to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its
-  steps): a helper that a test needs is a method of a page object when it works with one page or its part, a function
-  of `entities` when it works with a business entity, an action of `actions` when it works with the browser but not
-  with one page (a mock of an API route, a special way of navigation, a reusable check of the browser state), or
-  a function of `utils` when it is general. So tests reuse code instead of repeating their own helpers.
+- `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations specific
+  to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its steps): a
+  helper that a test needs is a method of a page object when it works with one page or its part, a function of
+  `entities` when it works with a business entity, an action of `actions` when it works with the browser but not with
+  one page (a mock of an API route, a special way of navigation, a reusable check of the browser state), or a
+  function of `utils` when it is general. So tests reuse code instead of repeating their own helpers. A test imports
+  only: the `test` function of the project (`autotests`), page objects, entity helpers, actions (and the mocks of the
+  project), constants, generators, fixtures, utilities, routes (to wait for or to mock their requests), types (type
+  imports, also from the application), and `e2ed`, `e2ed/actions`, `e2ed/utils`, `e2ed/types`. A test never imports
+  `api` (entity helpers call the API wrappers), `selectors` (selectors are built only in page objects), `context`
+  (the state of a test run is kept and read by actions and page objects), `hooks`, `configurator` and `packs` (the
+  setup of the project).
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
@@ -127,7 +133,9 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
     declared in `types/entities` and imported into the type of the route.
   - other `types/<topic>`: shared types not tied to one entity (events of analytics, mocks, server requests).
   - A type that the application code already has is imported from it (a type import), not redefined.
-- `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
+- `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts"). API wrappers pass their
+  params through: defaults and transformations of domain data belong to `entities`. Only `entities` import them: when
+  an entity helper lacks an option, extend the helper instead of calling the wrapper.
 - `entities`: reusable business logic of test data: creating users, orders and other entities through the API
   wrappers, with their defaults and dependencies (section "Entity helper signatures").
 - `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
@@ -170,6 +178,14 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
   report, hooks of the runs, `configurator/constants.ts` (the common constants of the settings of the project) and
   `configurator/types` (the common types of the project that depend on its configuration). It is the shared setup
   of all tests: code in `configurator` is not changed while writing tests.
+- `selectors`: the functions of the project that build selectors (`locator`, `createSelector`, …); only page objects
+  import them.
+- `context`: stores of `useContext` from `e2ed`, one file per kind of state of a test run; `useContext` is called
+  only here; actions and page objects use them.
+- `hooks`: functions that e2ed calls for each test run, wired into the pack.
+- `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
+  other packs.
+- `specs`: the Gherkin specs (`.feature`) that tests implement.
 
 ## API wrapper contracts
 
