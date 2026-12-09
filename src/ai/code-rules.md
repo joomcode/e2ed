@@ -64,8 +64,8 @@ something this map does not name, e2ed may already have it.
   are available too, but they check the value once, without retries; the matchers of Playwright for its objects
   (`toBeVisible`, `toHaveText`, …) do not work with selectors of e2ed.
 - **Network.** `waitForRequest`, `waitForResponse` (and their `…ToRoute` variants) wait for browser traffic;
-  `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests from the test itself
-  go through the project API wrappers.
+  `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests of the test itself
+  (test data) go through entity helpers, and they go through the project API wrappers.
 - **Waiting.** Wait for a state of the page with a retried check: `expect` on a lazy selector property waits until
   the state is reached. Only when no such check can express the awaited state, `waitForInterfaceStabilization` waits
   until the interface stops changing (the end of an action or an animation). `waitForAllRequestsComplete` waits for

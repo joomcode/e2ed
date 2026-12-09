@@ -165,7 +165,7 @@ Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 
 **Parts are static.** A part of a `testId` is a **string literal**, a value of an **enum**, or a value from a **static list in the code** (a module-level array or config object). Anything dynamic — data from the backend, translated text, user input, a template string with data like `` `point-${point.kind}` `` — goes into **parameters** (§4), never into the id.
 
-**Parts contain no hyphens.** A part of several words is written in **camelCase**/**PascalCase** (`'expandButton'`, `'ShopConnectionFindLink'`), without hyphens and underscores (not `'expand-button'`, not `'hotSale_icon'`); a project may set its own casing in its rules. create-locator joins parts with the separator itself, so a composite id is passed **by parts** — `getTestId('HeaderCategory', 'Link')`, not `'HeaderCategory-Link'` — in the app and in tests (`findByTestId('OffersBlock', 'Offer', 'Link')`).
+**A `testId` and its parts contain no hyphens.** An id or a part of several words is written in **camelCase**/**PascalCase** (`'expandButton'`, `'ShopConnectionFindLink'`), without hyphens and underscores (not `'expand-button'`, not `'hotSale_icon'`); a project may set its own casing in its rules. create-locator joins parts with the separator itself, so a composite id is passed **by parts** — `getTestId('HeaderCategory', 'Link')`, not `'HeaderCategory-Link'` — in the app and in tests (`findByTestId('OffersBlock', 'Offer', 'Link')`).
 
 **Pass parts variadically — never nest one call inside another.** Because every part is joined for you, do **not** build a string with `getTestId` and feed it back into `locator`/`getTestId`. Add the extra segments as further arguments instead:
 
@@ -261,7 +261,7 @@ If `testId` is missing or degenerate (`''` / `undefined` / `null` in a way that 
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mark a single obvious region on the page               | Top-level `const testId = 'MyWidgetTitle'` (or per-component `*TestId` if several static components share the file); `{...locator(testId)}` on the DOM node.       |
 | Same component may appear in multiple places on a page | Treat as **dynamic**; parent passes composed **`testId`** (often **`getTestId(..., 'suffix')`**); child spreads **`locator(testId)`** on internal DOM (see §2–§3). |
-| Need distinct DOM per list item                        | Add **parameters**: the row **`index`** and/or the entity id or the same value you pass as React’s **`key`** in the list (`{index, productId}`).                   |
+| Need distinct DOM per list item                        | Add **parameters**: the entity id (or the value you pass as React’s **`key`**) and the row **`index`**, both recommended (`{index, productId}`).                   |
 | Need to forward marking to a child component           | Use **`getTestId(testId, 'child')`** for the prop; keep **`locator` inside the child** on real elements.                                                           |
 | Optional marking / feature off                         | Omit `testId` or rely on empty parts so `locator` returns `{}`.                                                                                                    |
 

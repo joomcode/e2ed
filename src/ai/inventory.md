@@ -125,8 +125,8 @@ first. Each item:
 
 `<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `action`, `page object`, `page object method`,
 `type`, `constant`, `generator`, `fixture`, `util`. For a locator, the proposal names the component file, the
-element, static or dynamic, and the `testId` or locator parameter (for list items always a parameter with the entity
-id).
+element, static or dynamic, and the `testId` or locator parameter (for list items the parameters of a row: the entity
+id, or the value used as React `key`, and the row index, both recommended; document `locators`).
 
 ### Open questions
 
