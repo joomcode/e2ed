@@ -53,10 +53,10 @@ the scripts") and a list of changes of existing shared code (see "Changes of sha
 
 Each step's code is wrapped in a step component (`await Given/When/Then/And/But/Star('<step text>', async () => {…})`
 from `e2ed`) with the spec text verbatim. The byte-level match of kinds, texts and order is enforced by the project
-checker (`lint.mjs`) and by the check of the HTML report, so do not spend the review re-diffing strings; your job is
-the semantics inside each step component: does the wrapped code really do what the step says. A step component whose
-callback is empty or does something else is `partial` or `missing` even though the checks pass. Step components are
-the expected structure: never flag them as low-level plumbing.
+checker (`lint.mjs`) and by the check of the HTML report steps (if the project has one), so do not spend the review
+re-diffing strings; your job is the semantics inside each step component: does the wrapped code really do what the
+step says. A step component whose callback is empty or does something else is `partial` or `missing` even though the
+checks pass. Step components are the expected structure: never flag them as low-level plumbing.
 
 Outside the step components a test may have only declarations and computations (document `code-rules`); an action,
 an expectation, an entity creation or a `log` call outside the steps is a finding.

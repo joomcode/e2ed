@@ -2,10 +2,17 @@
 
 These rules apply to writing and reviewing code under `autotests/**` of the project
 (tests, page objects, routes, API wrappers, entity helpers, types and constants).
-They are for the pipeline orchestrator, the implementer and the reviewer.
+They are for anyone who writes or reviews this code, including the AI pipeline of e2ed.
 What goes into which directory of `autotests` is the section "Where code goes"; the project refines the placement and
 sets the naming in its additions to this document. How to mark up application code with locators is the document
 `locators`.
+
+## Deterministic tests
+
+A test runs the same way every time: no random values and no random choices, one path through the application, so
+that a failure is reproducible. A scenario of a spec is a linear sequence of steps without conditions, so its test
+has as few branches as possible, ideally none: it does not choose what to do or what to check by the state of the
+page or of the data.
 
 ## e2ed building blocks
 
@@ -39,7 +46,7 @@ something this map does not name, e2ed may already have it.
   extend `ApiRoute` (method, URL, request and response types). Projects usually have their own base classes over
   them.
 - **Selectors.** Page objects build selectors with the project's `locator(…)` and the `Selector` methods (`find`,
-  `findByTestId`, `findByLocatorParameter`, `filter`, `filterByTestId`, `filterByLocatorParameter`, `nth`, `parent`,
+  `findByTestId`, `findByLocatorParameter`, `filter`, `filterByTestId`, `filterByLocatorParameter`, `nth`,
   `withText`); lazy properties (`textContent`, `value`, `visible`, `exists`, `count`, `checked`,
   `boundingClientRect`, …) and methods (`getLocatorParameter`, `getAttribute`, `hasAttribute`, `getStyleProperty`,
   `getTestId`, `hasTestId`, …) read state.
@@ -62,9 +69,9 @@ something this map does not name, e2ed may already have it.
 - **Waiting.** Wait for a state of the page with a retried check: `expect` on a lazy selector property waits until
   the state is reached. Only when no such check can express the awaited state, `waitForInterfaceStabilization` waits
   until the interface stops changing (the end of an action or an animation). `waitForAllRequestsComplete` waits for
-  requests; `waitForStartOfPageLoad` only before a navigation or a reload that the test does not start itself (see
-  the document `test-runs`). `waitForTimeout` only for a pause that the scenario itself requires (for example, to
-  check that something does not happen within some seconds), never to wait for the application.
+  requests; `waitForStartOfPageLoad` only before a navigation or a reload that the test does not start itself.
+  `waitForTimeout` only for a pause that the scenario itself requires (for example, to check that something does not
+  happen within some seconds), never to wait for the application.
 - **Utilities.** `log(…)`, `assertValueIsDefined(…)`, `getDocumentUrl()` and `getDocumentTitle()` (from
   `e2ed/utils`), `createClientFunction` (code in the browser), `useContext` (state shared inside one test run).
 
@@ -89,11 +96,13 @@ is used only when e2ed has no means for the task, and only through two functions
 - Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
   `navigateToPage`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
   Playwright instead of `expect` from `e2ed`.
-- Every such place is reported, with what e2ed lacked for it: these are candidates for new actions of e2ed.
+- Every such place is named in the report of the work, with what e2ed lacked for it: these are candidates for new
+  actions of e2ed.
 
 ## Where code goes
 
-The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
+The directories of `autotests`. Before adding anything, look for an existing piece to reuse (existing tests, page
+objects, helpers, constants and types; in the pipeline the inventory finds them, document `inventory`).
 
 - `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations
   specific to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its
@@ -152,7 +161,8 @@ The directories of `autotests`. Before adding anything, look for an existing pie
   - If the needed value is exported from a file with other runtime imports, move the value to a separate file in the
     same directory, without such imports, and import it from this file both in the application (at the old place) and
     in `constants/external.ts`.
-- `generators`: functions that produce values (random data).
+- `generators`: functions that produce values (test data, bodies of mocks). They are deterministic: the same
+  arguments give the same value (section "Reusable types and generators").
 - `fixtures`: static test data, usually large: files (images, documents) and ready-made data objects (an example
   user, a full product). Technically the objects look like constants (literals of objects), but they have another
   nature: they are fixtures, sample data of tests, not values of the application or of the settings.
@@ -189,7 +199,8 @@ Files under `autotests/entities` create reusable test entities and may compose s
   `Awaited<ReturnType<…>>`, indexed access into a class or a function): a type used in more than one place is declared
   once in `autotests/types` (types of entities in `autotests/types/entities`) and imported. A variable holding a page
   object is typed by its class (`let cartPage!: CartPage`).
-- Generators avoid random values unless uniqueness is required (for example, a unique SKU).
+- Generators and tests use no random values. The only exception is a value that the backend requires to be unique
+  (for example, the email of a new user or the SKU of a new product): it is unique, but its shape stays the same.
 
 ## Entity type modeling
 
@@ -289,8 +300,8 @@ Keep actions and assertions separate.
 
 A test implementing a `.feature` scenario structures its body as step components imported from `e2ed`: `Given`,
 `When`, `Then`, `And`, `But` and `Star` (for a `*` step). The project checker (`node autotests/scripts/lint.mjs`)
-compares them with the scenario once the test identifier links both sides, and the pipeline checks the HTML
-report of each run the same way, so the shape is not stylistic:
+compares them with the scenario once the test identifier links both sides, and a check of the HTML report steps (if
+the pack of the project has one) does the same for each run, so the shape is not stylistic:
 
 - One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page
   object and entity helper calls of that step inside the callback.
@@ -302,10 +313,10 @@ report of each run the same way, so the shape is not stylistic:
 - A step repeated verbatim in the scenario is repeated in the test too (occurrences are matched by count).
 - No extra step components beyond the scenario steps.
 - Outside the step components there are only declarations and computations (variables, test data). Actions,
-  expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps:
-  the HTML report check counts every top-level report event outside the steps as an extra "Unknown" step, and this
-  is the most common real mistake. When a later step needs a value, assign it inside a step callback to a variable
-  declared before it (see "Variables assigned inside steps").
+  expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps: a
+  check of the HTML report steps (if the project has one) counts every top-level report event outside the steps as an
+  extra "Unknown" step, and this is the most common real mistake. When a later step needs a value, assign it inside a
+  step callback to a variable declared before it (see "Variables assigned inside steps").
 
 ## Variables assigned inside steps
 

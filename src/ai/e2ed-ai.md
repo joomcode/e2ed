@@ -299,13 +299,13 @@ As F6: an implementer per test file, now for the action part (steps after the bo
 
 ### F11. Test run (as in CI)
 
-Run all tests of the feature: `e2ed-ai test <aiRunId> <test files...>` (no explore mode, as in CI). Green means
-all tests passed in one run of all tests and the check of the HTML report steps (it is part of the run) passed; when
-only the failed tests may be run again, see the document `test-runs` ("Running"). On failures, diagnose by the
-document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object method, a helper or a
-locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs` and run again.
-To see a page that exploring could not reach (the second page of a multi-page scenario), run the partially written
-test in explore mode, sparingly: once per page.
+Run all tests of the feature: `e2ed-ai test <aiRunId> <test files...>` (no explore mode, as in CI). Green means all
+tests passed in one run of all tests and the check of the HTML report steps (if the project has one; it is part of
+the run) passed; when only the failed tests may be run again, see the document `test-runs` ("Running"). On failures,
+diagnose by the document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object method, a
+helper or a locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs` and
+run again. To see a page that exploring could not reach (the second page of a multi-page scenario), run the partially
+written test in explore mode, sparingly: once per page.
 
 ### F12. Review
 

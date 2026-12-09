@@ -55,7 +55,8 @@ These are the ones that break the run rather than just reading badly:
 - **Step components carry the spec text verbatim** (document `code-rules`, "Step components"): one step component per
   scenario step, the kind matching the spec keyword, the text a plain string literal copied byte-for-byte.
 - **Outside the step components there are only declarations and computations.** Every action, expectation, entity
-  creation or `log` call goes inside a step: a report event outside the steps fails the run.
+  creation or `log` call goes inside a step: a report event outside the steps is an error (a check of the HTML report
+  steps, if the project has one, fails the run on it).
 - **Playwright directly only when e2ed cannot** (document `code-rules`, "Playwright API"):
   `selector.getPlaywrightLocator()` or `getPlaywrightPage()`, never in a test, only in a page object or an action.
   Report every such place in `notes`: where, which Playwright method, and what e2ed lacked.

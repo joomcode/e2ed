@@ -46,7 +46,7 @@ sees the running application, so exploring is done once per run, before the inve
 4. Go through the action part of each test step by step, as the spec describes it, and write down what you see.
 
 5. Close the page of each test (`-s=<name> tab-close`): the test and the whole run end normally, and the run itself
-   is checked like any other (the check of the HTML report steps included).
+   is checked like any other (the check of the HTML report steps included, if the project has one).
 
 ## What to collect
 
