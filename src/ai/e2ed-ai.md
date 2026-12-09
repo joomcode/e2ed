@@ -246,10 +246,14 @@ Dispatch implementers by layers, strictly one at a time, bottom-up, so that each
 previous one:
 
 1. locators in application code (document `locators`);
-2. API wrappers and API routes;
-3. entity helpers;
-4. types, constants and generators;
-5. page routes and page objects (without the methods of the action parts).
+2. API wrappers and API routes (with the types of the routes);
+3. entity helpers and actions (`actions`);
+4. page routes and page objects (without the methods of the action parts).
+
+Each layer adds the shared pieces that its own code needs, in the same dispatch: types (types of entities in
+`types/entities`), constants, generators, fixtures and utilities, by the document `code-rules`, never inline and
+never left for a later layer. The inventory lists each of them in the group of the layer that needs it first, and the
+brief of this layer includes it.
 
 Only what the inventory lists. After each layer run `fastLint.mjs` yourself; on errors, the same layer again.
 If something turns out to be impossible (no backend endpoint, no way to mark an element), stop and report: do not

@@ -111,8 +111,9 @@ that will actually be called, and the precedents for each test.
 
 ### Additions
 
-Grouped by layer (locators, API wrappers and routes, entity helpers, types and constants, page routes and page
-objects), each item:
+Grouped by layer (locators, API wrappers and routes, entity helpers and actions, page routes and page objects); a
+shared piece (a type, a constant, a generator, a fixture, a utility) goes to the group of the layer that needs it
+first. Each item:
 
 ```
 <kind>: <name>
@@ -122,9 +123,10 @@ objects), each item:
   notes:     <only if a real choice has to be made>
 ```
 
-`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `page object`, `page object method`, `type`,
-`constant`, `generator`, `util`. For a locator, the proposal names the component file, the element, static or
-dynamic, and the `testId` or locator parameter (for list items always a parameter with the entity id).
+`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `action`, `page object`, `page object method`,
+`type`, `constant`, `generator`, `fixture`, `util`. For a locator, the proposal names the component file, the
+element, static or dynamic, and the `testId` or locator parameter (for list items always a parameter with the entity
+id).
 
 ### Open questions
 
