@@ -109,7 +109,10 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
   outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`, a type exported outside
   `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
   constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts` and
-  `utils/external.ts`. Name where it belongs.
+  `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities` or `utils`).
+  Name where it belongs. Not `misplaced`: types exported from `configurator/types` (the common types of the project
+  that depend on its configuration), constants exported from `configurator/constants.ts` (the common constants of the
+  settings of the project) and test data exported from `fixtures`.
 
 ## Code quality: mocks
 
@@ -127,7 +130,9 @@ scenarios cannot work without it, and adding is preferred to changing. Check eac
 task lists, and the existing page objects and helpers that the reviewed tests call (`git diff` of these files). Report
 `shared-change`: a change of existing code used by other tests that the scenarios do not need (a refactoring, a
 drive-by fix, an improvement), or a change of what the existing callers get where a new method or an optional
-parameter would do. Name the change, its other callers and the safer form.
+parameter would do. Name the change, its other callers and the safer form. Code in `configurator` is the shared setup
+of all tests and is not changed while writing tests: check that the pipeline did not change it
+(`git status -- autotests/configurator`), and report every change there as `shared-change`.
 
 ## Options of the scripts
 

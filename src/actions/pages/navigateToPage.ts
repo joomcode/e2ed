@@ -46,6 +46,8 @@ export const navigateToPage = async <SomePageClass extends AnyPageClassType>(
       const documentUrl = await getDocumentUrl();
       const isMatch = route.isMatchUrl(documentUrl);
 
+      await page.beforeAssertPage?.();
+
       await page.assertPage(isMatch, documentUrl);
 
       await page.afterAssertPage?.();

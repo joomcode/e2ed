@@ -67,6 +67,9 @@ Project scripts (run from the project directory, the parent of `autotests`; thei
 | `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                      |
 | `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests and works until it is stopped; its output goes to `<runDirectory>/devStand.log`    |
 
+Besides the checks, `fastLint.mjs` may fix the files it checks, with fixes that presumably do not change the behavior of
+the code (`eslint --fix`, `prettier --write` and the like).
+
 Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never by other commands. The pack writes
 the lite report and the HTML report (`liteReportFileName` and `reportFileName`): `e2ed-ai test` reads from them
 the summary of the run, its errors and warnings.

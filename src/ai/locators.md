@@ -1,6 +1,6 @@
 # Guide: Placing E2E Locators in React (JSX) with `create-locator`
 
-This document is written for **AI-assisted coding tools** and human developers. It explains how to mark UI for end-to-end tests when the app uses `createSimpleLocator` from **create-locator** (see `index.ts`). The runtime exports **`locator`** (spreads onto DOM nodes) and **`getTestId`** (builds a string `testId` for child components).
+This document is written for **AI-assisted coding tools** and human developers. It explains how to mark UI for end-to-end tests when the app uses `createSimpleLocator` from **create-locator** (see [`index.ts`](https://github.com/joomcode/create-locator/blob/main/index.ts)). The runtime exports **`locator`** (spreads onto DOM nodes) and **`getTestId`** (builds a string `testId` for child components).
 
 Initialization (app code) is typically:
 
@@ -277,7 +277,7 @@ If `testId` is missing or degenerate (`''` / `undefined` / `null` in a way that 
 
 ## 8. Implementation reference (behavioral summary)
 
-`createSimpleLocator` (see `index.ts`):
+`createSimpleLocator` (see [`index.ts`](https://github.com/joomcode/create-locator/blob/main/index.ts) of create-locator):
 
 - Builds **`testId`** by joining all non-object arguments with `testIdSeparator` until it hits a trailing object or runs out of parts; **`null` / `undefined` / `''` in parts collapse the whole id**.
 - **`locator`** sets `testIdAttribute` (e.g. `data-testid`) and, if the last arg is an object, adds `parameterAttributePrefix + name` for each non-nullish value.

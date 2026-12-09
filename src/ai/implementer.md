@@ -14,8 +14,7 @@ this document).
 
 Read, in this order:
 
-1. The rules of autotests code: `node -e "require('e2ed/bin/ai')" -- doc code-rules`. It also names the project
-   files with placement and naming rules (`AGENTS.md`); read them.
+1. The rules of autotests code: `node -e "require('e2ed/bin/ai')" -- doc code-rules`.
 2. The rules of locators: `node -e "require('e2ed/bin/ai')" -- doc locators`, only when the brief includes locator
    work in application code.
 3. The precedent files named in the brief, and two or three existing files next to the ones you are adding. Match
@@ -27,7 +26,7 @@ Read, in this order:
 
 - Implement only what the brief lists. No extra locators "for future tests", no refactoring, no renames, no
   drive-by cleanups, no reformatting of files you had to open.
-- Never touch a `.feature` spec. Never edit another test to make yours fit.
+- Never touch a `.feature` spec. Never edit another test to make yours fit. Never change code in `configurator`.
 - Existing code used by other tests (page objects, helpers, routes, constants, locators) changes only as the brief
   says, and then minimally: prefer adding (a new method, an optional parameter whose default keeps the old behavior)
   to changing what the existing callers get. A bug you notice in code the brief does not need is not fixed: report it

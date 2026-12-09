@@ -4,8 +4,8 @@ These rules apply to writing and reviewing code under `autotests/**` of the proj
 (tests, page objects, routes, API wrappers, entity helpers, types and constants).
 They are for the pipeline orchestrator, the implementer and the reviewer.
 What goes into which directory of `autotests` is the section "Where code goes"; the project refines the placement and
-sets the naming (its `AGENTS.md` files and project additions). How to mark up application code with locators is the
-document `locators`.
+sets the naming in its additions to this document. How to mark up application code with locators is the document
+`locators`.
 
 ## e2ed building blocks
 
@@ -27,8 +27,9 @@ something this map does not name, e2ed may already have it.
     checks its URL against the route and returns the page object. Use it when the app itself opened the page
     (a click on a link, a redirect, a form submit).
   - Both are customized by the page object: `navigateToPage(url)` (how to open the URL), `assertPage(isMatch, url)`
-    (what to check), hooks `init`, `beforeNavigateToPage`, `afterNavigateToPage`, `beforeAssertPage`,
-    `afterAssertPage`, and `static navigationTimeout`.
+    (what to check), `waitForPageLoaded()` (how to wait until the page is loaded), hooks `init`,
+    `beforeNavigateToPage`, `afterNavigateToPage`, `beforeAssertPage`, `afterAssertPage`, and
+    `static navigationTimeout`.
   - The URL check is `route.isMatchUrl(documentUrl)`. By default it is `documentUrl.includes(route.getPath())`,
     so everything `getPath()` returns (including a query string, if the route puts it there) must be in the URL.
     A route overrides `isMatchUrl` when the URL legitimately differs (extra query params, redirects).
@@ -86,7 +87,7 @@ is used only when e2ed has no means for the task, and only through two functions
   does. An interaction with the interface is wrapped in `step(name, body)` from `e2ed`, so that it appears in the
   report like the actions of e2ed.
 - Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
-  `navigateToPage` or `navigateToUrl`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
+  `navigateToPage`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
   Playwright instead of `expect` from `e2ed`.
 - Every such place is reported, with what e2ed lacked for it: these are candidates for new actions of e2ed.
 
@@ -95,7 +96,10 @@ is used only when e2ed has no means for the task, and only through two functions
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
 
 - `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations
-  specific to its scenario.
+  specific to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its
+  steps): a helper that a test needs is a method of a page object, a function of `entities` when it works with
+  a business entity, or a function of `utils` when it is general. So tests reuse code instead of repeating their own
+  helpers.
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
@@ -103,11 +107,14 @@ The directories of `autotests`. Before adding anything, look for an existing pie
 - `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
 - `types`: types used in more than one file (section "Reusable types and generators"). Only files of `types` export
   types: a type used by a single file stays in it, not exported, and moves to `types` when a second file needs it.
+  The other place that exports types is `configurator/types`: the common types of the project that depend on its
+  configuration (see `configurator`).
   - `types/entities/<domain>`: types of domain entities: the canonical type of an entity, its branded ids, unions of
     its states and kinds, params of its entity helpers. Tests, page objects, entity helpers and API wrappers import
     them from here.
-  - types of API routes: only the request and response bodies. A type of an entity that a body uses inside and that
-    appears anywhere else is declared in `types/entities` and imported into the type of the route.
+  - types of API routes: only the types that describe the request and the response of the route (the project
+    additions say which exactly). A type of an entity that they use inside and that appears anywhere else is
+    declared in `types/entities` and imported into the type of the route.
   - other `types/<topic>`: shared types not tied to one entity (events of analytics, mocks, server requests).
   - A type that the application code already has is imported from it (a type import), not redefined.
 - `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
@@ -128,6 +135,8 @@ The directories of `autotests`. Before adding anything, look for an existing pie
   configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of `constants` export
   constants: a constant used in more than one file (two tests of a feature, a test and a page object) is defined once
   in `constants` under a name that says what it is, and imported everywhere; never repeat it as a literal.
+  Two other places export values that look like constants, and this is correct: `configurator/constants.ts` exports
+  the common constants of the settings of the project (see `configurator`), and `fixtures` export static test data.
 - `constants/external.ts`: the only place where autotests take constants from the application code (primitives,
   object and array literals, enums; functions go through `utils/external.ts`). It re-exports them, and all other files
   import them from `autotests/constants/external`, never from the application directly; type imports from the
@@ -141,7 +150,14 @@ The directories of `autotests`. Before adding anything, look for an existing pie
   - If the needed value is exported from a file with other runtime imports, move the value to a separate file in the
     same directory, without such imports, and import it from this file both in the application (at the old place) and
     in `constants/external.ts`.
-- `generators`: functions that produce values (random data); `fixtures`: ready-made files and example objects.
+- `generators`: functions that produce values (random data).
+- `fixtures`: static test data, usually large: files (images, documents) and ready-made data objects (an example
+  user, a full product). Technically the objects look like constants (literals of objects), but they have another
+  nature: they are fixtures, sample data of tests, not values of the application or of the settings.
+- `configurator`: the configuration of the project for e2ed, with a fixed structure: settings of the packs and of the
+  report, hooks of the runs, `configurator/constants.ts` (the common constants of the settings of the project) and
+  `configurator/types` (the common types of the project that depend on its configuration). It is the shared setup
+  of all tests: code in `configurator` is not changed while writing tests.
 
 ## API wrapper contracts
 
@@ -211,7 +227,7 @@ Page objects own selectors, locators, UI actions and UI assertions.
 
 - Do not pass raw selectors to page object methods except through the page object constructor.
 - If a method chooses a tab, a status or a mode, pass a domain enum or a named union, not a selector.
-- Expose page params as optional page properties assigned once in `init()` (call `super.init()`, then
+- Expose page params as optional page properties assigned once in `init()` (call `super.init()`, if it exists, then
   `Object.assign(this, {…})` from `this.pageParams`) instead of re-reading `this.pageParams` in separate methods.
 - Hide UI peculiarities behind named page object methods: if a control needs a quirk (a mouse offset, a hover
   before a click, a wait), put it in one method with a clear name instead of repeating it inline in tests.

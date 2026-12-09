@@ -9,11 +9,10 @@ You write nothing during the inventory: proposed signatures are expected, implem
 
 ## Before you search
 
-1. The project rules of placement and naming (the `AGENTS.md` files that `code-rules` names): every path you
-   propose for a new file must follow them.
-2. The document `code-rules`, so that proposed signatures match how the project code is written.
-3. The document `locators`, whenever a scenario checks UI.
-4. The reference implementation, if the project additions name one: read it before mapping a spec, it shows how
+1. The document `code-rules` with its project additions: every path you propose for a new file follows its section
+   "Where code goes", and proposed signatures match how the project code is written.
+2. The document `locators`, whenever a scenario checks UI.
+3. The reference implementation, if the project additions name one: read it before mapping a spec, it shows how
    much (and how little) a test adds beyond its scenario.
 
 ## Mapping the spec onto tests
