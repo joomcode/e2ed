@@ -147,9 +147,11 @@ Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
   change it). Every run counts: exploring in phase 7, runs of phase 11, runs after the review and after the full
   checks, partial runs. Edits, checks and reviews without a run do not spend the budget. Before each run, check
   `testsRuns` in the state.
-- Stuck detector: if two consecutive runs fail with the same error signature (same test file, same step, same
-  message), you are stuck, not iterating: stop, leave the code as is and report the full context of the last
-  attempts.
+- Stuck detector: if two consecutive attempts to fix a failure (a change, then a run) end with the same error
+  signature (same test file, same step, same message), you are stuck, not iterating: stop, leave the code as is and
+  report the full context of the last attempts. A run without any change, made only to check whether a failure
+  repeats (a navigation timeout, a failure that looks like the environment; document `test-runs`), is a diagnosis,
+  not an attempt: it does not count here, but it spends the budget.
 - When the budget is spent, stop the same way, with the full report.
 
 ## Questions to a human

@@ -303,8 +303,8 @@ A test implementing a `.feature` scenario structures its body as step components
 compares them with the scenario once the test identifier links both sides, and a check of the HTML report steps (if
 the pack of the project has one) does the same for each run, so the shape is not stylistic:
 
-- One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page
-  object and entity helper calls of that step inside the callback.
+- One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page object,
+  entity helper and action calls of that step inside the callback.
 - The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
   `Then(…)`.
 - The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening

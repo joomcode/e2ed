@@ -61,7 +61,9 @@ These are the ones that break the run rather than just reading badly:
   `selector.getPlaywrightLocator()` or `getPlaywrightPage()`, never in a test, only in a page object or an action.
   Report every such place in `notes`: where, which Playwright method, and what e2ed lacked.
 - **No selector building in a test.** No `locator`, `findByTestId` or `filterByLocatorParameter` in `tests/**`, and
-  no imports of API wrappers there: tests call page objects and entity helpers only.
+  no imports of API wrappers there (entity helpers call them). A test reads like its scenario: each step is one or a
+  few named calls of page objects, entity helpers and actions (including `navigateToPage` and the actions and mocks
+  of the project), never low-level UI work inline.
 - **Locator changes in application code are locator-only diffs**: add `testId` props, spread `{...locator(…)}`, add
   the import. Nothing else in the component changes.
 - **Assert the exact expected values** that the brief states. Never soften a check to make something pass: fix the
@@ -79,7 +81,8 @@ node autotests/scripts/fastLint.mjs <changed files...>
 ```
 
 Fix what it reports about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the e2ed
-tests: the orchestrator owns test runs.
+tests: the orchestrator owns test runs. Do not run `fullLint.mjs` or other full checks: the orchestrator runs them
+once at the end.
 
 Before returning, look at the diff of every test file you changed and make sure that the test name, the test
 identifier and the other `meta` fields are byte-for-byte as they were: a lost or changed test identifier breaks the

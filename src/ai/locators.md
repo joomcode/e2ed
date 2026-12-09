@@ -165,7 +165,7 @@ Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 
 **Parts are static.** A part of a `testId` is a **string literal**, a value of an **enum**, or a value from a **static list in the code** (a module-level array or config object). Anything dynamic — data from the backend, translated text, user input, a template string with data like `` `point-${point.kind}` `` — goes into **parameters** (§4), never into the id.
 
-**Parts contain no hyphens.** A part of several words is written in **camelCase** (`'expandButton'`, `'shopConnectionFindLink'`), without hyphens and underscores (not `'expand-button'`, not `'hotSale_icon'`); a project may set its own casing in its rules. create-locator joins parts with the separator itself, so a composite id is passed **by parts** — `getTestId('HeaderCategory', 'Link')`, not `'HeaderCategory-Link'` — in the app and in tests (`findByTestId('OffersBlock', 'Offer', 'Link')`).
+**Parts contain no hyphens.** A part of several words is written in **camelCase**/**PascalCase** (`'expandButton'`, `'ShopConnectionFindLink'`), without hyphens and underscores (not `'expand-button'`, not `'hotSale_icon'`); a project may set its own casing in its rules. create-locator joins parts with the separator itself, so a composite id is passed **by parts** — `getTestId('HeaderCategory', 'Link')`, not `'HeaderCategory-Link'` — in the app and in tests (`findByTestId('OffersBlock', 'Offer', 'Link')`).
 
 **Pass parts variadically — never nest one call inside another.** Because every part is joined for you, do **not** build a string with `getTestId` and feed it back into `locator`/`getTestId`. Add the extra segments as further arguments instead:
 

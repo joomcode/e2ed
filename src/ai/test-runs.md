@@ -110,8 +110,10 @@ readHtmlReport('<tests run directory>/report.html').then(({fullTestRuns}) =>
 
 ## Usual causes
 
-- **Navigation timeout** (the page never loaded): first just run again; a cold stand compiles a page for the first
-  time much longer. Do not cure a slow cold stand with waits or longer timeouts.
+- **Navigation timeout** (the page never loaded): first check that the dev stand answers (open the page with `curl`,
+  read `devStand.log`): a cold stand compiles a page for the first time much longer, so warm it or, if it is
+  degraded, restart it; then run again without changes (a diagnosis, not an attempt to fix; playbook, "Budget and
+  stuck detection"). Do not cure a slow cold stand with waits or longer timeouts.
 - **Test idle timeout** (a step inside an already loaded page took too long, often a client call like
   `getLocatorParameter` in a loop over a list): read the count once and index into it (`code-rules`, "Lists in page
   objects"). The two timeouts read almost the same: check which one it is before deciding that the stand is down.
@@ -130,8 +132,8 @@ readHtmlReport('<tests run directory>/report.html').then(({fullTestRuns}) =>
   the dev stand may be degraded (memory, slow responses): read `devStand.log`, restart the stand by the same script.
 
 `waitForStartOfPageLoad` is allowed only right before a navigation or a reload that the test does not start itself,
-and only when two consecutive failures (the second one certainly not on a cold stand) prove that the test does not
-wait for the page; anywhere else it is useless and forbidden.
+and only when the failure repeated in a run without changes on a warm stand (the page answers fast), which proves
+that the test does not wait for the page; anywhere else it is useless and forbidden.
 
 ## Fixing
 
