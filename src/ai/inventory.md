@@ -112,6 +112,7 @@ that will actually be called, and the precedents for each test.
 ### Additions
 
 Grouped by layer (locators, API wrappers and routes, entity helpers and actions, page routes and page objects); a
+mock of the project (`mocks`, if the project has this directory) goes to the group of entity helpers and actions; a
 shared piece (a type, a constant, a generator, a fixture, a utility) goes to the group of the layer that needs it
 first. Each item:
 
@@ -123,10 +124,10 @@ first. Each item:
   notes:     <only if a real choice has to be made>
 ```
 
-`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `action`, `page object`, `page object method`,
-`type`, `constant`, `generator`, `fixture`, `util`. For a locator, the proposal names the component file, the
-element, static or dynamic, and the `testId` or locator parameter (for list items the parameters of a row: the entity
-id, or the value used as React `key`, and the row index, both recommended; document `locators`).
+`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `action`, `mock`, `page object`,
+`page object method`, `type`, `constant`, `generator`, `fixture`, `util`. For a locator, the proposal names the
+component file, the element, static or dynamic, and the `testId` or locator parameter (for list items the parameters
+of a row: the entity id, or the value used as React `key`, and the row index, both recommended; document `locators`).
 
 ### Open questions
 

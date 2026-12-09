@@ -61,7 +61,8 @@ Documents (each is printed with the project and local additions by `e2ed-ai doc 
 Read a document right before the phase that needs it, and read it again after a context compaction: do not work
 from memory of what it says. The implementer and the reviewer read their own documents themselves.
 
-Project scripts (run from the project directory; their contract is fixed):
+Project scripts (every project of the pipeline has these scripts; run from the project directory; their contract is
+fixed):
 
 | Script                                                  | What it does                                                                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
