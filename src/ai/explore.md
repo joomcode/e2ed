@@ -19,8 +19,11 @@ sees the running application, so exploring is done once per run, before the inve
    (`navigationTimeout`), of actions on elements (`selectorTimeout`) and of checks (`assertionTimeout`); a wait that
    does not end in time fails the test. As soon as a test ends, the command prints its status:
    `Test "<name>" passed`, or `Test "<name>" failed: <error>` (or another status); then, if its browser stays open, a
-   line about the browser and how to attach to it. The pack runs a limited number of tests at once (its
-   `concurrency`): with more tests, the next tests start only after you close the pages of the previous ones.
+   line about the browser and how to attach to it. If the browser of a passed test was not published (for any reason:
+   the binding failed, the worker of the test crashed after its end, the connection to the browser was lost), the
+   command prints `Browser of test "<name>" was not published for exploration (<reason>)`: at once, or at the end of
+   the run, when e2ed could not report it. The pack runs a limited number of tests at once (its `concurrency`): with
+   more tests, the next tests start only after you close the pages of the previous ones.
 
 2. A test that did not pass (its setup part failed) is not explored. If its browser stays open, it only shows the
    page at the moment of the error: look at it if it helps, then close the page (attach and `tab-close`, as the line
@@ -28,6 +31,11 @@ sees the running application, so exploring is done once per run, before the inve
    and the test ends by itself. When the run ends, diagnose the error by its summary and the document `test-runs`,
    fix the cause and run again. If e2ed fails before the tests start (a test file or the pack does not compile or
    load), no test status is printed: the command ends with the error in its summary.
+
+   A passed test whose browser was not published is not explored in this run. When the run ends, run this test
+   alone in explore mode again (a run of the budget, like any other). If its browser is not published again, go on
+   without exploring it: take what its action part needs from the exploration of the other tests and from the code,
+   and write in its `explore-<test file name>.md` that it was not explored and why.
 
 3. Attach to the browser of each test and run `playwright-cli` commands in its session:
 

@@ -296,6 +296,16 @@ Page objects own selectors, locators, UI actions and UI assertions.
 - One `testId` gets either a page object or a selector, not both; do not duplicate selectors.
 - Locators repeated inside a common widget in several places (a tooltip, a field) belong to one page object of this
   widget, reused everywhere.
+- A component of the application that marks its own inner elements (it calls `locator(testId, '…')` with the `testId`
+  from its props: a field, a file uploader, a checkbox, a dialog) gets its own page object in `pageObjects/components`,
+  even if the tests use only one of its elements. The page object of the parent holds an instance of it, created from
+  the id that the parent passes to the component:
+  `readonly fileUploader = new FileUploader(getTestId(this.testId, 'FileUploader'))`, and never declares selectors of
+  the inner elements of this component (`locator(this.testId, 'FileUploader', 'Error')`). Before creating such a page
+  object, search `autotests/pageObjects` for an existing one, by the name of the component and by its test ids.
+- If the page object of the parent already declares selectors of the inner elements of such a component, new elements
+  still go to the page object of the component. The existing selectors stay (other tests use them): name them in the
+  report of the work as duplicates to remove later.
 - Page objects should not grow large: when one does, extract child page objects from it (blocks, tabs, sections:
   there almost always are some), to keep it easy to maintain and control.
 

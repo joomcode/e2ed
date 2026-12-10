@@ -108,12 +108,17 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
 - `misplaced`: reusable code in the wrong place: business setup of test data outside `entities`, a generic action
   outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`, a type exported outside
   `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
-  constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts`
-  and `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities`, `actions`
-  or `utils`), an import of `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` in a test. Name where
-  it belongs. Not `misplaced`: types exported from `configurator/types` (the common types of the project that depend
-  on its configuration), constants exported from `configurator/constants.ts` (the common constants of the settings of
-  the project), test data exported from `fixtures` and the pack exported from each file of `packs`.
+  constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts` and
+  `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities`, `actions` or
+  `utils`), an import of `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` in a test, selectors or
+  methods of the inner elements of a component of the application that marks its own inner elements
+  (`locator(testId, '…')` inside the component), declared in the page object of its parent instead of the page object
+  of this component (`code-rules`, "Page object API design"): for each new selector of the form
+  `locator(this.testId, '<Child>', '<Part>')`, check whether `<Child>` is such a component, and search
+  `autotests/pageObjects` for its page object. Name where it belongs. Not `misplaced`: types exported from
+  `configurator/types` (the common types of the project that depend on its configuration), constants exported from
+  `configurator/constants.ts` (the common constants of the settings of the project), test data exported from
+  `fixtures` and the pack exported from each file of `packs`.
 
 ## Code quality: mocks
 
