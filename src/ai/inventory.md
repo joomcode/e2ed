@@ -17,21 +17,24 @@ You write nothing during the inventory: proposed signatures are expected, implem
 
 ## Mapping the spec onto tests
 
-| Spec element                    | Test artifact                                                          |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `Scenario: <text>`              | one test file, `test('<text>', …)` verbatim                            |
-| test identifier tag             | the same test identifier in `meta` of the test                         |
-| `Given <actor or state>`        | setup: entity helpers, test data, configuration, navigation params     |
-| `Given <opens a page>`          | `navigateToPage(<Page>, {…})`                                          |
-| `When <action>`                 | one action method of a page object                                     |
-| `Then`, or `And` after a `Then` | one assertion method of a page object                                  |
-| step order                      | call order, the same sequence                                          |
-| every step                      | one step component with the step text verbatim (document `code-rules`) |
+| Spec element                    | Test artifact                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Scenario: <text>`              | one test file, `test('<text>', …)` verbatim                                                                |
+| test identifier tag             | the same test identifier in `meta` of the test                                                             |
+| `Given <actor or state>`        | setup: entity helpers, test data, configuration, navigation params                                         |
+| `Given <opens a page>`          | `navigateToPage(<Page>, {…})`                                                                              |
+| `When <action>`                 | one action method of a page object                                                                         |
+| `Then`, or `And` after a `Then` | one assertion method of a page object, or `expect` right in the test for a check specific to this scenario |
+| step order                      | call order, the same sequence                                                                              |
+| every step                      | one step component with the step text verbatim (document `code-rules`)                                     |
 
 - Steps may be written in another language than the code: map by meaning, never transliterate a step into a method
   name.
 - **One step, one call.** A step covering several interactions ("fills in all fields of the address form") becomes one
   page object method that performs them, not several lines in the test.
+- A check specific to one scenario (its exact expected value, a combination that only this scenario checks) stays in
+  the test as `expect` on a page object property; a check that is reused, or says something general about a component
+  (shown, enabled, the content of a card), is a page object method.
 - **The only allowed addition** is a guard assertion for the state the next action needs (an `assertShown()` before
   a click, a wait for interactivity before the first click on a page), even when the spec does not state it.
 - Scenarios that differ only by the actor stay separate test files; do not merge them into one parametrized test.

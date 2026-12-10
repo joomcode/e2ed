@@ -94,9 +94,9 @@ where. Report:
   (fill three fields and submit; check five properties of the same card), or a call sequence repeated across the
   reviewed tests. Propose the method: which page object, a name, and what it takes.
 
-A test at the right altitude reads like the scenario: one step, one named page object, entity helper or action call.
-Judge by that standard, but do not flag single well-named calls just because a method could be split or merged: flag
-what makes the test body read like implementation instead of intent.
+A test at the right altitude reads like the scenario: one step, one named page object, entity helper or action call,
+or an `expect` specific to the scenario. Judge by that standard, but do not flag single well-named calls just because a
+method could be split or merged: flag what makes the test body read like implementation instead of intent.
 
 ## Code quality: placement
 

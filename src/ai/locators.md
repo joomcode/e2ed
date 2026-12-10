@@ -181,7 +181,7 @@ Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 
 The same applies to any locator-kit helper built on this API (e.g. a test-side `findByTestId(testId, 'panel', 'head')`): supply the segments as arguments rather than pre-joining them with `getTestId`.
 
-In **page objects** (unlike app code, §1), a composite id repeated in several selectors may be kept in a variable or a property; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly fileUploaderTestId = getTestId(this.testId, 'FileUploader')`, then `locator(this.fileUploaderTestId, 'SearchInput')`.
+In **page objects** (unlike app code, §1), a composite id repeated in several selectors may be kept in a variable or a property — a shared value, not a pre-joined argument of a single call; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly fileUploaderTestId = getTestId(this.testId, 'FileUploader')`, then `locator(this.fileUploaderTestId, 'SearchInput')`.
 
 **Rules that disable rendering** (both `locator` and `getTestId`):
 
