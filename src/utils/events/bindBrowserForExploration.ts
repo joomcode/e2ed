@@ -14,8 +14,9 @@ type Options = Readonly<{name: string; runError: RunError; runId: RunId; status:
 
 /**
  * Logs the status of completed test (with the short summary of its error, if any),
- * binds its browser for exploration (in explore mode), and waits until the test page is closed
- * or the browser is disconnected (or e2ed is stopped by a signal).
+ * binds its browser for exploration (in explore mode), waits until the test page is closed
+ * or the browser is disconnected (or e2ed is stopped by a signal), then unbinds the browser
+ * (the next tests of the worker use the same browser).
  * `e2ed-ai test` reads the status and the name of the bound browser from these log messages.
  * @internal
  */
@@ -44,23 +45,43 @@ export const bindBrowserForExploration = async ({
   }
 
   const bindName = `${e2edEnvironment.E2ED_EXPLORE}-${runId}`;
-  const {endpoint} = await browser.bind(bindName, {
-    workspaceDir: ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
-  });
+  let endpoint: string;
+
+  try {
+    ({endpoint} = await browser.bind(bindName, {
+      workspaceDir: ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
+    }));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    generalLog(
+      `Cannot bind browser of test "${name}" for exploration: ${JSON.stringify(message)}`,
+      {runId},
+    );
+
+    return;
+  }
 
   generalLog(
     `Browser of test "${name}" with status "${status}" is bound as "${bindName}" for exploration (attach to it with "playwright-cli attach ${bindName}"); the test will end when its page is closed (for example, by "playwright-cli tab-close") or e2ed is stopped`,
     {endpoint, runId},
   );
 
-  await new Promise<void>((resolve) => {
-    browser.once('disconnected', () => {
-      resolve();
+  try {
+    await new Promise<void>((resolve) => {
+      browser.once('disconnected', () => {
+        resolve();
+      });
+      page.once('close', () => {
+        resolve();
+      });
     });
-    page.once('close', () => {
-      resolve();
-    });
-  });
+  } finally {
+    // The browser is reused by the next tests of the worker, and it can be bound only once at a time.
+    if (browser.isConnected()) {
+      await browser.unbind();
+    }
+  }
 
   generalLog(`Exploration of test "${name}" in browser bound as "${bindName}" is completed`, {
     runId,

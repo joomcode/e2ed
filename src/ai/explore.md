@@ -36,12 +36,16 @@ sees the running application, so exploring is done once per run, before the inve
    node -e "require('e2ed/bin/ai')" -- browser <aiRunId> -s=<name> snapshot
    ```
 
-   The commands of the browser CLI are described in the document `playwright-cli`; the most useful here: `snapshot`
-   (the accessibility tree with element refs `eN`), `find`, `click`, `fill`, `type`, `press`, `hover`, `select`,
-   `eval` (JavaScript on the page or on an element), `requests`, `console`, `screenshot`. The locator attributes (the
-   test id attribute of the project, for example `data-testid`, and the parameter attributes) are not in the
-   snapshot: read them with `eval "el => el.getAttribute('<attribute>')" eN`; the project additions of the document
-   `locators` name the exact attribute. Snapshots and other files of the CLI are saved in the run directory.
+   The commands of the browser CLI are described in the document `playwright-cli`; the most useful here: `snapshot` (the
+   accessibility tree with element refs `eN`), `find`, `click`, `fill`, `type`, `press`, `hover`, `select`, `eval`
+   (JavaScript on the page or on an element), `requests`, `console`, `screenshot`. Find elements by the test id
+   attribute of the project: the option `testIdAttribute` of the attributes options of the locators of the project (the
+   document `locators`: the project additions give its value). Use a CSS selector by this attribute, like the selectors
+   of the tests: `click "[<testIdAttribute>='<testId>']"`, or `querySelector('[<testIdAttribute>=…]')` in `eval`. Never
+   use `getByTestId(…)`: like Playwright, the CLI searches by it the attribute `data-testid`, not the test id attribute
+   of the project, and finds nothing if they differ. The locator attributes (the test id attribute and the parameter
+   attributes) are not in the snapshot: read them with `eval "el => el.getAttribute('<attribute>')" eN`. Snapshots and
+   other files of the CLI are saved in the run directory.
 
 4. Go through the action part of each test step by step, as the spec describes it, and write down what you see.
 

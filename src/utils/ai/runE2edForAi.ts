@@ -14,6 +14,8 @@ type Options = Readonly<{
 
 const bindMessageRegExp =
   /Browser of test "(.*)" with status "(\w+)" is bound as "([^"]+)" for exploration/;
+const notBoundMessageRegExp =
+  /Cannot bind browser of test "(.*)" for exploration: ("(?:[^"\\]|\\.)*")/;
 const statusMessageRegExp =
   /Test "(.*)" ended with status "(\w+)" in explore mode(?:; error of the test: ("(?:[^"\\]|\\.)*"))?/;
 const exploreVariableName = 'E2ED_EXPLORE';
@@ -31,6 +33,14 @@ const getExploreLine = (aiRunId: string, line: string): string | undefined => {
     const error = errorJson === undefined ? '' : `: ${String(JSON.parse(errorJson))}`;
 
     return `Test "${name}" ${status}${error}\n`;
+  }
+
+  const notBoundMatch = notBoundMessageRegExp.exec(line);
+
+  if (notBoundMatch !== null) {
+    const [, name, errorJson] = notBoundMatch;
+
+    return `Browser of test "${name}" was not bound for exploration (${String(JSON.parse(errorJson ?? '""'))}): the test ends without exploration\n`;
   }
 
   const bindMatch = bindMessageRegExp.exec(line);

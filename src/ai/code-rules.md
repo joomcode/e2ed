@@ -97,6 +97,9 @@ is used only when e2ed has no means for the task, and only through two functions
 - Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
   `navigateToPage`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
   Playwright instead of `expect` from `e2ed`.
+- Never use `getByTestId` of Playwright (`page.getByTestId`, `locator.getByTestId`): it searches the attribute
+  `data-testid`, not the test id attribute of the project (`testIdAttribute` of the attributes options of the
+  locators). Elements are found by the selectors of the project (`locator`, `findByTestId`).
 - Every such place is named in the report of the work, with what e2ed lacked for it: these are candidates for new
   actions of e2ed.
 
