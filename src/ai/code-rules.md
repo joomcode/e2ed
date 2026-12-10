@@ -110,18 +110,18 @@ Code of autotests imports other directories of autotests through the path alias 
 directory, and in `packs` and `configurator`. A directory imported as a whole has an `index.ts`: a new file of it
 gets an export there, in the order the index keeps; a directory without `index.ts` is imported per file.
 
-- `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations specific
-  to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its steps): a
-  helper that a test needs is a method of a page object when it works with one page or its part, a function of
-  `entities` when it works with a business entity, an action of `actions` when it works with the browser but not with
-  one page (a mock of an API route, a special way of navigation, a reusable check of the browser state), or a
-  function of `utils` when it is general. So tests reuse code instead of repeating their own helpers. A test imports
-  only: the `test` function of the project (`autotests`), page objects, entity helpers, actions (and the mocks of the
-  project), constants, generators, fixtures, utilities, routes (to wait for or to mock their requests), types (type
-  imports, also from the application), and `e2ed`, `e2ed/actions`, `e2ed/constants`, `e2ed/utils`, `e2ed/types`. A
-  test never imports `api` (entity helpers call the API wrappers), `selectors` (selectors are built only in page
-  objects), `context` (the state of a test run is kept and read by actions, entity helpers and page objects),
-  `hooks`, `configurator` and `packs` (the setup of the project).
+- `tests`: one test per scenario, one test per file; a test implementing a scenario of a spec has the title of the
+  scenario verbatim. It composes the pieces below and holds the expectations specific to its scenario. A test defines no
+  helper functions of its own (besides the bodies of the test and of its steps): a helper that a test needs is a method
+  of a page object when it works with one page or its part, a function of `entities` when it works with a business
+  entity, an action of `actions` when it works with the browser but not with one page (a mock of an API route, a special
+  way of navigation, a reusable check of the browser state), or a function of `utils` when it is general. So tests reuse
+  code instead of repeating their own helpers. A test imports only: the `test` function of the project (`autotests`),
+  page objects, entity helpers, actions (and the mocks of the project), constants, generators, fixtures, utilities,
+  routes (to wait for or to mock their requests), types (type imports, also from the application), and `e2ed`,
+  `e2ed/actions`, `e2ed/constants`, `e2ed/utils`, `e2ed/types`. A test never imports `api` (entity helpers call the API
+  wrappers), `selectors` (selectors are built only in page objects), `context` (the state of a test run is kept and read
+  by actions, entity helpers and page objects), `hooks`, `configurator` and `packs` (the setup of the project).
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
@@ -419,8 +419,9 @@ after a run in CI. So:
 - a `toMatchScreenshot` check that a test already has needs nothing from you: keep it with its id. If it fails locally
   with "Cannot read expected screenshot", the storage is not reachable from this machine: report it, do not change the
   check;
-- never invent or change a screenshot id, and do not add a new `toMatchScreenshot` check: if the spec asks for a
-  comparison of screenshots, name it in your report as work for a human after a run in CI.
+- never invent a screenshot id; change it only to the id that a run in CI reported for this check. Do not add a new
+  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, name it in your report as work for a
+  human after a run in CI.
 
 ## Page routes
 
@@ -438,7 +439,7 @@ Page route classes build on the project base page route instead of re-implementi
 
 ## Checks
 
-The scripts of the checks of the project, run from the project directory:
+The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`):
 
 - `node autotests/scripts/fastLint.mjs [files...]`: fast checks of the files (by default, of the changed files),
   with fixes that do not change the behavior of the code (`eslint --fix`, `prettier --write` and the like), the type
