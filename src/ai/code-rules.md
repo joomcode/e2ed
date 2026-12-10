@@ -25,7 +25,8 @@ something this map does not name, e2ed may already have it.
 - **Steps.** `Given`, `When`, `Then`, `And`, `But`, `Star` from `e2ed`: one step component per scenario step
   (see "Step components"). `step(name, body)` from `e2ed` is a technical step for grouping inside page objects
   and helpers, not a scenario step.
-- **Pages.** A page object extends `Page<PageParams>` (from `e2ed`) and returns its route from `getRoute()`.
+- **Pages.** A page object extends `Page<PageParams>` (from `e2ed`), or the base page of the project over it, and
+  returns its route from `getRoute()`.
   - `navigateToPage(PageClass, pageParams)` (from `e2ed/actions`) creates the page object, opens the URL of its
     route, waits until the page is loaded (`DOMContentLoaded`, then no new requests for
     `maxIntervalBetweenRequestsInMs`), checks that the document URL matches the route and returns the page object.
@@ -44,7 +45,7 @@ something this map does not name, e2ed may already have it.
     `forwardPageHistory(page)` go back and forward in the history of the browser.
 - **Routes.** Page routes extend `PageRoute<RouteParams>` (`getPath()`, `getOrigin()`, `isMatchUrl()`); API routes
   extend `ApiRoute` (method, URL, request and response types). Projects usually have their own base classes over
-  them.
+  them: routes extend these classes and never rebuild paths by hand.
 - **Selectors.** Page objects build selectors with the project's `locator(…)` and the `Selector` methods (`find`,
   `findByTestId`, `findByLocatorParameter`, `filter`, `filterByTestId`, `filterByLocatorParameter`, `nth`,
   `withText`); lazy properties (`textContent`, `value`, `visible`, `exists`, `count`, `checked`,
@@ -103,6 +104,11 @@ is used only when e2ed has no means for the task, and only through two functions
 
 The directories of `autotests`. Before adding anything, look for an existing piece to reuse (existing tests, page
 objects, helpers, constants and types; in the pipeline the inventory finds them, document `inventory`).
+
+Code of autotests imports other directories of autotests through the path alias `autotests/*`
+(`autotests/pageObjects/pages`, `autotests/constants/<domain>`); relative paths are only for imports inside one
+directory, and in `packs` and `configurator`. A directory imported as a whole has an `index.ts`: a new file of it
+gets an export there, in the order the index keeps; a directory without `index.ts` is imported per file.
 
 - `tests`: one test per scenario, one test per file; it composes the pieces below and holds the expectations specific
   to its scenario. A test defines no helper functions of its own (besides the bodies of the test and of its steps): a
@@ -191,6 +197,8 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
 - `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
   other packs.
 - `specs`: the Gherkin specs (`.feature`) that tests implement.
+- `reports`: the output of the runs (reports of e2ed, screenshots, traces; in the pipeline, also its run
+  directories), ignored by git: never commit it.
 
 ## API wrapper contracts
 
@@ -427,3 +435,17 @@ Page route classes build on the project base page route instead of re-implementi
 - `assertUrlMatchRoute(urlOrPath, route)` (from `e2ed/actions`) checks that the full route URL contains the given
   URL or path. A document URL with query params that the route does not have fails it: build the expected route
   with the same query, or pass only the pathname.
+
+## Checks
+
+The scripts of the checks of the project, run from the project directory:
+
+- `node autotests/scripts/fastLint.mjs [files...]`: fast checks of the files (by default, of the changed files),
+  with fixes that do not change the behavior of the code (`eslint --fix`, `prettier --write` and the like), the type
+  check and `lint.mjs`. Run it after changing code.
+- `node autotests/scripts/fullLint.mjs`: all checks as in CI; long: run it once at the end of the work (in the
+  pipeline, only the orchestrator runs it).
+- `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
+- `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
+  scenarios of the spec without them (in the pipeline, only the orchestrator runs it). Never invent a test
+  identifier.
