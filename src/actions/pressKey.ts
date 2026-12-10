@@ -18,6 +18,8 @@ type PressKey = ((
 
 /**
  * Presses the specified keyboard keys.
+ * @example
+ * await pressKey(page.searchInput, 'Enter');
  */
 export const pressKey: PressKey = async (
   keyOrSelector: KeyboardPressKey | Selector,

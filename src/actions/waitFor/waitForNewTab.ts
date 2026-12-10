@@ -21,6 +21,12 @@ type WaitForNewTab = ((trigger: Trigger | undefined, options?: Options) => Promi
 
 /**
  * Waits for opening of new tab and returns this tab.
+ * @example
+ * const newTab = await waitForNewTab(async () => {
+ *   await click(page.externalLink);
+ * });
+ *
+ * await switchToTab(newTab);
  */
 export const waitForNewTab = (async (
   triggerOrOptions?: Options | Trigger,

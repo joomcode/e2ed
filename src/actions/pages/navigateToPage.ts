@@ -14,6 +14,8 @@ import type {
 
 /**
  * Navigates to the page by page class and page params.
+ * @example
+ * const cartPage = await navigateToPage(CartPage, {language});
  */
 export const navigateToPage = async <SomePageClass extends AnyPageClassType>(
   ...args: NavigateToOrAssertPageArgs<SomePageClass>
@@ -43,6 +45,8 @@ export const navigateToPage = async <SomePageClass extends AnyPageClassType>(
 
       const documentUrl = await getDocumentUrl();
       const isMatch = route.isMatchUrl(documentUrl);
+
+      await page.beforeAssertPage?.();
 
       await page.assertPage(isMatch, documentUrl);
 

@@ -5,6 +5,7 @@ import {removeDirectory} from '../fs';
 import {generalLog} from '../generalLog';
 import {setReadonlyProperty} from '../object';
 
+import {getPackFunctionErrorText} from './getPackFunctionErrorText';
 import {getReports} from './getReports';
 import {runAfterPackFunctions} from './runAfterPackFunctions';
 import {writeReports} from './writeReports';
@@ -48,6 +49,11 @@ export const registerEndE2edRunEvent = async (): Promise<void> => {
     } catch (error) {
       generalLog('Caught an error on run "after pack" functions', {error});
 
+      // global errors from the file are already read, so the error is added to the reports themselves
+      const errors = [...reportData.errors, getPackFunctionErrorText('after pack', error)];
+
+      setReadonlyProperty(liteReport, 'errors', errors);
+      setReadonlyProperty(reportData, 'errors', errors);
       setReadonlyProperty(liteReport, 'exitCode', ExitCode.HasErrorsInDoAfterPackFunctions);
       setReadonlyProperty(reportData, 'exitCode', ExitCode.HasErrorsInDoAfterPackFunctions);
     }

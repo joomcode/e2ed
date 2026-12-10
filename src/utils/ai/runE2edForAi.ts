@@ -12,13 +12,48 @@ type Options = Readonly<{
   testFileGlobs: readonly string[];
 }>;
 
-const bindMessageRegExp = /Browser of test "(.*)" is bound as "([^"]+)" for exploration/;
+const bindMessageRegExp =
+  /Browser of test "(.*)" with status "(\w+)" is bound as "([^"]+)" for exploration/;
+const statusMessageRegExp =
+  /Test "(.*)" ended with status "(\w+)" in explore mode(?:; error of the test: ("(?:[^"\\]|\\.)*"))?/;
 const exploreVariableName = 'E2ED_EXPLORE';
 const signals = ['SIGHUP', 'SIGINT', 'SIGTERM'] as const;
 
 /**
+ * Get line about status of test or about its browser bound for exploration,
+ * by the line of e2ed output (or `undefined`, if the line is not about them).
+ */
+const getExploreLine = (aiRunId: string, line: string): string | undefined => {
+  const statusMatch = statusMessageRegExp.exec(line);
+
+  if (statusMatch !== null) {
+    const [, name, status, errorJson] = statusMatch;
+    const error = errorJson === undefined ? '' : `: ${String(JSON.parse(errorJson))}`;
+
+    return `Test "${name}" ${status}${error}\n`;
+  }
+
+  const bindMatch = bindMessageRegExp.exec(line);
+
+  if (bindMatch === null) {
+    return undefined;
+  }
+
+  const [, name, status, bindName] = bindMatch;
+  const attach = `e2ed-ai browser ${aiRunId} attach ${bindName}`;
+  const command = `e2ed-ai browser ${aiRunId} -s=${bindName}`;
+
+  if (status === 'passed') {
+    return `Browser of test "${name}" is ready for exploration: attach to it by "${attach}", then run playwright-cli commands by "${command} <command>"\n`;
+  }
+
+  return `Browser of test "${name}" (${status}) shows the page at the moment of the error: do not explore it, only look at it if it helps. The run waits until its page is closed: attach to it by "${attach}", close the page by "${command} tab-close", then diagnose the error by the summary of the run\n`;
+};
+
+/**
  * Runs e2ed with the pack `autotests/packs/ai.ts` for the specified tests,
- * writes all its output to file, and prints commands for attaching to browsers in explore mode.
+ * writes all its output to file, and in explore mode prints statuses of tests and commands
+ * for attaching to their browsers.
  * Resolves with exit code of e2ed (`null`, if e2ed was killed by signal).
  * @internal
  */
@@ -55,12 +90,10 @@ export const runE2edForAi = ({
     lastLinePart = lines.pop() ?? '';
 
     for (const line of lines) {
-      const match = bindMessageRegExp.exec(line);
+      const exploreLine = getExploreLine(aiRunId, line);
 
-      if (match !== null) {
-        process.stdout.write(
-          `Browser of test "${match[1]}" is ready for exploration: attach to it by "e2ed-ai browser ${aiRunId} attach ${match[2]}", then run playwright-cli commands by "e2ed-ai browser ${aiRunId} -s=${match[2]} <command>"\n`,
-        );
+      if (exploreLine !== undefined) {
+        process.stdout.write(exploreLine);
       }
     }
   });

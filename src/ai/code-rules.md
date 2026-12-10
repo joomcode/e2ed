@@ -2,20 +2,31 @@
 
 These rules apply to writing and reviewing code under `autotests/**` of the project
 (tests, page objects, routes, API wrappers, entity helpers, types and constants).
-They are for the pipeline orchestrator, the implementer and the reviewer.
+They are for anyone who writes or reviews this code, including the AI pipeline of e2ed.
 What goes into which directory of `autotests` is the section "Where code goes"; the project refines the placement and
-sets the naming (its `AGENTS.md` files and project additions). How to mark up application code with locators is the
-document `locators`.
+sets the naming in its additions to this document. How to mark up application code with locators is the document
+`locators`.
+
+## Deterministic tests
+
+A test runs the same way every time: no random values and no random choices, one path through the application, so
+that a failure is reproducible. A scenario of a spec is a linear sequence of steps without conditions, so its test
+has as few branches as possible, ideally none: it does not choose what to do or what to check by the state of the
+page or of the data.
 
 ## e2ed building blocks
 
-A short map of what e2ed gives; read the types in `node_modules/e2ed` when a detail matters.
+A short map of what e2ed gives. The full list of its API, with signatures and descriptions, is the document `api`
+(`node -e "require('e2ed/bin/ai')" -- doc api`): read it before writing your own helper or code over Playwright for
+something this map does not name, e2ed may already have it.
 
 - **Test.** `test(name, options, testFn)` from the project (`autotests`); `options.meta` holds the test identifier.
+  A test file always contains exactly one test: e2ed supports only one test per file.
 - **Steps.** `Given`, `When`, `Then`, `And`, `But`, `Star` from `e2ed`: one step component per scenario step
   (see "Step components"). `step(name, body)` from `e2ed` is a technical step for grouping inside page objects
   and helpers, not a scenario step.
-- **Pages.** A page object extends `Page<PageParams>` (from `e2ed`) and returns its route from `getRoute()`.
+- **Pages.** A page object extends `Page<PageParams>` (from `e2ed`), or the base page of the project over it, and
+  returns its route from `getRoute()`.
   - `navigateToPage(PageClass, pageParams)` (from `e2ed/actions`) creates the page object, opens the URL of its
     route, waits until the page is loaded (`DOMContentLoaded`, then no new requests for
     `maxIntervalBetweenRequestsInMs`), checks that the document URL matches the route and returns the page object.
@@ -24,49 +35,170 @@ A short map of what e2ed gives; read the types in `node_modules/e2ed` when a det
     checks its URL against the route and returns the page object. Use it when the app itself opened the page
     (a click on a link, a redirect, a form submit).
   - Both are customized by the page object: `navigateToPage(url)` (how to open the URL), `assertPage(isMatch, url)`
-    (what to check), hooks `init`, `beforeNavigateToPage`, `afterNavigateToPage`, `beforeAssertPage`,
-    `afterAssertPage`, and `static navigationTimeout`.
+    (what to check), `waitForPageLoaded()` (how to wait until the page is loaded), hooks `init`,
+    `beforeNavigateToPage`, `afterNavigateToPage`, `beforeAssertPage`, `afterAssertPage`, and
+    `static navigationTimeout`.
   - The URL check is `route.isMatchUrl(documentUrl)`. By default it is `documentUrl.includes(route.getPath())`,
     so everything `getPath()` returns (including a query string, if the route puts it there) must be in the URL.
     A route overrides `isMatchUrl` when the URL legitimately differs (extra query params, redirects).
-  - `reloadPage(page)` reloads the current page and waits for it like a navigation.
+  - `reloadPage(page)` reloads the current page and waits for it like a navigation; `backPageHistory(page)` and
+    `forwardPageHistory(page)` go back and forward in the history of the browser.
 - **Routes.** Page routes extend `PageRoute<RouteParams>` (`getPath()`, `getOrigin()`, `isMatchUrl()`); API routes
   extend `ApiRoute` (method, URL, request and response types). Projects usually have their own base classes over
-  them.
+  them: routes extend these classes and never rebuild paths by hand.
 - **Selectors.** Page objects build selectors with the project's `locator(…)` and the `Selector` methods (`find`,
-  `findByTestId`, `filterByTestId`, `filterByLocatorParameter`, `nth`, `parent`, `withText`, …); lazy properties
-  (`textContent`, `value`, `visible`, `exists`, `count`, `checked`, …) and `getLocatorParameter(…)` read state.
-- **Actions** (from `e2ed/actions`): `click`, `typeText`, `clearInput`, `pressKey`, `hover`, `check`,
-  `selectOption`, `setFilesToUpload`, `scroll`, `scrollIntoView`, `dragTo`, `switchToTab`, `waitForNewTab`,
-  `switchToIframe`, `setCookies`, `getCookies`, `takeScreenshot`, … Each of them logs itself in the report.
-- **Expectations.** `expect(actual, description)` from `e2ed`: `eql`, `ok`, `contains`, `gt`, `match`, … and
-  Playwright matchers like `toBeVisible`; a lazy selector property passed as `actual` is retried until it matches
-  (see "Stable assertions").
+  `findByTestId`, `findByLocatorParameter`, `filter`, `filterByTestId`, `filterByLocatorParameter`, `nth`,
+  `withText`); lazy properties (`textContent`, `value`, `visible`, `exists`, `count`, `checked`,
+  `boundingClientRect`, …) and methods (`getLocatorParameter`, `getAttribute`, `hasAttribute`, `getStyleProperty`,
+  `getTestId`, `hasTestId`, …) read state.
+- **Actions** (from `e2ed/actions`): `click`, `doubleClick`, `typeText`, `clearInput`, `pressKey`, `hover`,
+  `clearHover`, `focus`, `blur`, `check`, `selectOption`, `setFilesToUpload`, `dispatchEvent`, `scroll`,
+  `scrollIntoView`, `dragTo`, `switchToTab`, `switchToMainTab`, `waitForNewTab`, `switchToIframe`,
+  `switchToMainWindow`, `setCookies`, `getCookies`, `takeScreenshot`, `takeElementScreenshot`,
+  `getBrowserConsoleMessages`, `getBrowserJsErrors`, … Each of them logs itself in the report.
+- **Assertions** (from `e2ed/actions`): `assertUrlMatchRoute(url, route)`, `assertNumbersAreApproximatelyEqual`,
+  `assertDistanceBetweenSelectorsGte` and `assertDistanceBetweenSelectorsLte`.
+- **Expectations.** `expect(actual, description)` from `e2ed` with its matchers: `eql`, `notEql`, `ok`, `notOk`,
+  `contains`, `notContains`, `gt`, `gte`, `lt`, `lte`, `match`; for a selector itself, `toBeInViewport` and
+  `toMatchScreenshot`. A lazy selector property passed as `actual` (not awaited) is retried by these matchers until
+  the check passes (see "Stable assertions"). Generic matchers of Playwright (`toBe`, `toEqual`, `toMatchObject`, …)
+  are available too, but they check the value once, without retries; the matchers of Playwright for its objects
+  (`toBeVisible`, `toHaveText`, …) do not work with selectors of e2ed.
 - **Network.** `waitForRequest`, `waitForResponse` (and their `…ToRoute` variants) wait for browser traffic;
-  `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests from the test itself
-  go through the project API wrappers.
-- **Waiting.** `waitForInterfaceStabilization`, `waitForAllRequestsComplete`, `waitForStartOfPageLoad` (only before
-  a navigation or a reload that the test does not start itself; see the document `test-runs`).
-- **Utilities.** `log(…)` and `assertValueIsDefined(…)` (from `e2ed/utils`), `createClientFunction` (code in the
-  browser), `useContext` (state shared inside one test run).
+  `mockApiRoute` and `mockWebSocketRoute` (and `unmock…`) mock it for the whole test; requests of the test itself
+  (test data) go through entity helpers, and they go through the project API wrappers.
+- **Waiting.** Wait for a state of the page with a retried check: `expect` on a lazy selector property waits until
+  the state is reached. Only when no such check can express the awaited state, `waitForInterfaceStabilization` waits
+  until the interface stops changing (the end of an action or an animation). `waitForAllRequestsComplete` waits for
+  requests; `waitForStartOfPageLoad` only before a navigation or a reload that the test does not start itself.
+  `waitForTimeout` only for a pause that the scenario itself requires (for example, to check that something does not
+  happen within some seconds), never to wait for the application.
+- **Utilities.** `log(…)`, `assertValueIsDefined(…)`, `getDocumentUrl()` and `getDocumentTitle()` (from
+  `e2ed/utils`), `createClientFunction` (code in the browser), `useContext` (state shared inside one test run).
+
+## Playwright API
+
+Tests work through the API of e2ed: its actions, selectors, `expect` and utilities. Every action of e2ed is a step in
+the report with the description of its selector, and this API is developed together with the tests. Playwright itself
+is used only when e2ed has no means for the task, and only through two functions:
+
+- `selector.getPlaywrightLocator()`: the Playwright `Locator` of this selector, built at the moment of the call, in the
+  current tab (and in the iframe after `switchToIframe`). For what an element can do and e2ed cannot: read an
+  attribute of every item of a list in one round trip (`evaluateAll`), drop files on an element (`drop({files})`).
+- `getPlaywrightPage()` from `e2ed`: the Playwright `Page` of the current tab (the one chosen by `switchToTab`,
+  otherwise the main one). For the page and the browser context: init scripts (`addInitScript`), permissions
+  (`context().grantPermissions`), routes and events of the page.
+
+- Before writing such code, make sure that e2ed has nothing for it: the map above, then the document `api` (all
+  exports of e2ed with signatures and descriptions).
+- Never in a test: only inside a method of a page object or an action in `actions`, under a name that says what it
+  does. An interaction with the interface is wrapped in `step(name, body)` from `e2ed`, so that it appears in the
+  report like the actions of e2ed.
+- Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
+  `navigateToPage`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
+  Playwright instead of `expect` from `e2ed`.
+- Every such place is named in the report of the work, with what e2ed lacked for it: these are candidates for new
+  actions of e2ed.
 
 ## Where code goes
 
-The directories of `autotests`. Before adding anything, look for an existing piece to reuse (document `inventory`).
+The directories of `autotests`. Before adding anything, look for an existing piece to reuse (existing tests, page
+objects, helpers, constants and types; in the pipeline the inventory finds them, document `inventory`).
 
-- `tests`: one test per scenario; it composes the pieces below and holds the expectations specific to its scenario.
-- `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements.
-- `routes` (`pageRoutes`, `apiRoutes`) and `types`: page and API routes, request and response bodies, entity types.
-- `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts").
+Code of autotests imports other directories of autotests through the path alias `autotests/*`
+(`autotests/pageObjects/pages`, `autotests/constants/<domain>`); relative paths are only for imports inside one
+directory, and in `packs` and `configurator`. A directory imported as a whole has an `index.ts`: a new file of it
+gets an export there, in the order the index keeps; a directory without `index.ts` is imported per file.
+
+- `tests`: one test per scenario, one test per file; a test implementing a scenario of a spec has the title of the
+  scenario verbatim. It composes the pieces below and holds the expectations specific to its scenario. A test defines no
+  helper functions of its own (besides the bodies of the test and of its steps): a helper that a test needs is a method
+  of a page object when it works with one page or its part, a function of `entities` when it works with a business
+  entity, an action of `actions` when it works with the browser but not with one page (a mock of an API route, a special
+  way of navigation, a reusable check of the browser state), or a function of `utils` when it is general. So tests reuse
+  code instead of repeating their own helpers. A test imports only: the `test` function of the project (`autotests`),
+  page objects, entity helpers, actions (and the mocks of the project), constants, generators, fixtures, utilities,
+  routes (to wait for or to mock their requests), types (type imports, also from the application), and `e2ed`,
+  `e2ed/actions`, `e2ed/constants`, `e2ed/utils`, `e2ed/types`. A test never imports `api` (entity helpers call the API
+  wrappers), `selectors` (selectors are built only in page objects), `context` (the state of a test run is kept and read
+  by actions, entity helpers and page objects), `hooks`, `configurator` and `packs` (the setup of the project).
+- `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
+  a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
+  components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
+  rendered only on this page; parts used only inside the page object stay with it.
+- `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
+- `types`: types used in more than one file (section "Reusable types and generators"). Only files of `types` export
+  types: a type used by a single file stays in it, not exported, and moves to `types` when a second file needs it.
+  The other place that exports types is `configurator/types`: the common types of the project that depend on its
+  configuration (see `configurator`).
+  - `types/entities/<domain>`: types of domain entities: the canonical type of an entity, its branded ids, unions of
+    its states and kinds, params of its entity helpers. Tests, page objects, entity helpers and API wrappers import
+    them from here.
+  - types of API routes: only the types that describe the request and the response of the route (the project
+    additions say which exactly). A type of an entity that they use inside and that appears anywhere else is
+    declared in `types/entities` and imported into the type of the route.
+  - other `types/<topic>`: shared types not tied to one entity (events of analytics, mocks, server requests).
+  - A type that the application code already has is imported from it (a type import), not redefined.
+- `api`: thin wrappers over backend routes, one route each (section "API wrapper contracts"). API wrappers pass their
+  params through: defaults and transformations of domain data belong to `entities`. Only `entities` import them: when
+  an entity helper lacks an option, extend the helper instead of calling the wrapper.
 - `entities`: reusable business logic of test data: creating users, orders and other entities through the API
   wrappers, with their defaults and dependencies (section "Entity helper signatures").
-- `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
-  ways of navigation.
+- `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes for the
+  browser, special ways of navigation.
+- `mocks` (if the project has this directory): mocked routes and mock functions of the project that a page gets in its
+  `mocks` (requests of the application server and of the browser). A mock only for the browser is an action of
+  `actions`.
 - `utils`: reusable general utilities: functions without business logic and without the browser.
-- `constants`: reusable values: texts of the application that tests check, paths of fixture files, ids, limits. A
-  value used in more than one file (two tests of a feature, a test and a page object) is defined once in `constants`
-  under a name that says what it is, and imported everywhere; never repeat it as a literal.
-- `generators`: functions that produce values (random data); `fixtures`: ready-made files and example objects.
+- `utils/external.ts`: the only place where autotests take functions from the application code, and these are only
+  pure functions from separate files of the application. It re-exports them, and all other files import them through
+  `autotests/utils`, never from the application directly. The rule of the import chain of `constants/external.ts`
+  (below) applies here too: no package may be reached through runtime imports. Together, `constants/external.ts`
+  and `utils/external.ts` keep all runtime dependencies of autotests on the application explicit and in one place
+  each.
+- `constants`: reusable constants, one file per domain (`constants/<domain>`). A constant is a primitive, an object
+  or array literal or an enum, never a function or a class (they go to `utils`, `generators` and other directories
+  of runtime code): texts of the application that tests check, default values of entity helpers (`default…`),
+  configuration objects, lists (`as const`), ids, limits, paths of fixture files. Only files of `constants` export
+  constants: a constant used in more than one file (two tests of a feature, a test and a page object) is defined once
+  in `constants` under a name that says what it is, and imported everywhere; never repeat it as a literal.
+  Other places export values that look like constants, and this is correct: `configurator/constants.ts` exports the
+  common constants of the settings of the project (see `configurator`), `fixtures` export static test data, and each
+  file of `packs` exports its pack.
+- `constants/external.ts`: the only place where autotests take constants from the application code (primitives,
+  object and array literals, enums; functions go through `utils/external.ts`). It re-exports them, and all other files
+  import them from `autotests/constants/external`, never from the application directly; type imports from the
+  application are allowed anywhere.
+  - Re-export only from application files whose runtime imports lead, through the whole chain, only to other files of
+    the application of the same kind, never to a package (React, a UI library, any dependency of the application).
+    Autotests run in their own environment: in CI, in the Docker image of e2ed, without `node_modules` of the
+    application. A package reached through such a chain is missing there, and the tests fail on loading, although
+    locally, with the `node_modules` of the application at hand, they may pass. Type imports in these files are fine:
+    they are erased.
+  - If the needed value is exported from a file with other runtime imports, move the value to a separate file in the
+    same directory, without such imports, and import it from this file both in the application (at the old place) and
+    in `constants/external.ts`.
+- `generators`: functions that produce values (test data, bodies of mocks). They are deterministic: the same
+  arguments give the same value, except a value that the backend requires to be unique (section "Reusable types and
+  generators").
+- `fixtures`: static test data, usually large: files (images, documents) and ready-made data objects (an example
+  user, a full product). Technically the objects look like constants (literals of objects), but they have another
+  nature: they are fixtures, sample data of tests, not values of the application or of the settings.
+- `configurator`: the configuration of the project for e2ed, with a fixed structure: settings of the packs and of the
+  report, hooks of the runs, `configurator/constants.ts` (the common constants of the settings of the project) and
+  `configurator/types` (the common types of the project that depend on its configuration). It is the shared setup
+  of all tests: code in `configurator` is not changed while writing tests.
+- `selectors`: the functions of the project that build selectors (`locator`, `createSelector`, …); only page objects
+  import them.
+- `context`: stores of `useContext` from `e2ed`, one file per kind of state of a test run; `useContext` is called
+  only here; actions, entity helpers and page objects use them.
+- `hooks`: functions that e2ed calls for each test run, wired into the `test` function of the project
+  (`createTestFunction`).
+- `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
+  other packs.
+- `specs`: the Gherkin specs (`.feature`) that tests implement.
+- `reports`: the output of the runs (reports of e2ed, screenshots, traces; in the pipeline, also its run
+  directories), ignored by git: never commit it.
 
 ## API wrapper contracts
 
@@ -92,7 +224,12 @@ Files under `autotests/entities` create reusable test entities and may compose s
 
 - Prefer named reusable types or enums over inline string unions when the same concept is used in several files.
 - Route params, page params and page object methods import shared types instead of redefining equivalent unions.
-- Generators avoid random values unless uniqueness is required (for example, a unique SKU).
+- Never derive a type from code with type operators (`ReturnType`, `Parameters`, `InstanceType`,
+  `Awaited<ReturnType<…>>`, indexed access into a class or a function): a type used in more than one place is declared
+  once in `autotests/types` (types of entities in `autotests/types/entities`) and imported. A variable holding a page
+  object is typed by its class (`let cartPage!: CartPage`).
+- Generators and tests use no random values. The only exception is a value that the backend requires to be unique
+  (for example, the email of a new user or the SKU of a new product): it is unique, but its shape stays the same.
 
 ## Entity type modeling
 
@@ -132,7 +269,7 @@ Page objects own selectors, locators, UI actions and UI assertions.
 
 - Do not pass raw selectors to page object methods except through the page object constructor.
 - If a method chooses a tab, a status or a mode, pass a domain enum or a named union, not a selector.
-- Expose page params as optional page properties assigned once in `init()` (call `super.init()`, then
+- Expose page params as optional page properties assigned once in `init()` (call `super.init()`, if it exists, then
   `Object.assign(this, {…})` from `this.pageParams`) instead of re-reading `this.pageParams` in separate methods.
 - Hide UI peculiarities behind named page object methods: if a control needs a quirk (a mouse offset, a hover
   before a click, a wait), put it in one method with a clear name instead of repeating it inline in tests.
@@ -192,11 +329,11 @@ Keep actions and assertions separate.
 
 A test implementing a `.feature` scenario structures its body as step components imported from `e2ed`: `Given`,
 `When`, `Then`, `And`, `But` and `Star` (for a `*` step). The project checker (`node autotests/scripts/lint.mjs`)
-compares them with the scenario once the test identifier links both sides, and the pipeline checks the HTML
-report of each run the same way, so the shape is not stylistic:
+compares them with the scenario once the test identifier links both sides, and a check of the HTML report steps (if
+the pack of the project has one) does the same for each run, so the shape is not stylistic:
 
-- One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page
-  object and entity helper calls of that step inside the callback.
+- One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page object,
+  entity helper or action call, or the `expect` specific to the scenario, of that step inside the callback.
 - The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
   `Then(…)`.
 - The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening
@@ -205,10 +342,10 @@ report of each run the same way, so the shape is not stylistic:
 - A step repeated verbatim in the scenario is repeated in the test too (occurrences are matched by count).
 - No extra step components beyond the scenario steps.
 - Outside the step components there are only declarations and computations (variables, test data). Actions,
-  expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps:
-  the HTML report check counts every top-level report event outside the steps as an extra "Unknown" step, and this
-  is the most common real mistake. When a later step needs a value, assign it inside a step callback to a variable
-  declared before it (see "Variables assigned inside steps").
+  expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps: a
+  check of the HTML report steps (if the project has one) counts every top-level report event outside the steps as an
+  extra "Unknown" step, and this is the most common real mistake. When a later step needs a value, assign it inside a
+  step callback to a variable declared before it (see "Variables assigned inside steps").
 
 ## Variables assigned inside steps
 
@@ -271,6 +408,21 @@ Use expectations so that they keep automatic retry.
 - Assert exact expected values when the test knows them; avoid weak checks like `notEql('2')` when the expected
   count is `2`.
 
+## Screenshots
+
+`toMatchScreenshot(id)` takes and compares screenshots only in a docker run (in CI): a screenshot depends on the
+browser, fonts and rendering of the machine. In a local run (every run of the pipeline is local) no screenshot is
+taken: the check passes without comparing if the screenshot storage of the project has the expected screenshot `id`,
+and fails if the `id` is empty or the storage has no such screenshot. The id of a new expected screenshot appears only
+after a run in CI. So:
+
+- a `toMatchScreenshot` check that a test already has needs nothing from you: keep it with its id. If it fails locally
+  with "Cannot read expected screenshot", the storage is not reachable from this machine: report it, do not change the
+  check;
+- never invent a screenshot id; change it only to the id that a run in CI reported for this check. Do not add a new
+  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, name it in your report as work for a
+  human after a run in CI.
+
 ## Page routes
 
 Page route classes build on the project base page route instead of re-implementing it.
@@ -284,3 +436,17 @@ Page route classes build on the project base page route instead of re-implementi
 - `assertUrlMatchRoute(urlOrPath, route)` (from `e2ed/actions`) checks that the full route URL contains the given
   URL or path. A document URL with query params that the route does not have fails it: build the expected route
   with the same query, or pass only the pathname.
+
+## Checks
+
+The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`):
+
+- `node autotests/scripts/fastLint.mjs [files...]`: fast checks of the files (by default, of the changed files),
+  with fixes that do not change the behavior of the code (`eslint --fix`, `prettier --write` and the like), the type
+  check and `lint.mjs`. Run it after changing code.
+- `node autotests/scripts/fullLint.mjs`: all checks as in CI; long: run it once at the end of the work (in the
+  pipeline, only the orchestrator runs it).
+- `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
+- `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
+  scenarios of the spec without them (in the pipeline, only the orchestrator runs it). Never invent a test
+  identifier.

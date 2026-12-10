@@ -12,12 +12,22 @@ sees the running application, so exploring is done once per run, before the inve
    node -e "require('e2ed/bin/ai')" -- test <aiRunId> --explore <test files...>
    ```
 
-   In explore mode e2ed disables timeouts; after each test its browser stays open, and the command prints for each
-   test how to attach to its browser. The pack runs a limited number of tests at once (its `concurrency`): with more
-   tests, the browsers of the next tests appear only after you close the pages of the explored ones.
+   In explore mode e2ed disables only the timeouts of the pack and of a test (`packTimeout`, `testTimeout`,
+   `testIdleTimeout`): after its last step a test stays open as long as needed. (A step without its own timeout waits
+   as long as the test, so it has no limit either.) The other timeouts work as in a normal run: of the waits of e2ed
+   (`waitForAllRequestsComplete`, `waitForRequest`, `waitForResponse` and the like), of navigation
+   (`navigationTimeout`), of actions on elements (`selectorTimeout`) and of checks (`assertionTimeout`); a wait that
+   does not end in time fails the test. As soon as a test ends, the command prints its status:
+   `Test "<name>" passed`, or `Test "<name>" failed: <error>` (or another status); then, if its browser stays open, a
+   line about the browser and how to attach to it. The pack runs a limited number of tests at once (its
+   `concurrency`): with more tests, the next tests start only after you close the pages of the previous ones.
 
-2. If the setup part of a test fails, the test ends with an error and its browser is not published: diagnose it by
-   the document `test-runs`, fix the cause, run again.
+2. A test that did not pass (its setup part failed) is not explored. If its browser stays open, it only shows the
+   page at the moment of the error: look at it if it helps, then close the page (attach and `tab-close`, as the line
+   about the browser says), the run waits for it. If the error closed the page, there is no line about the browser,
+   and the test ends by itself. When the run ends, diagnose the error by its summary and the document `test-runs`,
+   fix the cause and run again. If e2ed fails before the tests start (a test file or the pack does not compile or
+   load), no test status is printed: the command ends with the error in its summary.
 
 3. Attach to the browser of each test and run `playwright-cli` commands in its session:
 
@@ -28,21 +38,22 @@ sees the running application, so exploring is done once per run, before the inve
 
    The commands of the browser CLI are described in the document `playwright-cli`; the most useful here: `snapshot`
    (the accessibility tree with element refs `eN`), `find`, `click`, `fill`, `type`, `press`, `hover`, `select`,
-   `eval` (JavaScript on the page or on an element), `requests`, `console`, `screenshot`. Attributes like
-   `data-test-id` are not in the snapshot: read them with `eval "el => el.getAttribute('data-test-id')" eN`.
-   Snapshots and other files of the CLI are saved in the run directory.
+   `eval` (JavaScript on the page or on an element), `requests`, `console`, `screenshot`. The locator attributes (the
+   test id attribute of the project, for example `data-testid`, and the parameter attributes) are not in the
+   snapshot: read them with `eval "el => el.getAttribute('<attribute>')" eN`; the project additions of the document
+   `locators` name the exact attribute. Snapshots and other files of the CLI are saved in the run directory.
 
 4. Go through the action part of each test step by step, as the spec describes it, and write down what you see.
 
 5. Close the page of each test (`-s=<name> tab-close`): the test and the whole run end normally, and the run itself
-   is checked like any other (the check of the HTML report steps included).
+   is checked like any other (the check of the HTML report steps included, if the project has one).
 
 ## What to collect
 
 For each test, in `explore-<test file name>.md` in the run directory (and append the paths to `notes` in the state):
 
 - the real URL and query string after each step;
-- the elements each step needs: their existing `data-test-id` and locator parameters, or that there are none (a
+- the elements each step needs: their existing test ids and locator parameters, or that there are none (a
   locator candidate: which component renders the element);
 - texts, values and states the assertions of the spec need (enabled, selected, visible, empty states, errors);
 - the requests the actions send and their responses, when a step depends on the backend;

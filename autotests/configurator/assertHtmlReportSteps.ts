@@ -18,7 +18,7 @@ export const assertHtmlReportSteps: DoAfterPack = (liteReport, fullTestRuns, cod
 
   const preamble = [
     hasFailedTests
-      ? 'Some tests failed (see their errors above). In addition, the check of test steps in the HTML report failed after the run.'
+      ? 'Some tests failed (see their errors). In addition, the check of test steps in the HTML report failed after the run.'
       : 'All tests passed, but the check of test steps in the HTML report failed after the run.',
     'For each passed test, all top-level steps in the HTML report must be exactly the project steps from the test code',
     '(their kinds are set by stepTokens in autotests/projectSettings.json): the same texts in the same order.',

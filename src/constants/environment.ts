@@ -20,15 +20,10 @@ export const IS_DEBUG: boolean = Boolean(e2edEnvironment.E2ED_DEBUG);
 
 /**
  * `true` if e2ed run in explore mode (`E2ED_EXPLORE` is not empty), and `false` otherwise.
- * In this mode, timeouts are disabled, and after each test its browser is bound
- * (for connecting to it by name) and remains open.
+ * In this mode, the timeouts of the pack and of tests (`packTimeout`, `testTimeout`, `testIdleTimeout`)
+ * are disabled, and after each test its browser is bound (for connecting to it by name) and remains open.
  */
 export const IS_EXPLORE: boolean = Boolean(e2edEnvironment.E2ED_EXPLORE);
-
-/**
- * `true` if timeouts are disabled (in debug mode or in explore mode), and `false` otherwise.
- */
-export const ARE_TIMEOUTS_DISABLED: boolean = IS_DEBUG || IS_EXPLORE;
 
 /**
  * Name of e2ed environment variable with path to pack.

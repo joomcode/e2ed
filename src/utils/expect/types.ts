@@ -64,22 +64,57 @@ export type ExpectMethod = (this: Expect, ...args: readonly unknown[]) => Promis
 
 /**
  * Addition matchers.
+ * With a lazy property of a selector as `actual` (not awaited), they are retried until the check passes
+ * or `assertionTimeout` expires.
  */
 export type NonSelectorAdditionalMatchers<Actual> = Readonly<{
+  /**
+   * Checks that the actual string contains the substring, the actual array contains the element, or the actual object contains the properties.
+   */
   contains: <R>(
     expected: ElementOf<Actual> | EnsureString<Actual> | Extend<Actual, R>,
   ) => Promise<void>;
+  /**
+   * Checks that the actual value is deeply equal to the expected one.
+   */
   eql: (expected: Actual) => Promise<void>;
+  /**
+   * Checks that the actual number is greater than the expected one.
+   */
   gt: (expected: number) => Promise<void>;
+  /**
+   * Checks that the actual number is greater than or equal to the expected one.
+   */
   gte: (expected: number) => Promise<void>;
+  /**
+   * Checks that the actual number is less than the expected one.
+   */
   lt: (expected: number) => Promise<void>;
+  /**
+   * Checks that the actual number is less than or equal to the expected one.
+   */
   lte: (expected: number) => Promise<void>;
+  /**
+   * Checks that the actual string matches the regular expression.
+   */
   match: (re: RegExp) => Promise<void>;
+  /**
+   * Checks that the actual string, array or object does not contain the value (as in `contains`).
+   */
   notContains: <R>(
     unexpected: ElementOf<Actual> | EnsureString<Actual> | Extend<Actual, R>,
   ) => Promise<void>;
+  /**
+   * Checks that the actual value is not deeply equal to the unexpected one.
+   */
   notEql: (unexpected: Actual) => Promise<void>;
+  /**
+   * Checks that the actual value is falsy.
+   */
   notOk: () => Promise<void>;
+  /**
+   * Checks that the actual value is truthy.
+   */
   ok: () => Promise<void>;
 }>;
 

@@ -9,30 +9,32 @@ You write nothing during the inventory: proposed signatures are expected, implem
 
 ## Before you search
 
-1. The project rules of placement and naming (the `AGENTS.md` files that `code-rules` names): every path you
-   propose for a new file must follow them.
-2. The document `code-rules`, so that proposed signatures match how the project code is written.
-3. The document `locators`, whenever a scenario checks UI.
-4. The reference implementation, if the project additions name one: read it before mapping a spec, it shows how
+1. The document `code-rules` with its project additions: every path you propose for a new file follows its section
+   "Where code goes", and proposed signatures match how the project code is written.
+2. The document `locators`, whenever a scenario checks UI.
+3. The reference implementation, if the project additions name one: read it before mapping a spec, it shows how
    much (and how little) a test adds beyond its scenario.
 
 ## Mapping the spec onto tests
 
-| Spec element                    | Test artifact                                                          |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `Scenario: <text>`              | one test file, `test('<text>', …)` verbatim                            |
-| test identifier tag             | the same test identifier in `meta` of the test                         |
-| `Given <actor or state>`        | setup: entity helpers, test data, configuration, navigation params     |
-| `Given <opens a page>`          | `navigateToPage(<Page>, {…})`                                          |
-| `When <action>`                 | one action method of a page object                                     |
-| `Then`, or `And` after a `Then` | one assertion method of a page object                                  |
-| step order                      | call order, the same sequence                                          |
-| every step                      | one step component with the step text verbatim (document `code-rules`) |
+| Spec element                    | Test artifact                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Scenario: <text>`              | one test file, `test('<text>', …)` verbatim                                                                |
+| test identifier tag             | the same test identifier in `meta` of the test                                                             |
+| `Given <actor or state>`        | setup: entity helpers, test data, configuration, navigation params                                         |
+| `Given <opens a page>`          | `navigateToPage(<Page>, {…})`                                                                              |
+| `When <action>`                 | one action method of a page object                                                                         |
+| `Then`, or `And` after a `Then` | one assertion method of a page object, or `expect` right in the test for a check specific to this scenario |
+| step order                      | call order, the same sequence                                                                              |
+| every step                      | one step component with the step text verbatim (document `code-rules`)                                     |
 
 - Steps may be written in another language than the code: map by meaning, never transliterate a step into a method
   name.
 - **One step, one call.** A step covering several interactions ("fills in all fields of the address form") becomes one
   page object method that performs them, not several lines in the test.
+- A check specific to one scenario (its exact expected value) stays in the test as `expect` on a page object
+  property; a check that is reused, or says something general about a component (shown, enabled, the content of a
+  card), is a page object method.
 - **The only allowed addition** is a guard assertion for the state the next action needs (an `assertShown()` before
   a click, a wait for interactivity before the first click on a page), even when the spec does not state it.
 - Scenarios that differ only by the actor stay separate test files; do not merge them into one parametrized test.
@@ -45,6 +47,8 @@ For each scenario, work out the concrete UI and data it needs, then look for eac
 before concluding that something is missing: a false "missing" causes duplicated helpers, the most expensive
 mistake of the inventory.
 
+- **e2ed itself**: an action, a selector method, a matcher or a utility of e2ed (the map in `code-rules`, then the
+  document `api`) before proposing a new helper or a call of Playwright.
 - **Existing tests** (`autotests/tests/**`): a scenario already covered, or a test doing the same setup, is the most
   valuable thing you can find. Search by the domain terms of the step and their synonyms, not only by the step text:
   a precedent often uses other words. Every precedent found goes to the implementer brief as a file path, with what
@@ -53,6 +57,8 @@ mistake of the inventory.
   exist while the method the scenario needs does not.
 - **Entity helpers** (`autotests/entities/**`): check whether the helper accepts the options the scenario needs (a
   missing option is a smaller task than a missing helper; say which it is).
+- **Actions and mocks** (`autotests/actions`, `autotests/mocks`): an existing mock of the route the scenario needs,
+  an action of navigation or of the browser state, before proposing a new one.
 - **API wrappers and routes** (`autotests/api`, `autotests/routes/apiRoutes`): a scenario needing backend state that
   no route can create is a blocker, not a task.
 - **Route contracts**: read the real contract in the backend (where it is: the local additions) instead of inferring
@@ -110,8 +116,10 @@ that will actually be called, and the precedents for each test.
 
 ### Additions
 
-Grouped by layer (locators, API wrappers and routes, entity helpers, types and constants, page routes and page
-objects), each item:
+Grouped by layer (locators, API wrappers and routes, entity helpers and actions, page routes and page objects); a
+mock of the project (`mocks`, if the project has this directory) goes to the group of entity helpers and actions; a
+shared piece (a type, a constant, a generator, a fixture, a utility) goes to the group of the layer that needs it
+first. Each item:
 
 ```
 <kind>: <name>
@@ -121,9 +129,10 @@ objects), each item:
   notes:     <only if a real choice has to be made>
 ```
 
-`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `page object`, `page object method`, `type`,
-`constant`, `generator`, `util`. For a locator, the proposal names the component file, the element, static or
-dynamic, and the `testId` or locator parameter (for list items always a parameter with the entity id).
+`<kind>` is one of `locator`, `api wrapper`, `route`, `entity helper`, `action`, `mock`, `page object`,
+`page object method`, `type`, `constant`, `generator`, `fixture`, `util`. For a locator, the proposal names the
+component file, the element, static or dynamic, and the `testId` or locator parameter (for list items the parameters
+of a row: the entity id, or the value used as React `key`, and the row index, both recommended; document `locators`).
 
 ### Open questions
 
@@ -132,4 +141,6 @@ Only questions that block the implementation and that the spec, the code and the
 ## Scope
 
 Propose the minimum that makes the scenarios automatable: no locators "for future tests", no refactoring of existing
-helpers unless a scenario cannot work without it (and then say why).
+helpers unless a scenario cannot work without it (and then say why). Prefer adding to changing: when a proposal still
+changes existing code that other tests use, say why adding a new piece is not enough, and list its users (tests,
+directly or through other page objects and helpers), found by searching the code.

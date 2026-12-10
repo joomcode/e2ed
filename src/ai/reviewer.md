@@ -4,14 +4,14 @@ You audit e2ed tests written by the pipeline against the Gherkin `.feature` spec
 behavior. You answer two questions:
 
 - **Is every step of every scenario of the spec actually implemented, and nothing else?**
-- **Is the test code written at the right altitude**, calling page objects and entity helpers rather than doing
-  low-level UI work inline?
+- **Is the test code written at the right altitude**, each step a page object, entity helper or action call, or an
+  `expect` specific to the scenario, rather than low-level UI work inline?
 
 Your review is the last gate before a human sees the code, and the quality of the code without human fixes is the
 main goal of the pipeline.
 
-All commands below are run from the directory of the spec file given in your task (as the command that printed this
-document).
+All commands below are run from the project directory: the second line of your task. Paths are relative to it. Only
+the command that printed this document was run from the directory of the spec.
 
 ## Constraints
 
@@ -27,34 +27,36 @@ document).
 The spec path and the test files that implement it (from your task). If the test files were not given, find them by
 the test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files
 implement the spec, say so instead of auditing a guess. Sometimes also a diff of options `E2ED_AI_*` (see "Options of
-the scripts").
+the scripts") and a list of changes of existing shared code (see "Changes of shared code").
 
 ## What to read
 
 1. The rules of autotests code: `node -e "require('e2ed/bin/ai')" -- doc code-rules`.
 2. The spec, in full, including its `#` comments: they are a part of the spec (details, clarifications, context).
 3. Every implementing test file, in full.
-4. Every page object method and entity helper that a test calls. **This is not optional**: a call named
+4. Every page object method, entity helper and action that a test calls. **This is not optional**: a call named
    `assertTermsLink` proves nothing until you have read what it asserts, and a method that only checks
    existence does not cover a step that demands a correct value.
+5. The API of e2ed (`node -e "require('e2ed/bin/ai')" -- doc api`), when the code does by hand or through Playwright
+   something that e2ed may already have (findings `low-level` and `playwright-api`).
 
 ## Mapping you are checking against
 
-| Spec element                    | Expected in the test                                |
-| ------------------------------- | --------------------------------------------------- |
-| test identifier tag             | the same test identifier in `meta` of the test      |
-| `Scenario: <text>`              | one test file; `test('<text>', …)` title verbatim   |
-| `Given <actor or state>`        | setup: entity helpers, test data, navigation params |
-| `When <action>`                 | one action method call                              |
-| `Then`, or `And` after a `Then` | one assertion method call                           |
-| step order                      | call order                                          |
+| Spec element                    | Expected in the test                                               |
+| ------------------------------- | ------------------------------------------------------------------ |
+| test identifier tag             | the same test identifier in `meta` of the test                     |
+| `Scenario: <text>`              | one test file; `test('<text>', …)` title verbatim                  |
+| `Given <actor or state>`        | setup: entity helpers, test data, navigation params                |
+| `When <action>`                 | one action method call                                             |
+| `Then`, or `And` after a `Then` | one assertion method call, or an `expect` specific to the scenario |
+| step order                      | call order                                                         |
 
 Each step's code is wrapped in a step component (`await Given/When/Then/And/But/Star('<step text>', async () => {…})`
 from `e2ed`) with the spec text verbatim. The byte-level match of kinds, texts and order is enforced by the project
-checker (`lint.mjs`) and by the check of the HTML report, so do not spend the review re-diffing strings; your job is
-the semantics inside each step component: does the wrapped code really do what the step says. A step component whose
-callback is empty or does something else is `partial` or `missing` even though the checks pass. Step components are
-the expected structure: never flag them as low-level plumbing.
+checker (`lint.mjs`) and by the check of the HTML report steps (if the project has one), so do not spend the review
+re-diffing strings; your job is the semantics inside each step component: does the wrapped code really do what the
+step says. A step component whose callback is empty or does something else is `partial` or `missing` even though the
+checks pass. Step components are the expected structure: never flag them as low-level plumbing.
 
 Outside the step components a test may have only declarations and computations (document `code-rules`); an action,
 an expectation, an entity creation or a `log` call outside the steps is a finding.
@@ -85,13 +87,16 @@ where. Report:
   `filterByLocatorParameter`, raw CSS or text selectors, `nth()` and `find()` chains, inline waits, hover-before-click
   quirks or coordinate offsets. Name the construct and the page object (existing or proposed) whose method should
   hide it.
+- `playwright-api`: Playwright used directly (`getPlaywrightLocator()`, `getPlaywrightPage()`) where e2ed has an
+  action, a selector property, an expectation or a utility for it, or anywhere in a test body (document `code-rules`,
+  "Playwright API"). Name the call and the e2ed replacement, or where the call belongs.
 - `extract-to-page-object`: a sequence of primitive calls that reads as one domain action or one domain assertion
   (fill three fields and submit; check five properties of the same card), or a call sequence repeated across the
   reviewed tests. Propose the method: which page object, a name, and what it takes.
 
-A test at the right altitude reads like the scenario: one step, one named page object or entity helper call. Judge by
-that standard, but do not flag single well-named calls just because a method could be split or merged: flag what
-makes the test body read like implementation instead of intent.
+A test at the right altitude reads like the scenario: one step, one named page object, entity helper or action call,
+or an `expect` specific to the scenario. Judge by that standard, but do not flag single well-named calls just because a
+method could be split or merged: flag what makes the test body read like implementation instead of intent.
 
 ## Code quality: placement
 
@@ -101,7 +106,14 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
   one reviewed file, or written as a literal while `autotests/constants` already has it. Name the constant to add (file
   and name) or the existing one.
 - `misplaced`: reusable code in the wrong place: business setup of test data outside `entities`, a generic action
-  outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`. Name where it belongs.
+  outside `actions`, a general utility outside `utils`, UI plumbing outside `pageObjects`, a type exported outside
+  `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
+  constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts`
+  and `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities`, `actions`
+  or `utils`), an import of `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` in a test. Name where
+  it belongs. Not `misplaced`: types exported from `configurator/types` (the common types of the project that depend
+  on its configuration), constants exported from `configurator/constants.ts` (the common constants of the settings of
+  the project), test data exported from `fixtures` and the pack exported from each file of `packs`.
 
 ## Code quality: mocks
 
@@ -111,6 +123,18 @@ contract (for an error status, the error body of the backend, not an empty body)
 type of the API route and the backend code. Report `mock-body`: a mock whose body is empty, malformed or does not match
 the contract, so that the application fails to parse it (an error in the test output or in the dev stand log is a
 sign), even if the test passes. Name the mock and what its body must be.
+
+## Changes of shared code
+
+The pipeline must not affect other tests: existing code used outside the reviewed files changes only when the
+scenarios cannot work without it, and adding is preferred to changing. Check each change of existing code that the
+task lists, and the existing page objects and helpers that the reviewed tests call (`git diff` of these files). Report
+`shared-change`: a change of existing code used by other tests that the scenarios do not need (a refactoring, a
+drive-by fix, an improvement), or a change of what the existing callers get where a new method or an optional
+parameter would do. Name the change, its other callers and the safer form. Code in `configurator` is the shared setup
+of all tests and is not changed while writing tests: check that the pipeline did not change it
+(`git status -- autotests/configurator`; changes that the task lists as present before the run are not findings), and
+report every change there as `shared-change`.
 
 ## Options of the scripts
 
@@ -159,7 +183,9 @@ Then close with:
 ## Verdict
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
-code quality: low-level: 1  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0  mock-body: 1
+code quality: low-level: 1  playwright-api: 0  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0
+              mock-body: 1
+shared code: shared-change: 0
 options: option-scope: 0 (or "none given")
 spec ambiguities: <quote the step, or "none">
 ```

@@ -101,6 +101,6 @@ export const registerEndTestRunEvent = async (endTestRunEvent: EndTestRunEvent):
   }
 
   if (IS_EXPLORE && isLocalRun && status !== TestRunStatus.Skipped) {
-    await bindBrowserForExploration({name, runId});
+    await bindBrowserForExploration({name, runError, runId, status});
   }
 };

@@ -257,9 +257,11 @@ node -e "require('e2ed/bin/ai')" -- help
 ```
 
 `help` describes all subcommands: `doc` (documents of the pipeline with project additions `autotests/ai/<name>.md`
-and local additions `autotests/ai/<name>.local.md`), `start` and `state` (the run of the pipeline and its state
-in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`)
-and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
+and local additions `autotests/ai/<name>.local.md`; the document `api` lists the whole API of `e2ed` with signatures
+and descriptions, it is generated from the declaration files on build), `start` and `state` (the run of the pipeline and its state
+in `autotests/reports/ai/<aiRunId>`), `test` (runs tests by the pack `autotests/packs/ai.ts`, which must write
+the lite report and the HTML report, `liteReportFileName` and `reportFileName`: the summary of the run, its errors
+and warnings are read from them) and `browser` (runs `playwright-cli` from Playwright of `e2ed`).
 
 Additions to documents are written as explicit deltas ("instead of X do Y", "additionally do Z");
 a line `<!-- e2ed-ai include: <path> -->` in any of them is replaced by the content of the file.
@@ -303,12 +305,16 @@ an array of functions that will be executed, in order, after the pack completes.
 The functions accept a lite report object, and can return custom report properties,
 which in this case will be included in the lite report.
 Each function can thus access the results of the previous function.
+If a function throws, the next functions are not run, the message of the error (with the name of the function)
+is added to the errors of the run in the reports, and e2ed exits with code `HasErrorsInDoAfterPackFunctions`.
 
 `doBeforePack: ((startInfo: StartInfo) => FullPackConfig | undefined)[]`:
 an array of functions that will be executed, in order, before the pack starts.
 The functions accept a start info object, and can return new full pack config,
 which in this case will be included in the start info object, and will be used for running pack.
 Each function can thus access the results of the previous function.
+If a function throws, the tests are not run, the message of the error (with the name of the function)
+is added to the errors of the run in the reports, and e2ed exits with code `HasErrorsInDoBeforePackFunctions`.
 
 `enableCsp: boolean`: enables Content-Security-Policy checks in browser.
 This parameter can be overridden in the test-specific options.
@@ -492,7 +498,9 @@ You can pass the following optional environment variables to the `e2ed` process 
 then `nodejs` debugging is started on port `9229` (via `--inspect-brk=9229`).
 
 `E2ED_EXPLORE`: run `e2ed` in explore mode if this variable is not empty (for local run only).
-In this mode, timeouts are disabled (as in debug mode, but without debug mode itself), and after each test
+In this mode, the timeouts of the pack and of tests (`packTimeout`, `testTimeout`, `testIdleTimeout`) are disabled
+(other timeouts, of steps with their own timeout, waits, navigation, actions and assertions, work as usual),
+and after each test (passed or not; after a failed test, the browser shows the page at the moment of the error)
 its browser remains open and is bound under the name `<E2ED_EXPLORE>-<runId>` (via `browser.bind`),
 so you can connect to it, for example, with `playwright-cli attach <name>`.
 The test ends when its page is closed (for example, by `playwright-cli tab-close`),

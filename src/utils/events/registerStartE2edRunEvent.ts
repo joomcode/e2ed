@@ -11,12 +11,19 @@ import {getFullPackConfig, updateConfig} from '../config';
 import {getPathToPack} from '../environment';
 import {E2edError} from '../error';
 import {setGlobalExitCode} from '../exit';
-import {createDirectory, removeDirectory, writeCodeReport, writeStartInfo} from '../fs';
+import {
+  createDirectory,
+  removeDirectory,
+  writeCodeReport,
+  writeGlobalError,
+  writeStartInfo,
+} from '../fs';
 import {generalLog, writeLogsToFile} from '../generalLog';
 import {compilePack} from '../packCompiler';
 import {getCodeReport} from '../parse';
 import {getStartInfo} from '../startInfo';
 
+import {getPackFunctionErrorText} from './getPackFunctionErrorText';
 import {runBeforePackFunctions} from './runBeforePackFunctions';
 
 import type {CodeReport} from '../../types/internal';
@@ -71,6 +78,8 @@ export const registerStartE2edRunEvent = async (): Promise<void> => {
       await runBeforePackFunctions(startInfo);
     } catch (cause) {
       setGlobalExitCode(ExitCode.HasErrorsInDoBeforePackFunctions);
+
+      await writeGlobalError(getPackFunctionErrorText('before pack', cause));
 
       throw new E2edError('Caught an error on running "before pack" functions', {cause});
     }

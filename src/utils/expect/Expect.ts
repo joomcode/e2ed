@@ -1,6 +1,10 @@
 import {assertionMessageGetters} from './assertionMessageGetters';
 import {createExpectMethod} from './createExpectMethod';
-import {playwrightMethods} from './playwrightMethods';
+import {
+  playwrightFunctionMethods,
+  playwrightObjectMethods,
+  playwrightValueMethods,
+} from './playwrightMethods';
 
 import type {Payload} from '../../types/internal';
 
@@ -40,7 +44,12 @@ export class Expect {
   }
 }
 
-const methods = [...Object.keys(assertionMessageGetters), ...playwrightMethods];
+const methods = [
+  ...Object.keys(assertionMessageGetters),
+  ...playwrightValueMethods,
+  ...playwrightFunctionMethods,
+  ...playwrightObjectMethods,
+];
 
 for (const key of methods) {
   Expect.prototype[key] = createExpectMethod(

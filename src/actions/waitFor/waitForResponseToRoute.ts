@@ -45,6 +45,10 @@ type Return<RouteParams, SomeRequest extends Request, SomeResponse extends Respo
 /**
  * Waits for some response (from browser) to the route filtered by route parameters predicate.
  * If the function runs longer than the specified timeout, it is rejected.
+ * @example
+ * const {response, routeParams} = await waitForResponseToRoute(AddUserRoute, async () => {
+ *   await click(page.submitButton);
+ * });
  */
 export const waitForResponseToRoute = (async <
   RouteParams,

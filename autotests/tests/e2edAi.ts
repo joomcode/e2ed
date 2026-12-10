@@ -5,7 +5,9 @@ import {join} from 'node:path';
 
 import {test} from 'autotests';
 import {createAiProject, runAi} from 'autotests/utils';
+import * as e2edRoot from 'e2ed';
 import {expect} from 'e2ed';
+import * as e2edActions from 'e2ed/actions';
 import {getFullTestRunsSummary, getResponsesTimeline, readHtmlReport} from 'e2ed/utils';
 
 import type {FullTestRun} from 'e2ed/types';
@@ -157,11 +159,41 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       'doc without additions prints only base layer',
     ).ok();
 
+    const apiDoc = runAi(specDirectory, 'doc', 'api');
+
+    await expect(
+      apiDoc.exitCode === 0 && apiDoc.stdout.includes('# API of e2ed'),
+      'doc api prints the document of API',
+    ).ok();
+
+    const missingExports = [...Object.keys(e2edRoot), ...Object.keys(e2edActions)].filter(
+      (name) => !new RegExp(`^ *- \`(?:abstract )?(?:class )?${name}\\b`, 'm').test(apiDoc.stdout),
+    );
+
+    await expect(missingExports, 'every export of e2ed and e2ed/actions is in doc api').eql([]);
+
+    const apiLines = apiDoc.stdout.split('\n');
+    const entriesWithoutDescription = apiLines.filter((line, index) => {
+      const nextLine = apiLines[index + 1]?.trim() ?? '';
+
+      return (
+        /^ *- `/.test(line) &&
+        !line.includes('constructor(') &&
+        (nextLine === '' || /^(?:- |`type |Example:)/.test(nextLine))
+      );
+    });
+
+    await expect(entriesWithoutDescription, 'every entry of doc api has a description').eql([]);
+
+    await expect(apiDoc.stdout, 'doc api has examples from JSDoc').contains(
+      'const cartPage = await navigateToPage(CartPage, {language});',
+    );
+
     await expect(
       runAi(specDirectory, 'doc', 'unknown').stderr,
       'doc with unknown name is an error with available documents',
     ).contains(
-      'available documents: code-rules, e2ed-ai, explore, implementer, inventory, locators, playwright-cli, reviewer, test-runs',
+      'available documents: api, code-rules, e2ed-ai, explore, implementer, inventory, locators, playwright-cli, reviewer, test-runs',
     );
 
     writeFileSync(

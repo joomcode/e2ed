@@ -16,6 +16,10 @@ const contextErrorMessage = 'Execution context was destroyed';
 
 /**
  * Creates a client function.
+ * @example
+ * const getScrollY = createClientFunction(() => window.scrollY, {name: 'getScrollY'});
+ *
+ * const scrollY = await getScrollY();
  */
 export const createClientFunction = <Args extends readonly unknown[], Result>(
   originalFn: (...args: Args) => Result,

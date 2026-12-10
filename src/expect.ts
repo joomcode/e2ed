@@ -16,6 +16,8 @@ type SelectorExpect = (this: void, actual: Selector, description: string) => Sel
 
 /**
  * Wraps a value or promised value to assertion for further checks.
+ * @example
+ * await expect(page.title.textContent, 'title of the page is correct').eql('Cart');
  */
 export const expect = ((actual: unknown, description: string) =>
   new Expect(actual, description)) as unknown as ExpectFunction;
