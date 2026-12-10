@@ -37,19 +37,19 @@
   "devDependencies": {
     "@playwright/browser-chromium": "1.65.2",
     "@types/node": "26.6.11",
-    "@typescript-eslint/eslint-plugin": "8.74.0",
-    "@typescript-eslint/parser": "8.74.0",
+    "@typescript-eslint/eslint-plugin": "8.75.0",
+    "@typescript-eslint/parser": "8.75.0",
     "assert-modules-support-case-insensitive-fs": "1.0.1",
     "assert-package-lock-is-consistent": "1.0.0",
     "eslint": "8.57.1",
     "eslint-config-airbnb-base": "15.0.0",
-    "eslint-config-prettier": "10.1.9",
+    "eslint-config-prettier": "10.2.0",
     "eslint-plugin-e2ed": "0.0.3",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-typescript-sort-keys": "3.3.0",
     "husky": "9.1.7",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
