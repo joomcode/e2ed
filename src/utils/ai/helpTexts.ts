@@ -48,8 +48,8 @@ e2ed-ai state <aiRunId> delete <key>
   to the files. Exit code is the exit code of e2ed.
   Each call is recorded in "testsRuns" of the state.
   With "--explore" tests run in explore mode (without timeouts of the pack and of tests: "packTimeout",
-  "testTimeout", "testIdleTimeout"; other timeouts work as usual): after each test,
-  passed or not, its browser stays open, and the command prints the status of the test (with the summary
-  of its error, if any) and how to attach to its browser (see "e2ed-ai help browser");
-  run the command in the background then.`,
+  "testTimeout", "testIdleTimeout"; other timeouts, of steps with their own timeout, waits, navigation,
+  actions and assertions, work as usual): after each test, passed or not, its browser stays open,
+  and the command prints the status of the test (with the summary of its error, if any) and how to attach
+  to its browser (see "e2ed-ai help browser"); run the command in the background then.`,
 };

@@ -112,10 +112,10 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
   function of `utils` when it is general. So tests reuse code instead of repeating their own helpers. A test imports
   only: the `test` function of the project (`autotests`), page objects, entity helpers, actions (and the mocks of the
   project), constants, generators, fixtures, utilities, routes (to wait for or to mock their requests), types (type
-  imports, also from the application), and `e2ed`, `e2ed/actions`, `e2ed/utils`, `e2ed/types`. A test never imports
-  `api` (entity helpers call the API wrappers), `selectors` (selectors are built only in page objects), `context`
-  (the state of a test run is kept and read by actions and page objects), `hooks`, `configurator` and `packs` (the
-  setup of the project).
+  imports, also from the application), and `e2ed`, `e2ed/actions`, `e2ed/constants`, `e2ed/utils`, `e2ed/types`. A
+  test never imports `api` (entity helpers call the API wrappers), `selectors` (selectors are built only in page
+  objects), `context` (the state of a test run is kept and read by actions, entity helpers and page objects),
+  `hooks`, `configurator` and `packs` (the setup of the project).
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
   a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
   components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
@@ -138,8 +138,11 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
   an entity helper lacks an option, extend the helper instead of calling the wrapper.
 - `entities`: reusable business logic of test data: creating users, orders and other entities through the API
   wrappers, with their defaults and dependencies (section "Entity helper signatures").
-- `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes, special
-  ways of navigation.
+- `actions`: reusable actions not tied to business logic: compositions of e2ed actions, mocks of API routes for the
+  browser, special ways of navigation.
+- `mocks` (if the project has this directory): mocked routes and mock functions of the project that a page gets in its
+  `mocks` (requests of the application server and of the browser). A mock only for the browser is an action of
+  `actions`.
 - `utils`: reusable general utilities: functions without business logic and without the browser.
 - `utils/external.ts`: the only place where autotests take functions from the application code, and these are only
   pure functions from separate files of the application. It re-exports them, and all other files import them through
@@ -170,7 +173,8 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
     same directory, without such imports, and import it from this file both in the application (at the old place) and
     in `constants/external.ts`.
 - `generators`: functions that produce values (test data, bodies of mocks). They are deterministic: the same
-  arguments give the same value (section "Reusable types and generators").
+  arguments give the same value, except a value that the backend requires to be unique (section "Reusable types and
+  generators").
 - `fixtures`: static test data, usually large: files (images, documents) and ready-made data objects (an example
   user, a full product). Technically the objects look like constants (literals of objects), but they have another
   nature: they are fixtures, sample data of tests, not values of the application or of the settings.
@@ -181,8 +185,9 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
 - `selectors`: the functions of the project that build selectors (`locator`, `createSelector`, …); only page objects
   import them.
 - `context`: stores of `useContext` from `e2ed`, one file per kind of state of a test run; `useContext` is called
-  only here; actions and page objects use them.
-- `hooks`: functions that e2ed calls for each test run, wired into the pack.
+  only here; actions, entity helpers and page objects use them.
+- `hooks`: functions that e2ed calls for each test run, wired into the `test` function of the project
+  (`createTestFunction`).
 - `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
   other packs.
 - `specs`: the Gherkin specs (`.feature`) that tests implement.
@@ -320,7 +325,7 @@ compares them with the scenario once the test identifier links both sides, and a
 the pack of the project has one) does the same for each run, so the shape is not stylistic:
 
 - One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page object,
-  entity helper and action calls of that step inside the callback.
+  entity helper or action call, or the `expect` specific to the scenario, of that step inside the callback.
 - The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
   `Then(…)`.
 - The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening
@@ -394,6 +399,20 @@ Use expectations so that they keep automatic retry.
 - Do not `await` the checked value before `expect`: it disables the retry.
 - Assert exact expected values when the test knows them; avoid weak checks like `notEql('2')` when the expected
   count is `2`.
+
+## Screenshots
+
+`toMatchScreenshot(id)` takes and compares screenshots only in a docker run (in CI): a screenshot depends on the
+browser, fonts and rendering of the machine. In a local run (every run of the pipeline is local) no screenshot is
+taken: the check passes without comparing if the screenshot storage of the project has the expected screenshot `id`,
+and fails if the `id` is empty or the storage has no such screenshot. The id of a new expected screenshot appears only
+after a run in CI. So:
+
+- a `toMatchScreenshot` check that a test already has needs nothing from you: keep it with its id. If it fails locally
+  with "Cannot read expected screenshot", the storage is not reachable from this machine: report it, do not change the
+  check;
+- never invent or change a screenshot id, and do not add a new `toMatchScreenshot` check: if the spec asks for a
+  comparison of screenshots, name it in your report as work for a human after a run in CI.
 
 ## Page routes
 

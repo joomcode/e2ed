@@ -32,9 +32,9 @@ You write nothing during the inventory: proposed signatures are expected, implem
   name.
 - **One step, one call.** A step covering several interactions ("fills in all fields of the address form") becomes one
   page object method that performs them, not several lines in the test.
-- A check specific to one scenario (its exact expected value, a combination that only this scenario checks) stays in
-  the test as `expect` on a page object property; a check that is reused, or says something general about a component
-  (shown, enabled, the content of a card), is a page object method.
+- A check specific to one scenario (its exact expected value) stays in the test as `expect` on a page object
+  property; a check that is reused, or says something general about a component (shown, enabled, the content of a
+  card), is a page object method.
 - **The only allowed addition** is a guard assertion for the state the next action needs (an `assertShown()` before
   a click, a wait for interactivity before the first click on a page), even when the spec does not state it.
 - Scenarios that differ only by the actor stay separate test files; do not merge them into one parametrized test.
@@ -57,6 +57,8 @@ mistake of the inventory.
   exist while the method the scenario needs does not.
 - **Entity helpers** (`autotests/entities/**`): check whether the helper accepts the options the scenario needs (a
   missing option is a smaller task than a missing helper; say which it is).
+- **Actions and mocks** (`autotests/actions`, `autotests/mocks`): an existing mock of the route the scenario needs,
+  an action of navigation or of the browser state, before proposing a new one.
 - **API wrappers and routes** (`autotests/api`, `autotests/routes/apiRoutes`): a scenario needing backend state that
   no route can create is a blocker, not a task.
 - **Route contracts**: read the real contract in the backend (where it is: the local additions) instead of inferring

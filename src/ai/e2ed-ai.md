@@ -109,8 +109,9 @@ An implementer brief contains:
   existing code to build on (paths), and for locators the component file, the element, static or dynamic, the
   `testId` or parameter to add;
 - for a test file: its path, the scenario (steps verbatim), which part to write (the setup part or the action
-  part, see phase 4), each step paired with the page object or entity helper call that implements it, the exact
-  expected values from the spec, and the `#` comments of the spec that concern the scenario;
+  part, see phase 4), each step paired with the page object, entity helper or action call, or the `expect` specific
+  to the scenario, that implements it, the exact expected values from the spec, and the `#` comments of the spec that
+  concern the scenario;
 - precedents: paths of existing files that do the same thing, found during the inventory;
 - for a layer with API wrappers, API routes or their types: where the backend code is and how to read it (the path of
   its local checkout from the local additions, or the way the project additions give when there is none), and what
