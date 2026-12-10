@@ -1,5 +1,36 @@
 # Changelog
 
+## [v0.23.1](https://github.com/joomcode/e2ed/tree/v0.23.1) (2026-12-10)
+
+[Full Changelog](https://github.com/joomcode/e2ed/compare/v0.23.0...v0.23.1)
+
+- [Merge pull request #150 from joomcode/feat/update-ai-skills](https://github.com/joomcode/e2ed/commit/087938c916043166539bc2d197668d66047a651c) ([uid11](https://github.com/uid11))
+
+  feat: update `e2ed-ai` skills
+
+- [chore: update `devDependencies` (prettier, etc)](https://github.com/joomcode/e2ed/commit/ec90b30b9bd67bb5fd421437f7e584ac73594270) ([uid11](https://github.com/uid11))
+- [fix: "test implementing of a spec has the title of the scenario verbatim"](https://github.com/joomcode/e2ed/commit/ced6d58d6a3accdcff283b5994510bf9e44ed9d7) ([uid11](https://github.com/uid11))
+- [fix: add `Checks` to code-rules for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/91a3815ca733cb429567cd8c73eafc8a9be99500) ([uid11](https://github.com/uid11))
+- [fix: more accurate description of actions and mocks for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/12615aedbe2d1a44a6b275bf931b3717e9701e36) ([uid11](https://github.com/uid11))
+- [fix: `Then` description for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/2f43f11bc66739928e332bf3ae4b94ad5a131f7d) ([uid11](https://github.com/uid11))
+- [fix: describe `mocks` for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/1e3c75df94e4c808ff392ff25b64305212e5a52c) ([uid11](https://github.com/uid11))
+- [fix: describe import rules for tests (in `e2ed-ai`)](https://github.com/joomcode/e2ed/commit/67f38005a7fcc5773b92d6cfe722f21d6ab5e82f) ([uid11](https://github.com/uid11))
+- [fix: locator parameters for elements of list](https://github.com/joomcode/e2ed/commit/93f94b8d3b6eddf6bf1e936d1c62fbaed0575b85) ([uid11](https://github.com/uid11))
+- [fix: more accurate `Stuck detector` for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/2453302d664924229d8c81300dd87664103f1421) ([uid11](https://github.com/uid11))
+- [fix: add item `Deterministic tests` to `e2ed-ai` docs](https://github.com/joomcode/e2ed/commit/47342f34c6d8f1aa2a03bbecefe818d0c1283e3d) ([uid11](https://github.com/uid11))
+- [fix: `e2ed-ai` implementer layer steps](https://github.com/joomcode/e2ed/commit/924fa8fb5539ae844f22321215d40f322116a929) ([uid11](https://github.com/uid11))
+- [fix: `E2ED_EXPLORE` mode skip failed tests](https://github.com/joomcode/e2ed/commit/3504acbe6ec97484222c9e29842b1d8584c5ca4f) ([uid11](https://github.com/uid11))
+- [feat: print test errors in exploration mode](https://github.com/joomcode/e2ed/commit/1b2d823bf6fd0ae7f9ca02638990a592d71cb549) ([uid11](https://github.com/uid11))
+- [fix: "Never change code in `configurator`" and other fixes in `e2ed-ai`](https://github.com/joomcode/e2ed/commit/f3526505f431311cb436699a9d99220194a57d0c) ([uid11](https://github.com/uid11))
+- [fix: describe `Pack error` and `Pack warning` for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/3c90724aae63da9277bd6f0b52c82279f962180f) ([uid11](https://github.com/uid11))
+- [feat: add `doBeforePack`/`doAfterPack` errors to global errors](https://github.com/joomcode/e2ed/commit/b0a1b0f98f9faae9a305a56a7d15b5ec0e6b117e) ([uid11](https://github.com/uid11))
+- [fix: describe `utils/external.ts` for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/8dcabe754325b303464f2568457c1c2c3d98480f) ([uid11](https://github.com/uid11))
+- [feat: describe separate `PlaywrightMatchers` for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/e7d823c1cbf5758c632a6f494b342466b065c133) ([uid11](https://github.com/uid11))
+- [feat: add `e2ed-ai doc api` command](https://github.com/joomcode/e2ed/commit/ae12209d8be0b3644817b58d99e14e7a70bcff4b) ([uid11](https://github.com/uid11))
+- [feat: add rules about using of Playwright API](https://github.com/joomcode/e2ed/commit/ae137ed171a1dfc22e951373936e18ebe7e56ae2) ([uid11](https://github.com/uid11))
+- [feat: add `Do not affect other tests` rule to `e2ed-ai`](https://github.com/joomcode/e2ed/commit/83cbcbdceea63724eeae481d6716abe3c66aec52) ([uid11](https://github.com/uid11))
+- [fix: add `never derive a type from code` rule to `e2ed-ai`](https://github.com/joomcode/e2ed/commit/a10727e600c5a9b52d540bf8437f451947728b1b) ([uid11](https://github.com/uid11))
+
 ## [v0.23.0](https://github.com/joomcode/e2ed/tree/v0.23.0) (2026-12-07)
 
 [Full Changelog](https://github.com/joomcode/e2ed/compare/v0.22.0...v0.23.0)
