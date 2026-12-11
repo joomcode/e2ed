@@ -39,6 +39,12 @@ export type {BrowserName} from './config';
 export type {ConsoleMessage, ConsoleMessageType} from './console';
 export type {UtcTimeInMs} from './date';
 export type {DeepMutable, DeepPartial, DeepReadonly, DeepRequired} from './deep';
+export type {
+  DevStandOptions,
+  DevStandReadinessCheck,
+  DevStandRepair,
+  DevStandRunToLog,
+} from './devStand';
 export type {E2edPrintedFields, JsError} from './errors';
 export type {LogEvent, Onlog, TestRunEvent} from './events';
 export type {Fn, MergeFunctions} from './fn';

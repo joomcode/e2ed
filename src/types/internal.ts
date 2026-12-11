@@ -49,6 +49,14 @@ export type {
 export type {ConsoleMessage, ConsoleMessageType} from './console';
 export type {UtcTimeInMs} from './date';
 export type {DeepMutable, DeepPartial, DeepReadonly, DeepRequired} from './deep';
+export type {
+  DevStandOptions,
+  DevStandReadinessCheck,
+  DevStandRepair,
+  DevStandRunToLog,
+} from './devStand';
+/** @internal */
+export type {DevStandInfo, DevStandServer, DevStandState} from './devStand';
 /** @internal */
 export type {E2edEnvironment} from './environment';
 export type {E2edPrintedFields, JsError} from './errors';
