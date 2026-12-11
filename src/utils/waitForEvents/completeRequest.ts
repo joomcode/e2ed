@@ -3,7 +3,7 @@ import {log} from '../log';
 import type {RequestHookContextId, WaitForEventsState} from '../../types/internal';
 
 /**
- * Completes request on getting of its response.
+ * Completes request when it is finished (got its response) or failed.
  * @internal
  */
 export const completeRequest = (
