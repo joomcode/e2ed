@@ -110,11 +110,15 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
   `types` or a type in a wrong place of `types` (a type of an entity declared inside the type of an API route), a
   constant exported outside `constants`, a runtime import from the application code outside `constants/external.ts` and
   `utils/external.ts`, a helper function declared in a test (it belongs to a page object, `entities`, `actions` or
-  `utils`), an import of `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` in a test, selectors or
-  methods of the inner elements of a component of the application that marks its own inner elements
-  (`locator(testId, '…')` inside the component), declared in the page object of its parent instead of the page object
-  of this component (`code-rules`, "Page object API design"): for each new selector of the form
-  `locator(this.testId, '<Child>', '<Part>')`, check whether `<Child>` is such a component, and search
+  `utils`), an import of `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` in a test, a common page
+  object (the component is rendered on several pages or inside a common component, or its page object is used outside
+  its page) kept next to one page instead of `pageObjects/components`, a page-local page object (the component is
+  rendered only on one page, and only the page objects of this page use it) put to `pageObjects/components` instead
+  of the directory of its page (`code-rules`, "Where code goes"; check the places that render the component in the
+  code of the application), selectors or methods of the inner elements of a component of the application that marks
+  its own inner elements (`locator(testId, '…')` inside the component), declared in the page object of its parent
+  instead of the page object of this component (`code-rules`, "Page object API design"): for each new selector of the
+  form `locator(this.testId, '<Child>', '<Part>')`, check whether `<Child>` is such a component, and search
   `autotests/pageObjects` for its page object. Name where it belongs. Not `misplaced`: types exported from
   `configurator/types` (the common types of the project that depend on its configuration), constants exported from
   `configurator/constants.ts` (the common constants of the settings of the project), test data exported from

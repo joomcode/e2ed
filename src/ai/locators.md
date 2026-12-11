@@ -48,7 +48,7 @@ The string after `from` is project-specific (`utils/locator`, `app/locator`, etc
 
 Inside the component, consume that **`testId`** and wire it through **`locator` / `getTestId`** onto **only those DOM nodes that tests will actually need to target**—not on every element the component renders (see §2 for static vs dynamic `testId`).
 
-**Mark only what tests need:** add locators **sparingly**. Do **not** pre-mark every DOM node “just in case”—that clutters the code, and most nodes never need a stable handle in E2E tests. Typical candidates are **interactive controls** (buttons, inputs, selects, links) and nodes that carry **meaningful copy** (titles, headings, key labels). **Add or extend locator markup only where a developer explicitly asked for it** for a concrete test scenario; avoid speculative tagging.
+**Mark only what tests need:** add locators **sparingly**. Do **not** pre-mark every DOM node “just in case”—that clutters the code, and most nodes never need a stable handle in E2E tests. Typical candidates are **interactive controls** (buttons, inputs, selects, links) and nodes that carry **meaningful copy** (titles, headings, key labels). **Add or extend locator markup only where the task explicitly asks for it** for a concrete test scenario; avoid speculative tagging.
 
 **Locator-only diffs:** when placing locators, do **not** change the component for any other reason. Allowed edits are **only**: adding **`testId`** props where the contract calls for them, spreading **`{...locator(...)}`** on JSX, and adding **`import`** lines at the **top of the file** for **`getTestId`** and **`locator`** from the app’s locator utilities module as needed. Do **not** introduce **new variables inside the component body** (no extra `const` / `let` / hooks / helpers “to make locators easier”); module-scope bindings such as **`const testId = '...'`** for static components (§2.2) stay outside the component function and are fine when they are part of the locator work.
 
@@ -181,7 +181,7 @@ Parts may be **strings, numbers, or booleans** (coerced with `String(...)`):
 
 The same applies to any locator-kit helper built on this API (e.g. a test-side `findByTestId(testId, 'panel', 'head')`): supply the segments as arguments rather than pre-joining them with `getTestId`.
 
-In **page objects** (unlike app code, §1), a composite id repeated in several selectors may be kept in a variable or a property — a shared value, not a pre-joined argument of a single call; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly fileUploaderTestId = getTestId(this.testId, 'FileUploader')`, then `locator(this.fileUploaderTestId, 'SearchInput')`.
+In **page objects** (unlike app code, §1), a composite id used in several places may be kept in a variable or a property — a shared value, not a pre-joined argument of a single call; it holds an id string, not a locator, so it is named **`…TestId`**: `readonly priceLadderTestId = getTestId(this.testId, 'PriceLadder')`, then `new PriceLadder(this.priceLadderTestId, this.self)` for the price ladder of the page and `new PriceLadder(this.priceLadderTestId, variantRow)` for the price ladder of one row. A composite id repeated in the selectors of the inner elements of one component (`locator(this.fileUploaderTestId, 'SearchInput')`, `locator(this.fileUploaderTestId, 'Error')`) is a sign that this component needs its own page object.
 
 **Rules that disable rendering** (both `locator` and `getTestId`):
 

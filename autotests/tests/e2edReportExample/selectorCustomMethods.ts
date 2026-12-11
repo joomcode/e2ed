@@ -1,6 +1,6 @@
 import {test} from 'autotests';
+import {TestRunButton} from 'autotests/pageObjects/components';
 import {E2edReportExample} from 'autotests/pageObjects/pages';
-import {TestRunButton} from 'autotests/pageObjects/pages/E2edReportExample';
 import {expect} from 'e2ed';
 import {click, navigateToPage} from 'e2ed/actions';
 
