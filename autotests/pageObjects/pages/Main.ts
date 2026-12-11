@@ -12,13 +12,55 @@ type RouteParams = GetParamsType<MainRoute>;
 type CustomPageParams = Partial<RouteParams> | undefined;
 
 /**
+ * Timeout of waiting for all requests complete after `DOMContentLoaded`: less than the navigation timeout,
+ * so that the waiting (with the list of not complete requests) fails before the step of navigation.
+ */
+const allRequestsCompleteTimeout = 12_000;
+
+/**
+ * Prefixes of URLs of requests that are not waited for when the page is loaded: trackers, ads, telemetry,
+ * silent sign-in and video streams (some of them are never complete, or start again and again).
+ */
+const notWaitedUrlPrefixes: readonly string[] = [
+  'https://assets.msn.com/',
+  'https://browser.events.data.msn.com/',
+  'https://c.bing.com/c.gif',
+  'https://c.msn.com/c.gif',
+  'https://ib.adnxs.com/',
+  'https://img-s-msn-com.akamaized.net/',
+  'https://login.live.com/',
+  'https://login.microsoftonline.com/',
+  'https://m.adnxs.com/',
+  'https://prod-streaming-video-msn-com.akamaized.net/',
+  'https://px.ads.linkedin.com/',
+  'https://rewards.bing.com/widget/',
+  'https://scripts.clarity.ms/',
+  'https://srtb.msn.com/',
+  'https://th.bing.com/th?id=',
+  'https://trc.taboola.com/',
+  'https://v.clarity.ms/',
+  'https://www.bing.com/aes/',
+  'https://www.bing.com/api/v2/mediation/tracking',
+  'https://www.bing.com/fd/auth/',
+  'https://www.bing.com/identity/',
+  'https://www.bing.com/ipv6test/',
+  'https://www.bing.com/rewardsapp/',
+  'https://www.bing.com/th?id=',
+  'https://www.bing.com/web/xlsc.aspx',
+  'https://www.clarity.ms/',
+  'https://www2.bing.com/ipv6test/',
+  'https://y.clarity.ms/',
+  'https://z.clarity.ms/',
+];
+
+/**
  * The Main (index) page.
  */
 export class Main extends Page<CustomPageParams> {
   /**
    * Page navigation timeout.
    */
-  static override readonly navigationTimeout = 12_000;
+  static override readonly navigationTimeout = 15_000;
 
   /**
    * Body selector.
@@ -70,27 +112,10 @@ export class Main extends Page<CustomPageParams> {
     await this.waitForDomContentLoaded();
 
     await waitForAllRequestsComplete(
-      ({url}) => {
-        if (
-          url.startsWith('https://assets.msn.com/') ||
-          url.startsWith('https://www.bing.com/ipv6test/') ||
-          url.startsWith('https://www2.bing.com/ipv6test/') ||
-          url.startsWith('https://browser.events.data.msn.com/') ||
-          url.startsWith('https://img-s-msn-com.akamaized.net/') ||
-          url.startsWith('https://login.microsoftonline.com/') ||
-          url.startsWith('https://rewards.bing.com/widget/') ||
-          url.startsWith('https://scripts.clarity.ms/') ||
-          url.startsWith('https://th.bing.com/th?id=') ||
-          url.startsWith('https://www.bing.com/th?id=')
-        ) {
-          return false;
-        }
-
-        return true;
-      },
+      ({url}) => !notWaitedUrlPrefixes.some((prefix) => url.startsWith(prefix)),
       {
         maxIntervalBetweenRequestsInMs: this.maxIntervalBetweenRequestsInMs,
-        timeout: Main.navigationTimeout,
+        timeout: allRequestsCompleteTimeout,
       },
     );
   }

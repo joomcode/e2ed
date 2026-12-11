@@ -3,7 +3,6 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {TARGET_CLOSED_ERROR_MESSAGE} from '../../constants/internal';
 import {setClearPage} from '../../context/clearPage';
 import {getConsoleMessagesFromContext} from '../../context/consoleMessages';
-import {setIsPageNavigatingNow} from '../../context/isPageNavigatingNow';
 import {getJsErrorsFromContext} from '../../context/jsError';
 import {getNavigationDelay} from '../../context/navigationDelay';
 import {getOnResponseCallbacks} from '../../context/onResponseCallbacks';
@@ -16,6 +15,8 @@ import {
 } from '../requestHooks';
 import {addNotCompleteRequest, completeRequest} from '../waitForEvents';
 
+import {createNavigationRequestsCounter} from './createNavigationRequestsCounter';
+
 import type {
   ConsoleMessage as PlaywrightConsoleMessage,
   Page,
@@ -24,8 +25,6 @@ import type {
 } from '@playwright/test';
 
 import type {ConsoleMessage, ConsoleMessageType, JsError} from '../../types/internal';
-
-const afterNavigationRequestsDelayInMs = 300;
 
 /**
  * Prepares page before test.
@@ -50,7 +49,7 @@ export const preparePage = async (page: Page): Promise<void> => {
     },
   );
 
-  let navigationRequestsCount = 0;
+  const navigationRequestsCounter = createNavigationRequestsCounter();
 
   const consoleListener = AsyncLocalStorage.bind(async (message: PlaywrightConsoleMessage) => {
     const args: unknown[] = [];
@@ -73,13 +72,7 @@ export const preparePage = async (page: Page): Promise<void> => {
   });
 
   const requestListener = AsyncLocalStorage.bind(async (newRequest: PlaywrightRequest) => {
-    const isNavigationRequest = newRequest.isNavigationRequest();
-
-    if (isNavigationRequest) {
-      navigationRequestsCount += 1;
-
-      setIsPageNavigatingNow(navigationRequestsCount > 0);
-    }
+    navigationRequestsCounter.onRequest(newRequest);
 
     const request = getRequestFromPlaywrightRequest(newRequest);
     const requestHookContextId = getRequestHookContextId(newRequest);
@@ -88,15 +81,7 @@ export const preparePage = async (page: Page): Promise<void> => {
   });
 
   const responseListener = AsyncLocalStorage.bind((newResponse: PlaywrightResponse) => {
-    const isNavigationRequest = newResponse.request().isNavigationRequest();
-
-    if (isNavigationRequest) {
-      setTimeout(() => {
-        navigationRequestsCount -= 1;
-
-        setIsPageNavigatingNow(navigationRequestsCount > 0);
-      }, afterNavigationRequestsDelayInMs);
-    }
+    navigationRequestsCounter.onResponse(newResponse.request());
   });
 
   const requestfinishedListener = AsyncLocalStorage.bind(async (request: PlaywrightRequest) => {
@@ -129,11 +114,20 @@ export const preparePage = async (page: Page): Promise<void> => {
     }
   });
 
+  const requestfailedListener = AsyncLocalStorage.bind((request: PlaywrightRequest) => {
+    navigationRequestsCounter.onRequestFailed(request);
+
+    const requestHookContextId = getRequestHookContextId(request);
+
+    completeRequest(requestHookContextId, waitForEventsState);
+  });
+
   page.on('console', consoleListener);
   page.on('pageerror', pageerrorListener);
   page.on('request', requestListener);
   page.on('response', responseListener);
   page.on('requestfinished', requestfinishedListener);
+  page.on('requestfailed', requestfailedListener);
 
   const clearPage = async (): Promise<void> => {
     page.removeListener('console', consoleListener);
@@ -141,6 +135,7 @@ export const preparePage = async (page: Page): Promise<void> => {
     page.removeListener('request', requestListener);
     page.removeListener('response', responseListener);
     page.removeListener('requestfinished', requestfinishedListener);
+    page.removeListener('requestfailed', requestfailedListener);
 
     await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => {});
   };
