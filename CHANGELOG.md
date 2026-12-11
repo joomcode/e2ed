@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.23.2](https://github.com/joomcode/e2ed/tree/v0.23.2) (2026-12-11)
+
+[Full Changelog](https://github.com/joomcode/e2ed/compare/v0.23.1...v0.23.2)
+
+- [Merge pull request #151 from joomcode/fix/explore-mode](https://github.com/joomcode/e2ed/commit/0938b8085986b62f79ec5caf19b5303d8a76d011) ([uid11](https://github.com/uid11))
+
+  fix: binding browser in explore mode
+
+- [chore: update Playwright to 1.66.0](https://github.com/joomcode/e2ed/commit/9d1985a0c5b4adb949960cf22cb490383b9c549e) ([uid11](https://github.com/uid11))
+- [feat: add `runDevStand` functions for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/1c2eb51ec86edc8e1a4ba60d5d082900c67da7a2) ([uid11](https://github.com/uid11))
+- [feat: component and page pageObjects for `e2ed-ai`](https://github.com/joomcode/e2ed/commit/2beb3cb44a743b97651e044713b0d2df8bff58fc) ([uid11](https://github.com/uid11))
+- [fix: support failed workers in explore mode](https://github.com/joomcode/e2ed/commit/c4819a98f0bf870c03a60f762c537e85fc2c5cb9) ([uid11](https://github.com/uid11))
+- [fix: explore mode, browser sharing](https://github.com/joomcode/e2ed/commit/45eb4ce078d94483cfea2d2e7a1e011fe47a6a3f) ([uid11](https://github.com/uid11))
+
 ## [v0.23.1](https://github.com/joomcode/e2ed/tree/v0.23.1) (2026-12-10)
 
 [Full Changelog](https://github.com/joomcode/e2ed/compare/v0.23.0...v0.23.1)
