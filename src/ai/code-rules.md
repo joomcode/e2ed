@@ -97,6 +97,9 @@ is used only when e2ed has no means for the task, and only through two functions
 - Never repeat through Playwright what e2ed has: no `locator.click()` instead of `click`, no `page.goto` instead of
   `navigateToPage`, no waits of Playwright instead of the `waitFor…` actions, no `expect` of
   Playwright instead of `expect` from `e2ed`.
+- Never use `getByTestId` of Playwright (`page.getByTestId`, `locator.getByTestId`): it searches the attribute
+  `data-testid`, not the test id attribute of the project (`testIdAttribute` of the attributes options of the
+  locators). Elements are found by the selectors of the project (`locator`, `findByTestId`).
 - Every such place is named in the report of the work, with what e2ed lacked for it: these are candidates for new
   actions of e2ed.
 
@@ -108,7 +111,8 @@ objects, helpers, constants and types; in the pipeline the inventory finds them,
 Code of autotests imports other directories of autotests through the path alias `autotests/*`
 (`autotests/pageObjects/pages`, `autotests/constants/<domain>`); relative paths are only for imports inside one
 directory, and in `packs` and `configurator`. A directory imported as a whole has an `index.ts`: a new file of it
-gets an export there, in the order the index keeps; a directory without `index.ts` is imported per file.
+gets an export there, in the order the index keeps (except the directory of a page: its `index.ts` exports only the
+page); a directory without `index.ts` is imported per file.
 
 - `tests`: one test per scenario, one test per file; a test implementing a scenario of a spec has the title of the
   scenario verbatim. It composes the pieces below and holds the expectations specific to its scenario. A test defines no
@@ -123,9 +127,15 @@ gets an export there, in the order the index keeps; a directory without `index.t
   wrappers), `selectors` (selectors are built only in page objects), `context` (the state of a test run is kept and read
   by actions, entity helpers and page objects), `hooks`, `configurator` and `packs` (the setup of the project).
 - `pageObjects` (`pages`, `components`): pages and their parts: selectors and methods over their elements. A file of
-  a page exports only the page itself. A page object used outside its page (imported by tests, other pages or
-  components, for example an item of a list returned to tests) goes to `pageObjects/components`, even if it is
-  rendered only on this page; parts used only inside the page object stay with it.
+  a page exports only the page itself. A page object of a part of a page is either common or page-local; to decide,
+  search the code of the application for the places that render the component (its name and its imports):
+  - common, in `pageObjects/components`: the application renders the component on several pages or inside a
+    component whose page object is common, or its page object is used outside its page (imported by tests, other
+    pages or components, for example an item of a list returned to tests), even if it is rendered only on this page;
+  - page-local, next to its page: the component is rendered only on this page, and only the page objects of this page
+    use its page object. A page with page-local parts lives in its own directory `pageObjects/pages/<Page>/`: the
+    page, its parts, and `index.ts` that exports only the page. A page-local page object that becomes needed
+    elsewhere moves to `pageObjects/components`.
 - `routes` (`pageRoutes`, `apiRoutes`): page and API routes.
 - `types`: types used in more than one file (section "Reusable types and generators"). Only files of `types` export
   types: a type used by a single file stays in it, not exported, and moves to `types` when a second file needs it.
@@ -293,6 +303,16 @@ Page objects own selectors, locators, UI actions and UI assertions.
 - One `testId` gets either a page object or a selector, not both; do not duplicate selectors.
 - Locators repeated inside a common widget in several places (a tooltip, a field) belong to one page object of this
   widget, reused everywhere.
+- A component of the application that marks its own inner elements (it calls `locator(testId, '…')` with the `testId`
+  from its props: a field, a file uploader, a checkbox, a dialog) gets its own page object (common or page-local, see
+  "Where code goes"), even if the tests use only one of its elements. The page object of the parent holds an instance
+  of it, created from the id that the parent passes to the component:
+  `readonly fileUploader = new FileUploader(getTestId(this.testId, 'FileUploader'))`, and never declares selectors of
+  the inner elements of this component (`locator(this.testId, 'FileUploader', 'Error')`). Before creating such a page
+  object, search `autotests/pageObjects` for an existing one, by the name of the component and by its test ids.
+- If the page object of the parent already declares selectors of the inner elements of such a component, new elements
+  still go to the page object of the component. The existing selectors stay (other tests use them): name them in the
+  report of the work as duplicates to remove later.
 - Page objects should not grow large: when one does, extract child page objects from it (blocks, tabs, sections:
   there almost always are some), to keep it easy to maintain and control.
 

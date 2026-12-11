@@ -51,5 +51,6 @@ e2ed-ai state <aiRunId> delete <key>
   "testTimeout", "testIdleTimeout"; other timeouts, of steps with their own timeout, waits, navigation,
   actions and assertions, work as usual): after each test, passed or not, its browser stays open,
   and the command prints the status of the test (with the summary of its error, if any) and how to attach
-  to its browser (see "e2ed-ai help browser"); run the command in the background then.`,
+  to its browser (see "e2ed-ai help browser"), or that the browser of a passed test was not published
+  (at once, or at the end of the run); run the command in the background then.`,
 };

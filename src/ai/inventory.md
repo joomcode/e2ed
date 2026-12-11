@@ -54,7 +54,11 @@ mistake of the inventory.
   a precedent often uses other words. Every precedent found goes to the implementer brief as a file path, with what
   exactly to take from it.
 - **Page objects** (`autotests/pageObjects/**`): check the methods, not only the file name: the page object may
-  exist while the method the scenario needs does not.
+  exist while the method the scenario needs does not. For an element inside a component of the application that marks
+  its own inner elements (`locator(testId, '…')` from its `testId` prop), propose the page object of this component
+  (an existing one, or a new one held by the page object of the parent), not new selectors in the page object of the
+  parent (`code-rules`, "Page object API design"). For every new page object, say whether it is common or page-local
+  and why: the places of the application that render the component (`code-rules`, "Where code goes").
 - **Entity helpers** (`autotests/entities/**`): check whether the helper accepts the options the scenario needs (a
   missing option is a smaller task than a missing helper; say which it is).
 - **Actions and mocks** (`autotests/actions`, `autotests/mocks`): an existing mock of the route the scenario needs,

@@ -64,13 +64,13 @@ from memory of what it says. The implementer and the reviewer read their own doc
 Project scripts (every project of the pipeline has these scripts; run from the project directory; their contract is
 fixed):
 
-| Script                                                  | What it does                                                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line       |
-| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; prints JSON (see phase 3) |
-| `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors      |
-| `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                      |
-| `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests and works until it is stopped; its output goes to `<runDirectory>/devStand.log`    |
+| Script                                                  | What it does                                                                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                      |
+| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; prints JSON (see phase 3)                                                                                |
+| `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                     |
+| `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                     |
+| `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …` (F0), its output goes to `<runDirectory>/devStand.log` |
 
 Besides the checks, `fastLint.mjs` may fix the files it checks, with fixes that presumably do not change the behavior of
 the code (`eslint --fix`, `prettier --write` and the like).
@@ -180,17 +180,31 @@ The project additions may forbid questions (except an invalid spec): then stop w
 2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements.
-3. Start the dev stand in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait until it
-   reports that it is ready. Remember that you started it: you stop it at the end. If it does not start because a dev
-   stand is already running (for example, its port is busy), find out whose it is:
-   `ps -ax -o pid,command | grep '[r]unLocalDevStand.mjs'` shows its process with the `aiRunId` of its run.
-   - The dev stand of this run (left running when the run was interrupted, now resumed): use it; restart it only if
-     it is unhealthy (`devStand.log`).
-   - The dev stand of another run whose `status` is `finished` or `stopped`, or whose run directory is gone: it is
-     left over; stop it (SIGTERM to that process, it stops the dev server) and start yours.
-   - The dev stand of another run with `status` `running` or `waitingForAnswer`: another pipeline may be using it
-     right now (look at `updatedAt` of its state); ask the human whether to stop it.
-   - Not a dev stand of the pipeline: report what listens on the port and ask the human; never stop it yourself.
+3. Start the dev stand in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line
+   `[devStand] ready: <url>`. Remember that you started it: you stop it at the end. The script is built on
+   `runDevStand` of e2ed, and its lines `[devStand] …` are fixed:
+   - `starting: <url> (<description>); log: <path>`: the dev stand starts; its output goes to `devStand.log`.
+   - `attempt <n> failed: <reason>` and `repair: <command>`: the server did not start; the dev stand repairs itself
+     (if the project set a repair) and starts it again.
+   - `ready: <url> (<description>)`: the dev stand is ready.
+   - `not ready: <reason>; see the log <path>`: the dev stand did not start (exit code 1); read the log.
+   - `already running: <url> (pid <pid>)`: the dev stand of this run is already working (you started it earlier, for
+     example before a context compaction); the command exits at once. Use that dev stand; restart it only if it is
+     unhealthy (`devStand.log`).
+   - `stopping the left over dev stand of run <aiRunId> (status <status>, pid <pid>)`: the dev stand of a finished or
+     stopped run held the port; it is stopped, and yours starts.
+   - `port <port> is busy: the dev stand of run <aiRunId> (status <status>, pid <pid>)`: another pipeline may be
+     using it right now (look at `updatedAt` of its state); ask the human whether to stop it (SIGTERM to the pid stops
+     the dev stand with its server).
+   - `port <port> is busy: not a dev stand of the pipeline`: first look for a left over dev stand whose run directory
+     is gone: `ps -ax -o pid,command | grep '[r]unLocalDevStand.mjs'` shows its process with the `aiRunId` of its run;
+     if the directory of that run does not exist, stop it (SIGTERM to that process) and start yours. Otherwise report
+     what listens on the port and ask the human; never stop it yourself.
+   - `stopping: <reason>`: the dev stand stops (by a signal, or when its parent process is gone); with the ending
+     `waiting for the repair to finish`, it stops only after the running command of repair, which is never
+     interrupted.
+   - `exited unexpectedly: <reason>; see the log <path>`: the server of the ready dev stand exited (exit code 1);
+     read the log and start the dev stand again.
 4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its pre-existing
    errors; save `baselineConfiguratorChanges`. From now on, no new errors may appear anywhere, and the errors of this
    feature only go away.

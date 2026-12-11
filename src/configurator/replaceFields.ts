@@ -8,7 +8,10 @@ import type {FieldReplacer} from '../types/internal';
 export const replaceFields = <Value>(value: Value, replacer: FieldReplacer): Value => {
   const valueWrapper = {'': value};
 
-  const replacedWrapper = getReplacedObject([], valueWrapper, replacer);
+  const replacedWrapper = getReplacedObject([], valueWrapper, {
+    replacedObjects: new WeakMap(),
+    replacer,
+  });
 
   return replacedWrapper[''];
 };

@@ -1,3 +1,4 @@
+export {runDevStand} from './devStand';
 export {getFullTestRunsSummary} from './getFullTestRunsSummary';
 export {getResponsesTimeline} from './getResponsesTimeline';
 /** @internal */

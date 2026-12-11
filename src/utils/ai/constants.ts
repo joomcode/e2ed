@@ -39,3 +39,11 @@ export const PLAYWRIGHT_CLI_DOCUMENT_NAME = 'playwright-cli';
  * @internal
  */
 export const MAIN_AI_DOCUMENT_NAME = 'e2ed-ai';
+
+/**
+ * Reason, printed by `e2ed-ai test` in explore mode, for a passed test whose browser was not published
+ * until the end of the run.
+ * @internal
+ */
+export const NOT_PUBLISHED_AT_END_OF_RUN_REASON =
+  'the test passed, but its browser was not published until the end of the run (for example, the worker of the test crashed)';
