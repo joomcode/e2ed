@@ -5,7 +5,12 @@ declare const jsx: JSX.Runtime;
  * @internal
  */
 export const ScreenshotDialog: JSX.Component = () => (
-  <dialog class="screenshot-dialog" id="screenshotDialog" aria-labelledby="screenshotDialogTitle">
+  <dialog
+    class="screenshot-dialog"
+    closedBy="any"
+    id="screenshotDialog"
+    aria-labelledby="screenshotDialogTitle"
+  >
     <h2 id="screenshotDialogTitle">Full size screenshot</h2>
     <div class="screenshot-dialog__main">
       <img id="screenshotDialogImage" alt="Full size screenshot" title="Full size screenshot" />
