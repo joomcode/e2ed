@@ -27,7 +27,8 @@ the command that printed this document was run from the directory of the spec.
 The spec path and the test files that implement it (from your task). If the test files were not given, find them by
 the test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files
 implement the spec, say so instead of auditing a guess. Sometimes also a diff of options `E2ED_AI_*` (see "Options of
-the scripts") and a list of changes of existing shared code (see "Changes of shared code").
+the scripts"), a list of changes of existing shared code (see "Changes of shared code") and the scenarios of the
+spec that a human excluded from this run (they have no tests by decision: not a finding).
 
 ## What to read
 

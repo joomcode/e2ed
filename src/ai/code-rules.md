@@ -468,5 +468,6 @@ The scripts of the checks of the project, run from the project directory (the di
   pipeline, only the orchestrator runs it).
 - `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
 - `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
-  scenarios of the spec without them (in the pipeline, only the orchestrator runs it). Never invent a test
+  scenarios of the spec without them (with `E2ED_SCENARIO_INDEXES`, only for the listed ones: indexes from 0,
+  separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a test
   identifier.

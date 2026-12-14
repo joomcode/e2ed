@@ -1,8 +1,8 @@
 # e2ed-ai pipeline playbook
 
 You are the orchestrator of the e2ed AI pipeline. The pipeline takes one Gherkin `.feature` spec and writes (or
-updates) e2ed autotests for all its scenarios, from stubs to green tests that passed the review: code that a human
-can merge without fixes.
+updates) e2ed autotests for its scenarios (all of them, except those a human excludes at a gate), from stubs to
+green tests that passed the review: code that a human can merge without fixes.
 
 Priorities: quality and stability of the result first, autonomy second, time and tokens last.
 
@@ -67,7 +67,7 @@ fixed):
 | Script                                                  | What it does                                                                                                                                                                                                        |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                      |
-| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; prints JSON (see phase 3)                                                                                |
+| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; with `E2ED_SCENARIO_INDEXES`, only for the listed scenarios; prints JSON (see phase 3)                   |
 | `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                     |
 | `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                     |
 | `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …` (F0), its output goes to `<runDirectory>/devStand.log` |
@@ -136,6 +136,8 @@ Keep the state complete enough to continue the run from it alone, after a contex
 - `baselineLintErrors`: the errors of `lint.mjs` at the start (phase 0);
 - `baselineConfiguratorChanges`: the output of `git status --porcelain -- autotests/configurator` at the start
   (phase 0), usually empty;
+- `excludedScenarios`: the scenarios that a human excluded from this run, with their indexes and the reasons
+  (phase 2, `append`);
 - `boundaries`: the boundary between the setup part and the action part of each test (phase 4);
 - `questions`: each question to a human and the answer (`append`);
 - `notes`: anything else needed to continue (`append`), for example paths of inventory and explore notes in the run
@@ -229,6 +231,9 @@ entity helpers, API wrappers, test data, and precedents in existing tests (by do
 the step text). In update mode, also check what the existing tests already do and what they lack.
 
 Gate: a contradiction between the spec and the code, or no way to create the test data → stop, report and ask.
+When the answer of a human excludes scenarios from this run (for example, no way to create their test data yet), they
+get no test identifiers, tags or tests: append each one, with its index (see F3), name and the reason, to
+`excludedScenarios` of the state.
 
 ### F3. Test stubs
 
@@ -251,6 +256,13 @@ For scenarios without a tag it creates test identifiers, test stub files (name, 
 components with the exact step texts and callbacks with only the comment `/* not implemented */`) and adds the tags
 to the spec; for tagged scenarios it returns the paths of their existing tests. Save the JSON to `tests` in the
 state. Then `fastLint.mjs`: no new errors; `lint.mjs`: the errors of this feature only go away.
+
+If a human excluded scenarios (`excludedScenarios`), run the script only for the other ones:
+`E2ED_SCENARIO_INDEXES="0, 1" node autotests/scripts/generateTestStubs.mjs <spec>`. The index of a scenario is its
+number among the `Scenario:` of the spec in the order of the file, from 0; indexes are separated by commas and/or
+spaces. The script handles and prints only these scenarios (tagged or not): check that the printed names are the
+scenarios you meant. An excluded scenario stays without a tag and a test, and `lint.mjs` does not require a test for
+it.
 
 ### F4. Boundary between the setup part and the action part
 
@@ -327,15 +339,15 @@ written test in explore mode, sparingly: once per page.
 
 ### F12. Review
 
-Dispatch the reviewer with the spec path and the test files (and the diff of options `E2ED_AI_*`, if you added any,
-and the changes of existing shared code from `notes` and `baselineConfiguratorChanges`, if there are any). Act on
-every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion (or ask whether the
-spec is incomplete), reorder `reordered`, move `low-level` code into page objects, replace or move `playwright-api`
-calls, extract the `extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code,
-fix `mock-body` mocks, revert a `shared-change` change or turn it into an addition, and narrow or remove an
-`option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`, the test run (F11)
-and a full review again, until the review comes back with no findings at all. Never replace the review with your own
-reading of the diff.
+Dispatch the reviewer with the spec path and the test files (and the excluded scenarios with the reasons, if any,
+the diff of options `E2ED_AI_*`, if you added any, and the changes of existing shared code from `notes` and
+`baselineConfiguratorChanges`, if there are any). Act on every finding: implement `missing` and `partial`, remove
+`extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`, move `low-level`
+code into page objects, replace or move `playwright-api` calls, extract the `extract-to-page-object` sequences and
+the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change` change or
+turn it into an addition, and narrow or remove an `option-scope` option (an implementer for code, you only for
+trivial fixes). Then `fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no
+findings at all. Never replace the review with your own reading of the diff.
 
 ### F13. Finish
 
@@ -348,16 +360,17 @@ reading of the diff.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand and every process you started.
 5. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
-   status, the changed files, the questions asked and the assumptions made, anything left undone and why, and the run
-   directory. Two more blocks, when not empty: **changes of shared code**: for each changed existing symbol that is used
-   outside the files of this feature, what changed and why, and the tests that use it, directly or through other page
-   objects and helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline
-   did not run these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left
-   unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options
-   `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a new option the diff of
-   the script or the pack. Nothing is committed. If the run is not finished, tell the human how to continue it: run this
-   pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run instead, ask for a new run
-   (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
+   status, the changed files, the questions asked and the assumptions made, anything left undone and why (including
+   `excludedScenarios`), and the run directory. Two more blocks, when not empty: **changes of shared code**: for each
+   changed existing symbol that is used outside the files of this feature, what changed and why, and the tests that
+   use it, directly or through other page objects and helpers (file and test identifier), found by searching the code,
+   not from memory; say that the pipeline did not run these tests and CI will. And **noticed**: bugs and suspicious
+   things in other tests and code, left unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"):
+   where, and what e2ed lacked. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value,
+   why, and for a new option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell
+   the human how to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run
+   instead, ask for a new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not
+   offer it to the human.
 
 ## Update mode
 
