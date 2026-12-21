@@ -6,6 +6,8 @@ import {generalLog, writeLogsToFile} from '../generalLog';
 
 import type {EndTestRunEvent, UtcTimeInMs} from '../../types/internal';
 
+import {test as playwrightTest} from '@playwright/test';
+
 type Options = Omit<EndTestRunEvent, 'utcTimeInMs'>;
 
 /**
@@ -28,12 +30,15 @@ export const afterTest = async (options: Options): Promise<void> => {
     await writeLogsToFile();
 
     throw error;
-  } finally {
-    const testRunEvent = getTestRunEvent(options.runId);
+  }
 
-    if (testRunEvent.status === TestRunStatus.Skipped) {
-      // eslint-disable-next-line no-unsafe-finally
-      throw new Error(`Skipped test "${testRunEvent.name}" should be failed in Playwright`);
-    }
+  const testRunEvent = getTestRunEvent(options.runId);
+
+  if (testRunEvent.status === TestRunStatus.Skipped) {
+    const {skipReason} = testRunEvent.options.meta as Readonly<Record<string, unknown>>;
+
+    // The test function of a skipped test was not run, so it ends in Playwright as skipped
+    // (with a `skip` annotation): Playwright does not retry it, and reporters get `skipped`.
+    playwrightTest.skip(true, typeof skipReason === 'string' ? skipReason : undefined);
   }
 };
