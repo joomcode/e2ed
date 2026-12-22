@@ -1,4 +1,4 @@
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
 
 import {
   ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY,
@@ -7,7 +7,6 @@ import {
 } from '../../constants/internal';
 
 import {assertValueIsDefined} from '../asserts';
-import {cloneWithoutUndefinedProperties} from '../clone';
 import {requireTypescript} from '../require';
 import {getProjectSettings} from '../userland';
 
@@ -71,9 +70,20 @@ export const getCompilerOptions = (): Return => {
   }
 
   const compilerOptions: CompilerOptions = {...frozenCompilerOptions};
-  const {baseUrl, lib, paths} = tsConfigOfProject.compilerOptions;
+  const {baseUrl = '.', lib, paths} = tsConfigOfProject.compilerOptions;
 
-  Object.assign(compilerOptions, cloneWithoutUndefinedProperties({baseUrl, paths}));
+  // `baseUrl` itself is not passed: with it, TypeScript resolves Node modules (like `events`)
+  // to the directories of the application with the same names (like `src/events`).
+  if (paths) {
+    const absoluteBaseUrl = resolve(ABSOLUTE_PATH_TO_PROJECT_ROOT_DIRECTORY, baseUrl);
+
+    compilerOptions.paths = Object.fromEntries(
+      Object.entries(paths).map(([alias, aliasPaths]) => [
+        alias,
+        aliasPaths.map((aliasPath) => resolve(absoluteBaseUrl, aliasPath)),
+      ]),
+    );
+  }
 
   if (lib) {
     compilerOptions.lib = lib.map((name) => `lib.${name.toLowerCase()}.d.ts`);
