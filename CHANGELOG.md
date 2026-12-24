@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.23.3](https://github.com/joomcode/e2ed/tree/v0.23.3) (2026-12-24)
+
+[Full Changelog](https://github.com/joomcode/e2ed/compare/v0.23.2...v0.23.3)
+
+- [Merge pull request #152 from joomcode/feat/e2ed-ai-metrics](https://github.com/joomcode/e2ed/commit/00348574319aae29fe4988c73ef84dc579af9f96) ([uid11](https://github.com/uid11))
+
+  feat: add metrics for `e2ed-ai`
+
+- [chore: update Playwright to 1.66.1; update devDependencies](https://github.com/joomcode/e2ed/commit/da9f5f5c17af958d290915532472418dab0d08d4) ([uid11](https://github.com/uid11))
+- [tests: add more tests on `e2ed-ai`](https://github.com/joomcode/e2ed/commit/46ad1c0c281bfd30fb74708027af3ab61d9146ac) ([uid11](https://github.com/uid11))
+- [fix: add `keepTmpDirectory` mechanics](https://github.com/joomcode/e2ed/commit/f3b155a9a20399d143e4c464930e7f704c2d73c7) ([uid11](https://github.com/uid11))
+- [feat: add `dev-stand.md` AI doc](https://github.com/joomcode/e2ed/commit/dcc8b8a961cc25efe0f166bf9d0e7b15444d4cf0) ([uid11](https://github.com/uid11))
+- [fix: do not compile unnecessary files](https://github.com/joomcode/e2ed/commit/c2434c990779cb5f78c750c873f316f10f3f31f8) ([uid11](https://github.com/uid11))
+- [docs: describe `e2ed-ai` in `README.md`](https://github.com/joomcode/e2ed/commit/f045010145a57c2455438b4adf1b8f3f8d714785) ([uid11](https://github.com/uid11))
+- [feat: support `E2ED_SCENARIO_INDEXES` variable](https://github.com/joomcode/e2ed/commit/69d7fed118314eda11bbdf605b8d299a48deb007) ([uid11](https://github.com/uid11))
+- [fix: bug with `waitForAllRequestsComplete`](https://github.com/joomcode/e2ed/commit/d448f965467f7b23724f26461b98c5fa8b74a2a0) ([uid11](https://github.com/uid11))
+
 ## [v0.23.2](https://github.com/joomcode/e2ed/tree/v0.23.2) (2026-12-11)
 
 [Full Changelog](https://github.com/joomcode/e2ed/compare/v0.23.1...v0.23.2)
