@@ -1,20 +1,24 @@
-import {copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 
-import {getAiDocumentsDirectory} from './getAiDocumentsDirectory';
 import {getClaudeConfigDirectory} from './getClaudeConfigDirectory';
 import {getE2edDirectory} from './getE2edDirectory';
-import {getInstallFiles} from './getInstallFiles';
+import {getFilesToInstall} from './getFilesToInstall';
 import {readPackageVersion} from './readPackageVersion';
 
 type InstallInfo = Readonly<Record<string, unknown>>;
 
-const helpText = `e2ed-install-ai: installs AI pipeline of e2ed (skills and agents of Claude Code).
+const howToRunText =
+  'Run the pipeline by "/e2ed-ai <path to .feature file>" in Claude Code or by "$e2ed-ai <path to .feature file>" in Codex.';
+
+const helpText = `e2ed-install-ai: installs AI pipeline of e2ed (skills and agents) for Claude Code and for Codex.
 Run it from the directory of the project with e2ed (or any directory inside it):
   npx e2ed-install-ai
 It puts pointers (skills "e2ed-ai", "e2ed-locators", agents "e2ed-ai-implementer", "e2ed-ai-reviewer")
-to the configuration directory of Claude Code ("CLAUDE_CONFIG_DIR" or "~/.claude"), overwriting the previous installation.
-Then run the pipeline in Claude Code by "/e2ed-ai <path to .feature file>".
+to the directories of both, overwriting the previous installation (it does not check which of them you use):
+  Claude Code: skills and agents to its configuration directory ("CLAUDE_CONFIG_DIR" or "~/.claude");
+  Codex: skills to "~/.agents/skills", agents to "agents" of its configuration directory ("CODEX_HOME" or "~/.codex").
+${howToRunText}
 Options:
   --help, -h  print this help (nothing is installed)
 `;
@@ -35,7 +39,7 @@ const readInstallInfo = (path: string): InstallInfo | undefined => {
 };
 
 /**
- * Installs pointers of AI pipeline (skills and agents) to the configuration directory of Claude Code,
+ * Installs pointers of AI pipeline (skills and agents) for Claude Code and for Codex (always for both),
  * overwriting previous installation; returns exit code.
  * With `--help` (or `-h`) prints help, and with unknown arguments prints error, without installation.
  * Pointers are stable between versions of e2ed: they run `e2ed-ai doc` from e2ed of the project.
@@ -57,24 +61,20 @@ export const installAi = (args: readonly string[]): number => {
   }
 
   try {
-    const configDirectory = getClaudeConfigDirectory();
-    const sourceDirectory = join(getAiDocumentsDirectory(), 'install');
-    const installInfoPath = join(configDirectory, 'skills', 'e2ed-ai', 'install.json');
+    const installInfoPath = join(getClaudeConfigDirectory(), 'skills', 'e2ed-ai', 'install.json');
     const previousInstallInfo = readInstallInfo(installInfoPath);
-    const files = getInstallFiles(sourceDirectory);
+    const {claude, codex} = getFilesToInstall();
+    const files = [...claude, ...codex];
 
-    for (const file of files) {
-      const targetPath = join(configDirectory, file);
-
-      mkdirSync(dirname(targetPath), {recursive: true});
-      copyFileSync(join(sourceDirectory, file), targetPath);
+    for (const {path, text} of files) {
+      mkdirSync(dirname(path), {recursive: true});
+      writeFileSync(path, text);
     }
 
     const installInfo = {
-      configDirectory,
       e2edDirectory: getE2edDirectory(),
       e2edVersion: readPackageVersion(getE2edDirectory()),
-      files,
+      files: files.map(({path}) => path),
       installedAt: new Date().toISOString(),
       nodeVersion: process.version,
       platform: process.platform,
@@ -84,12 +84,15 @@ export const installAi = (args: readonly string[]): number => {
     writeFileSync(installInfoPath, `${JSON.stringify(installInfo, null, 2)}\n`);
 
     const lines = [
-      `AI pipeline of e2ed ${installInfo.e2edVersion} is installed to "${configDirectory}":`,
-      ...files.map((file) => `- ${file}`),
+      `AI pipeline of e2ed ${installInfo.e2edVersion} is installed.`,
+      'For Claude Code:',
+      ...claude.map(({path}) => `- ${path}`),
+      'For Codex:',
+      ...codex.map(({path}) => `- ${path}`),
       previousInstallInfo === undefined
         ? 'There was no previous installation.'
         : `Previous installation (overwritten): ${JSON.stringify(previousInstallInfo)}`,
-      'Run the pipeline in Claude Code by "/e2ed-ai <path to .feature file>".',
+      howToRunText,
       '',
     ];
 

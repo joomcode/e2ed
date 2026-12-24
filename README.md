@@ -16,7 +16,8 @@ E2E testing framework over [Playwright](https://playwright.dev/).
 Tests are written in TypeScript, using explicit dependencies and the concept of page objects.
 After the run, a detailed HTML report and a summary lite report in JSON format are generated.
 
-`e2ed` also includes an [AI pipeline](#ai-pipeline) that writes autotests by Gherkin specs in Claude Code.
+`e2ed` also includes an [AI pipeline](#ai-pipeline) that writes autotests by Gherkin specs in Claude Code or
+Codex.
 
 ## Contents
 
@@ -41,6 +42,7 @@ After the run, a detailed HTML report and a summary lite report in JSON format a
   - [Requirements](#requirements)
   - [Install the pipeline](#install-the-pipeline)
   - [Run](#run)
+  - [Rights in Codex](#rights-in-codex)
   - [Run directory](#run-directory)
   - [Data and privacy](#data-and-privacy)
   - [Connecting a project](#connecting-a-project)
@@ -524,21 +526,21 @@ If the variable is not set, the default value of `16` is used.
 
 `e2ed` includes an AI pipeline that writes e2ed autotests by Gherkin specs (`.feature` files): it takes one spec and
 gives green tests that passed a review, with all supporting code (page objects, routes, API wrappers, entity
-helpers, locators in the application code), ready for a pull request. The pipeline runs in Claude Code and gets all
-its instructions from `e2ed` of the project, so it is updated together with `e2ed`.
+helpers, locators in the application code), ready for a pull request. The pipeline runs in Claude Code or in Codex
+and gets all its instructions from `e2ed` of the project, so it is updated together with `e2ed`.
 
 ### Quick start
 
 1. Connect the project to the pipeline once (see [Connecting a project](#connecting-a-project)): a project initialized
    by `npx e2ed-init` already has the pack `autotests/packs/ai.ts`, and the project adds five scripts.
 2. Install the pipeline on the computer once: `npx e2ed-install-ai`.
-3. In Claude Code, run `/e2ed-ai autotests/specs/<name>.feature`.
+3. Run `/e2ed-ai autotests/specs/<name>.feature` in Claude Code or `$e2ed-ai autotests/specs/<name>.feature` in Codex.
 4. Answer the questions of the pipeline, if it asks any. At the end, read its report, review the changes and commit
    them yourself.
 
 ### How it works
 
-The pipeline is a playbook for the main agent of Claude Code (the orchestrator) and two subagents: the implementer
+The pipeline is a playbook for the main agent of the session (the orchestrator) and two subagents: the implementer
 writes code (one layer of supporting code or one test file per task), the reviewer checks the tests against the spec.
 
 The playbook has 14 phases, `F0`–`F13`; here they are grouped into 9 stages (the phases of each stage are in
@@ -587,7 +589,8 @@ Ground rules of the pipeline:
 
 ### Requirements
 
-- Claude Code (the CLI, the desktop application or an IDE extension).
+- Claude Code or Codex (the CLI, the desktop application or an IDE extension). Codex needs more rights than its sandbox
+  gives by default (see [Rights in Codex](#rights-in-codex)).
 - `e2ed` 0.23.2 or later in the project (with `runDevStand`), with the browsers of Playwright
   (`npx e2ed-install-browsers`); the tests run locally, not in docker.
 - A project connected to the pipeline (see [Connecting a project](#connecting-a-project)): the pack `autotests/packs/ai.ts` and five project
@@ -603,31 +606,43 @@ Install the pipeline once on the computer, from any project with `e2ed`:
 npx e2ed-install-ai
 ```
 
-It puts to the configuration directory of Claude Code (`CLAUDE_CONFIG_DIR` or `~/.claude`):
+It always installs the pipeline both for Claude Code and for Codex, whichever of them you use:
 
 - the skill `e2ed-ai`: the pipeline itself;
 - the skill `e2ed-locators`: the rules of placing locators in the application code, for any work with locators,
   not only in the pipeline;
 - the agents `e2ed-ai-implementer` and `e2ed-ai-reviewer`: the subagents of the pipeline.
 
+|             | Skills                                                    | Agents                                                   |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| Claude Code | `skills` of `CLAUDE_CONFIG_DIR` (by default, `~/.claude`) | `agents/*.md` of the same directory                      |
+| Codex       | `~/.agents/skills`                                        | `agents/*.toml` of `CODEX_HOME` (by default, `~/.codex`) |
+
 These files are only stable pointers: each of them runs `e2ed-ai doc <document>` from the directory of the spec (or
 of the project), so all instructions are taken from `e2ed` of the project in which they work. After updating `e2ed`
 there is no need to reinstall, and one installation serves all projects of the computer, each with its own version of
-`e2ed`. A repeated installation (from any project) overwrites the same files. The list of installed files, the
-version of `e2ed` and the time of installation are in `skills/e2ed-ai/install.json`; to uninstall, delete these files.
+`e2ed`. A repeated installation (from any project) overwrites the same files. The list of all installed files (for
+both), the version of `e2ed` and the time of installation are in `skills/e2ed-ai/install.json` of the configuration
+directory of Claude Code; to uninstall, delete these files.
 `npx e2ed-install-ai --help` prints help and installs nothing.
 
 ### Run
 
-In Claude Code, run the skill with the path to the spec:
+Run the skill with the path to the spec, in Claude Code:
 
 ```text
 /e2ed-ai autotests/specs/search.feature
 ```
 
-or ask in words ("write autotests by the spec …"): Claude Code runs the skill itself. The path is relative to the
-current directory of the session or absolute; the session may be started anywhere, the pipeline works in the project
-of the spec.
+in Codex:
+
+```text
+$e2ed-ai autotests/specs/search.feature
+```
+
+In Claude Code you can also ask in words ("write autotests by the spec …"): it runs the skill itself. In Codex, name the
+skill as above: its model may not find the skill by a request in words. The path is relative to the current directory of
+the session or absolute; the session may be started anywhere, the pipeline works in the project of the spec.
 
 - On the first run in a project, the pipeline asks where the useful local resources are (for example, a local copy
   of the backend repository) and whatever the project additions ask, and writes the answers to the local additions
@@ -635,8 +650,8 @@ of the spec.
 - When the pipeline asks a question, the run waits for the answer (status `waitingForAnswer`); the dev stand keeps
   running.
 - An interrupted run (a closed session, a context compaction, a stop) is continued by running the pipeline again for
-  the same spec: `/e2ed-ai <spec>` continues the last unfinished run of this spec from its phase, by its state. To
-  start a new run instead, ask for it: `/e2ed-ai <spec> --new`.
+  the same spec: `/e2ed-ai <spec>` (`$e2ed-ai <spec>` in Codex) continues the last unfinished run of this spec from its
+  phase, by its state. To start a new run instead, ask for it: `/e2ed-ai <spec> --new` (`$e2ed-ai <spec> --new`).
 - At the end the pipeline reports: the tests and their status, the changed files, the questions and the answers,
   the assumptions and deviations from the spec, the excluded scenarios, what was not done and why, the changes of
   shared code and the tests that use it, places that use Playwright directly (what `e2ed` lacked), noticed problems
@@ -644,6 +659,17 @@ of the spec.
 
 The dev stand and the browsers of the pipeline are background processes of the session: the pipeline stops them at
 the end, and the dev stand stops itself when the session ends.
+
+### Rights in Codex
+
+By default, Codex runs commands in a sandbox (`workspace-write`), and the pipeline cannot work in it: there is no
+network and no ports on `localhost` (so no dev stand), Chromium does not start, and only the opened directory and the
+temporary directories are writable. Access to the network is not enough: exploring by `playwright-cli` writes to the cache
+of Playwright in the home directory, and the project scripts may write outside the opened directory (for example,
+install the dependencies of a monorepo).
+
+So run the pipeline with full access, or approve its commands to run outside the sandbox. The subagents get the rights
+of the session.
 
 ### Run directory
 
@@ -661,7 +687,7 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 ### Data and privacy
 
 The base pipeline sends nothing anywhere by itself: its commands work with local files, the local dev stand and the
-browsers of the tests (the agents of Claude Code send what they read to the model, as any work in Claude Code).
+browsers of the tests (the agents send what they read to the model, as any work in Claude Code or Codex).
 Requests to external systems are made only by the project: its scripts (for example, `generateTestStubs.mjs` may create
 cases in a test management system), its pack and its dev stand (for example, the backend of the application). The run
 directory stays on the computer and is not committed.
@@ -792,8 +818,9 @@ Settings of the pipeline that additions may change:
 
 - **models and effort of the agents**: by default the implementer and the reviewer use the model of the session; a line
   in the project or local additions of `e2ed-ai` like "Call the implementer and the reviewer with model `sonnet`"
-  makes the orchestrator pass it to each agent call (only the aliases `opus`, `sonnet`, `haiku`, `fable`); the model of
-  the orchestrator is the model of the session;
+  makes the orchestrator pass it to each agent call (in Claude Code, only the aliases `opus`, `sonnet`, `haiku`, `fable`;
+  Codex has its own names of models, so say in the line which of the two it is for); the model of the orchestrator is
+  the model of the session;
 - **the budget of test runs** (16 by default);
 - **questions**: a project may forbid them (then the pipeline stops with a report instead of asking, except for an
   invalid spec).
@@ -857,8 +884,11 @@ describes each of them.
 
 ### Troubleshooting
 
-- **There is no skill `/e2ed-ai` in Claude Code**: install the pipeline (`npx e2ed-install-ai`) into the configuration
-  directory that Claude Code uses (`CLAUDE_CONFIG_DIR`, if it is set, or `~/.claude`), and start a new session.
+- **There is no skill `e2ed-ai` in Claude Code or Codex**: install the pipeline (`npx e2ed-install-ai`) with the same
+  `CLAUDE_CONFIG_DIR` and `CODEX_HOME` that they use (if these variables are set), and start a new session. For Codex,
+  `e2ed` must be newer than 0.23.3.
+- **In Codex, the dev stand or the browser does not start, or there is no network**: the commands run in the sandbox (see
+  [Rights in Codex](#rights-in-codex)).
 - **The skill reports that the module `e2ed/bin/ai` is not found or not exported**: `e2ed` is not installed in the
   project of the spec, or it is older than 0.22.1, or the project uses Yarn Plug'n'Play: install or update `e2ed`.
 - **A test run fails with `Executable doesn't exist at …`**: the browsers of Playwright are not installed:
@@ -878,14 +908,16 @@ describes each of them.
 - **All tests fail with navigation timeouts**: the dev stand is not up, or it compiles the pages for the first time;
   check `devStand.log` and open the page once (for example, with `curl`).
 - **The pipeline continues an old run instead of starting a new one**: an unfinished run of the spec (status
-  `running` or `waitingForAnswer`) is continued by default; ask for a new run (`/e2ed-ai <spec> --new`).
+  `running` or `waitingForAnswer`) is continued by default; ask for a new run (`/e2ed-ai <spec> --new` in Claude Code,
+  `$e2ed-ai <spec> --new` in Codex).
 - **The pipeline does not follow an addition**: print the document with all its layers (`e2ed-ai doc <document>`, see
   [Command `e2ed-ai`](#command-e2ed-ai)) and check that the addition is there; an addition without a base document (for
   example, after a rename) is reported as a warning.
 
 ### Limitations
 
-- Only Claude Code for now.
+- Only Claude Code and Codex. The pipeline was developed and checked in Claude Code; a full run in Codex is not checked
+  yet.
 - Only plain scenarios of a spec (`Scenario:`); `Scenario Outline` and scenarios inside `Rule:` are not supported.
 - One test per scenario and one test per file.
 - The tests of the pipeline run locally, on a dev stand started by the project script.

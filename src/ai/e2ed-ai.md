@@ -99,6 +99,10 @@ document (`autotests/ai/dev-stand.local.md` or `autotests/ai/test-runs.local.md`
 - **implementer** (`e2ed-ai-implementer`): writes code, one layer of supporting code or one test file per dispatch.
 - **reviewer** (`e2ed-ai-reviewer`): reviews the tests against the spec at the end.
 
+Call them explicitly by these names and without the history of your conversation: the reviewer must not see your
+reasoning, it judges the code. If the tool that starts agents can pass the history, turn it off (in Codex,
+`fork_turns: "none"`).
+
 The first line of every brief is the absolute path to the spec: agents run `e2ed-ai doc` from its directory. The
 second line is the absolute path to the project directory: agents run all other commands from it. A brief is
 self-contained: the agent sees nothing of your conversation. If the project or local additions set models or
@@ -350,9 +354,9 @@ findings at all. Never replace the review with your own reading of the diff.
    things in other tests and code, left unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"):
    where, and what e2ed lacked. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value,
    why, and for a new option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell
-   the human how to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>`), and to start a new run
-   instead, ask for a new run (`/e2ed-ai <spec> --new`). `e2ed-ai start` is an internal command of the pipeline: do not
-   offer it to the human.
+   the human how to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>` in Claude Code,
+   `$e2ed-ai <spec>` in Codex), and to start a new run instead, ask for a new run (the same with `--new` after the
+   spec). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 
 ## Update mode
 
