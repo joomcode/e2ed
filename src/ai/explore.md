@@ -1,10 +1,12 @@
 # Exploring a page in the browser of a test
 
 A test run in explore mode keeps its browser open, so you can work with the page exactly as the test sees it: with its
-user, test data, configuration, browser state and mocks. No reading of source and no plain browser give these facts.
-Use it to see how the application behaves in the state that a test creates, to find locators, to investigate a failure.
-This document is for any agent; what only the AI pipeline does is in the last section. All commands are run from the
-project directory. A run of `e2ed-ai` (`aiRunId`), the stand and the ways to run tests are in the document `test-runs`.
+user, test data, configuration, browser state and mocks. No reading of source and no plain browser give these facts. Use
+it to see how the application behaves in the state that a test creates, to find locators, to investigate a failure. This
+document is for any agent; what only the AI pipeline does is in the last section. You are in the pipeline only if you
+follow its playbook (the document `e2ed-ai`, the skill `/e2ed-ai`); otherwise skip that section. All commands are run
+from the project directory. A run of `e2ed-ai` (`aiRunId`), the stand and the ways to run tests are in the document
+`test-runs`.
 
 ## How it works
 

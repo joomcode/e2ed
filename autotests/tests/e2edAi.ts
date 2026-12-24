@@ -1,10 +1,10 @@
 /* eslint-disable max-lines */
 
-import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {test} from 'autotests';
-import {createAiProject, runAi} from 'autotests/utils';
+import {createAiProject, runAi, runNode} from 'autotests/utils';
 import * as e2edRoot from 'e2ed';
 import {expect} from 'e2ed';
 import * as e2edActions from 'e2ed/actions';
@@ -54,6 +54,7 @@ const createTestRun = ({
 /* eslint-enable sort-keys */
 
 const entityId = '0123456789abcdef01234567';
+const waitingTimeoutInMs = 2_000;
 
 /**
  * Get UTC time in milliseconds by the time of day (on the same day).
@@ -358,6 +359,32 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
     ).match(
       /requires the name[\s\S]*requires the name[\s\S]*only together with "--explore"[\s\S]*Usage: e2ed-ai test/,
     );
+
+    const tmpDirectory = join(projectDirectory, 'autotests/reports/tmp');
+
+    // the directory of another working run of e2ed, so `e2ed-ai test` waits and does not start e2ed
+    mkdirSync(tmpDirectory);
+    mkdirSync(join(projectDirectory, 'autotests/packs'));
+    writeFileSync(join(projectDirectory, 'autotests/packs/ai.ts'), '');
+
+    const waitingTest = runNode(
+      projectDirectory,
+      ['-e', "require('e2ed/bin/ai')", '--', 'test', aiRunId, 'autotests/packs/ai.ts'],
+      {timeoutInMs: waitingTimeoutInMs},
+    );
+
+    await expect(
+      [
+        waitingTest.stdout,
+        existsSync(tmpDirectory),
+        existsSync(join(start.runDirectory, 'tests-01')),
+      ],
+      'test waits for the end of another run of e2ed in the project',
+    ).eql([
+      'Another run of e2ed works in this project (the directory "autotests/reports/tmp" exists): waiting for its end\n',
+      true,
+      false,
+    ]);
 
     const browserVersion = runAi(specDirectory, 'browser', aiRunId, '--version');
 

@@ -2,8 +2,9 @@
 
 The dev stand is the application of the project started on this computer for e2ed tests: the tests run by `e2ed-ai test`
 open its pages, and it shows the changes of the application code of this working copy. This document is for any agent
-that needs a dev stand; what only the AI pipeline does is in the last section. All commands are run from the project
-directory (the directory that contains `autotests`), `e2ed-ai <subcommand>` means
+that needs a dev stand; what only the AI pipeline does is in the last section. You are in the pipeline only if you
+follow its playbook (the document `e2ed-ai`, the skill `/e2ed-ai`); otherwise skip that section. All commands are run
+from the project directory (the directory that contains `autotests`), `e2ed-ai <subcommand>` means
 `node -e "require('e2ed/bin/ai')" -- <subcommand>`.
 
 ## Starting

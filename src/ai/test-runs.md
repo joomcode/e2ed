@@ -1,8 +1,9 @@
 # Running e2ed tests on a local or deployed stand and reading their results
 
 How to run tests by `e2ed-ai test` and how to read a failure, including the reports of CI. This document is for any
-agent that runs tests; what only the AI pipeline does is in the last section. All commands are run from the project
-directory (the directory that contains `autotests`), `e2ed-ai <subcommand>` means
+agent that runs tests; what only the AI pipeline does is in the last section. You are in the pipeline only if you follow
+its playbook (the document `e2ed-ai`, the skill `/e2ed-ai`); otherwise skip that section. All commands are run from the
+project directory (the directory that contains `autotests`), `e2ed-ai <subcommand>` means
 `node -e "require('e2ed/bin/ai')" -- <subcommand>`.
 
 ## A run of e2ed-ai

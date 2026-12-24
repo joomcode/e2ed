@@ -25,7 +25,7 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
   const install = (...args: readonly string[]): ReturnType<typeof runNode> =>
     runNode(projectDirectory, [join(e2edDirectory, 'bin', 'installAi.js'), ...args], {
-      [claudeConfigDirectoryVariableName]: configDirectory,
+      env: {[claudeConfigDirectoryVariableName]: configDirectory},
     });
 
   try {
