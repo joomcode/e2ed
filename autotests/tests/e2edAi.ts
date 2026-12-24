@@ -1,10 +1,10 @@
 /* eslint-disable max-lines */
 
-import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {test} from 'autotests';
-import {createAiProject, runAi} from 'autotests/utils';
+import {createAiProject, runAi, runNode} from 'autotests/utils';
 import * as e2edRoot from 'e2ed';
 import {expect} from 'e2ed';
 import * as e2edActions from 'e2ed/actions';
@@ -54,6 +54,7 @@ const createTestRun = ({
 /* eslint-enable sort-keys */
 
 const entityId = '0123456789abcdef01234567';
+const waitingTimeoutInMs = 2_000;
 
 /**
  * Get UTC time in milliseconds by the time of day (on the same day).
@@ -193,8 +194,15 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       runAi(specDirectory, 'doc', 'unknown').stderr,
       'doc with unknown name is an error with available documents',
     ).contains(
-      'available documents: api, code-rules, e2ed-ai, explore, implementer, inventory, locators, playwright-cli, reviewer, test-runs',
+      'available documents: api, code-rules, dev-stand, e2ed-ai, explore, implementer, inventory, locators, playwright-cli, reviewer, test-runs',
     );
+
+    const documentsList = runAi(specDirectory, 'doc').stdout.trim().split('\n').slice(1);
+
+    await expect(
+      documentsList.length > 0 && documentsList.every((line) => /^- [a-z\d-]+: \S/.test(line)),
+      'doc without name prints the list of documents with titles',
+    ).ok();
 
     writeFileSync(
       join(projectDirectory, 'autotests/ai/reviewer.md'),
@@ -250,6 +258,27 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       runAi(specDirectory, 'doc', 'playwright-cli').stdout,
       'base layer of playwright-cli document is the skill from Playwright',
     ).contains('name: playwright-cli');
+
+    const outsideRun = JSON.parse(runAi(specDirectory, 'start').stdout) as Readonly<{
+      aiRunId: string;
+      runDirectory: string;
+      state: Readonly<Record<string, unknown>>;
+    }>;
+
+    await expect(
+      [
+        outsideRun.state['status'],
+        'specPath' in outsideRun.state,
+        existsSync(join(outsideRun.runDirectory, 'state.json')),
+        existsSync(join(projectDirectory, 'autotests/ai/e2ed-ai.local.md')),
+      ],
+      'start without spec creates run outside the pipeline, without spec and local additions',
+    ).eql(['running', false, true, false]);
+
+    await expect(
+      runAi(specDirectory, 'start', '--new').stderr,
+      'start without spec does not take --new',
+    ).contains('Usage: e2ed-ai start');
 
     const start = JSON.parse(runAi(specDirectory, 'start', 'main.feature').stdout) as Readonly<{
       aiRunId: string;
@@ -316,6 +345,46 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       runAi(specDirectory, 'test', aiRunId, 'main.ts').stderr,
       'test requires the pack ai.ts',
     ).contains('There is no pack "autotests/packs/ai.ts"');
+
+    const stopFlagErrors = [
+      ['--explore', 'main.ts', '--stop-before-step'],
+      ['--explore', '--stop-before-step', '"\\ ', 'main.ts'],
+      ['--stop-before-step', 'Step', 'main.ts'],
+      ['--explore', '--stop-before-step', 'Step'],
+    ].map((args) => runAi(specDirectory, 'test', aiRunId, ...args).stderr);
+
+    await expect(
+      stopFlagErrors.join('\n'),
+      'test requires a step name, explore mode and test files for --stop-before-step',
+    ).match(
+      /requires the name[\s\S]*requires the name[\s\S]*only together with "--explore"[\s\S]*Usage: e2ed-ai test/,
+    );
+
+    const tmpDirectory = join(projectDirectory, 'autotests/reports/tmp');
+
+    // the directory of another working run of e2ed, so `e2ed-ai test` waits and does not start e2ed
+    mkdirSync(tmpDirectory);
+    mkdirSync(join(projectDirectory, 'autotests/packs'));
+    writeFileSync(join(projectDirectory, 'autotests/packs/ai.ts'), '');
+
+    const waitingTest = runNode(
+      projectDirectory,
+      ['-e', "require('e2ed/bin/ai')", '--', 'test', aiRunId, 'autotests/packs/ai.ts'],
+      {timeoutInMs: waitingTimeoutInMs},
+    );
+
+    await expect(
+      [
+        waitingTest.stdout,
+        existsSync(tmpDirectory),
+        existsSync(join(start.runDirectory, 'tests-01')),
+      ],
+      'test waits for the end of another run of e2ed in the project',
+    ).eql([
+      'Another run of e2ed works in this project (the directory "autotests/reports/tmp" exists): waiting for its end\n',
+      true,
+      false,
+    ]);
 
     const browserVersion = runAi(specDirectory, 'browser', aiRunId, '--version');
 

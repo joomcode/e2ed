@@ -3,6 +3,8 @@ import {mkdirSync, mkdtempSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 
+type Options = Readonly<{env?: Readonly<Record<string, string>>; timeoutInMs?: number}>;
+
 type Result = Readonly<{exitCode: number | null; stderr: string; stdout: string}>;
 
 /**
@@ -30,17 +32,19 @@ export const createAiProject = (): string => {
 };
 
 /**
- * Runs Node.js with arguments in the specified directory (with additional environment variables).
+ * Runs Node.js with arguments in the specified directory (with additional environment variables);
+ * after the timeout (if any), the process is stopped by `SIGTERM`.
  */
 export const runNode = (
   cwd: string,
   args: readonly string[],
-  env: Readonly<Record<string, string>> = {},
+  {env, timeoutInMs}: Options = {},
 ): Result => {
   const {status, stderr, stdout} = spawnSync(process.execPath, args, {
     cwd,
     encoding: 'utf8',
     env: {...process.env, ...env},
+    timeout: timeoutInMs,
   });
 
   return {exitCode: status, stderr, stdout};

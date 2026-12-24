@@ -47,7 +47,8 @@ export const findPortsOwner = (
       info.ports.some((port) => ports.includes(port)) &&
       (isProcessAlive(info.pid) || isProcessAlive(info.serverPid))
     ) {
-      return {info, status: getStatus(runDirectory)};
+      // the file may be in the directory of another run that uses this dev stand
+      return {info, status: getStatus(join(runsDirectory, info.aiRunId))};
     }
   }
 

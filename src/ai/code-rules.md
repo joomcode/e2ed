@@ -207,8 +207,8 @@ page); a directory without `index.ts` is imported per file.
 - `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
   other packs.
 - `specs`: the Gherkin specs (`.feature`) that tests implement.
-- `reports`: the output of the runs (reports of e2ed, screenshots, traces; in the pipeline, also its run
-  directories), ignored by git: never commit it.
+- `reports`: the output of the runs (reports of e2ed, screenshots, traces, the run directories of
+  `e2ed-ai`), ignored by git: never commit it.
 
 ## API wrapper contracts
 
@@ -468,5 +468,6 @@ The scripts of the checks of the project, run from the project directory (the di
   pipeline, only the orchestrator runs it).
 - `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
 - `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
-  scenarios of the spec without them (in the pipeline, only the orchestrator runs it). Never invent a test
+  scenarios of the spec without them (with `E2ED_SCENARIO_INDEXES`, only for the listed ones: indexes from 0,
+  separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a test
   identifier.

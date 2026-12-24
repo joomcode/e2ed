@@ -41,9 +41,16 @@ export const PLAYWRIGHT_CLI_DOCUMENT_NAME = 'playwright-cli';
 export const MAIN_AI_DOCUMENT_NAME = 'e2ed-ai';
 
 /**
- * Reason, printed by `e2ed-ai test` in explore mode, for a passed test whose browser was not published
+ * Reason, printed by `e2ed-ai test` in explore mode, for a test to explore whose browser was not published
  * until the end of the run.
  * @internal
  */
 export const NOT_PUBLISHED_AT_END_OF_RUN_REASON =
-  'the test passed, but its browser was not published until the end of the run (for example, the worker of the test crashed)';
+  'the test ended, but its browser was not published until the end of the run (for example, the worker of the test crashed)';
+
+/**
+ * Start of the message of the error, with which a test is stopped before a step for exploration
+ * (`e2ed-ai test` recognizes stopped tests by it).
+ * @internal
+ */
+export const STOPPED_BEFORE_STEP_MESSAGE_START = 'Test stopped before step ';

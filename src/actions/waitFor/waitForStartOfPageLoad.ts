@@ -54,6 +54,11 @@ export const waitForStartOfPageLoad = async (options?: Options): Promise<URL> =>
     },
   );
 
+  if (urlObject === undefined) {
+    // The test run is completed before the page load, so nobody needs the result anymore.
+    await new Promise(() => {});
+  }
+
   assertValueIsDefined(urlObject, 'urlObject is defined', {options});
 
   return urlObject;

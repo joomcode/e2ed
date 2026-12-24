@@ -4,7 +4,13 @@ import {setCustomInspectOnFunction} from './utils/fn';
 import {generalLog} from './utils/generalLog';
 import {logAndGetLogEvent} from './utils/log';
 import {setReadonlyProperty} from './utils/object';
-import {processStepError, runStepBody, updateStepPayload} from './utils/step';
+import {
+  getShouldStopBeforeStep,
+  processStepError,
+  runStepBody,
+  stopBeforeStepForExploration,
+  updateStepPayload,
+} from './utils/step';
 
 import type {
   LogEvent,
@@ -25,6 +31,10 @@ export const step = async (
   body?: StepBody,
   options: StepOptions = {},
 ): Promise<void> => {
+  if (getShouldStopBeforeStep(name)) {
+    await stopBeforeStepForExploration(name);
+  }
+
   if (body !== undefined) {
     setCustomInspectOnFunction(body);
   }

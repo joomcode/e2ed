@@ -18,6 +18,7 @@ export type E2edEnvironment = {
   [key: string]: string | undefined;
   ['E2ED_DEBUG']?: string;
   ['E2ED_EXPLORE']?: string;
+  ['E2ED_EXPLORE_STOP_BEFORE_STEP']?: string;
   ['E2ED_ORIGIN']?: string;
   ['E2ED_TERMINATION_SIGNAL']?: NodeJS.Signals;
   ['E2ED_TEST_FILE_GLOBS']?: string;
