@@ -27,7 +27,7 @@
     "url": "git+https://github.com/joomcode/e2ed.git"
   },
   "dependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "create-locator": "0.0.27",
     "get-modules-graph": "0.0.11",
     "parse-gherkin": "0.0.2",
@@ -35,10 +35,10 @@
     "sort-json-keys": "1.0.3"
   },
   "devDependencies": {
-    "@playwright/browser-chromium": "1.66.0",
+    "@playwright/browser-chromium": "1.66.1",
     "@types/node": "26.6.12",
-    "@typescript-eslint/eslint-plugin": "8.75.0",
-    "@typescript-eslint/parser": "8.75.0",
+    "@typescript-eslint/eslint-plugin": "8.77.0",
+    "@typescript-eslint/parser": "8.77.0",
     "assert-modules-support-case-insensitive-fs": "1.0.1",
     "assert-package-lock-is-consistent": "1.0.0",
     "eslint": "8.57.1",
@@ -49,7 +49,7 @@
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-typescript-sort-keys": "3.3.0",
     "husky": "9.1.7",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
