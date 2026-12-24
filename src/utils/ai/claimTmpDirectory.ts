@@ -28,7 +28,8 @@ const createDirectory = (path: string): boolean => {
 /**
  * Waits until no other run of e2ed works in the project, and claims the project for the next run.
  * A run of e2ed works if and only if the directory `autotests/reports/tmp` exists (e2ed creates it at the start
- * and removes it at the end), so the claim is the creation of this directory: only one of waiting runs gets it.
+ * and removes it at the end, or renames it after an error), so the claim is the creation of this directory:
+ * only one of waiting runs gets it.
  * Returns function that releases the claim, if e2ed has not used it (did not start at all).
  * @internal
  */

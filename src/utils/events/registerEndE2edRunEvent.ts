@@ -1,7 +1,7 @@
 import {ExitCode, TMP_DIRECTORY_PATH} from '../../constants/internal';
 
 import {exitFromE2ed} from '../exit';
-import {removeDirectory} from '../fs';
+import {keepTmpDirectory, removeDirectory} from '../fs';
 import {generalLog} from '../generalLog';
 import {setReadonlyProperty} from '../object';
 
@@ -40,12 +40,9 @@ export const registerEndE2edRunEvent = async (): Promise<void> => {
   try {
     let liteReport: LiteReport | undefined;
 
-    try {
-      ({liteReport, reportData} = await getReports());
-    } finally {
-      // the directory exists only while e2ed works, also after an error on start (`e2ed-ai test` relies on this)
-      await removeDirectory(TMP_DIRECTORY_PATH);
-    }
+    ({liteReport, reportData} = await getReports());
+
+    await removeDirectory(TMP_DIRECTORY_PATH);
 
     try {
       await runAfterPackFunctions(liteReport, reportData.fullTestRuns, reportData.codeReport);
@@ -78,6 +75,18 @@ export const registerEndE2edRunEvent = async (): Promise<void> => {
       'Caught an error while collecting the report data or writing the HTML report and lite report',
       {error},
     );
+
+    try {
+      const keptDirectoryPath = await keepTmpDirectory();
+
+      if (keptDirectoryPath !== undefined) {
+        generalLog(
+          `Temporary directory of the run is kept as "${keptDirectoryPath}" (to investigate what went wrong)`,
+        );
+      }
+    } catch (renameError) {
+      generalLog('Caught an error on renaming the temporary directory', {error: renameError});
+    }
   } finally {
     await exitFromE2ed(reportData?.exitCode);
   }

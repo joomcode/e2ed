@@ -53,6 +53,9 @@ node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
   error of each failed test (message, cause, expected and received values, the place in the test file), errors and
   warnings of the pack (`Pack error:`, `Pack warning:`; for example, of a check of the HTML report steps, if the
   project has one) and the paths of all artifacts. The exit code is 0 only when all tests passed without errors.
+- If e2ed fails before the tests start (the pack does not compile or load), there is no report: read `output.log`. e2ed
+  keeps its temporary directory of this run as `autotests/reports/tmp<N>` (`output.log` names it): the compiled code of
+  the pack in its `config` helps to understand the error.
 - Explore mode (`--explore`) keeps the browsers of the tests open: document `explore`.
 
 ## Options for this computer

@@ -7,6 +7,8 @@ export {getTestRunEventFileName} from './getTestRunEventFileName';
 /** @internal */
 export {getLastLogEventTimeInMs, writeLogEventTime} from './logIsoString';
 /** @internal */
+export {keepTmpDirectory} from './keepTmpDirectory';
+/** @internal */
 export {readApiStatistics} from './readApiStatistics';
 /** @internal */
 export {readCodeReport} from './readCodeReport';
