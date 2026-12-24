@@ -106,15 +106,34 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
     ).eql([0, `[devStand] already running: http://localhost:${port} (pid ${info.pid})`]);
 
     const secondRunId = createAiRun(projectDirectory);
-    const busy = start({aiRunId: secondRunId});
+    const shared = start({aiRunId: secondRunId});
+    const sharedExitCode = await shared.exitCode;
+
+    await expect(
+      [sharedExitCode, shared.getOutput().trim()],
+      'the same dev stand of another running run is used',
+    ).eql([
+      0,
+      `[devStand] already running: http://localhost:${port} (test stand), the dev stand of run ${aiRunId} (status running, pid ${info.pid}); log: ${logPath}`,
+    ]);
+
+    await expect(
+      readFileSync(
+        join(projectDirectory, 'autotests/reports/ai', secondRunId, 'devStand.json'),
+        'utf8',
+      ),
+      'devStand.json of the second run describes the used dev stand',
+    ).contains(`"aiRunId": "${aiRunId}"`);
+
+    const busy = start({aiRunId: secondRunId, description: 'other stand'});
     const busyExitCode = await busy.exitCode;
 
     await expect(
       [busyExitCode, busy.getOutput().trim()],
-      'port busy by the dev stand of running run',
+      'port busy by the dev stand of running run with another description',
     ).eql([
       1,
-      `[devStand] port ${port} is busy: the dev stand of run ${aiRunId} (status running, pid ${info.pid})`,
+      `[devStand] port ${port} is busy: the dev stand of run ${aiRunId} (status running, pid ${info.pid}), http://localhost:${port} (test stand); this run needs http://localhost:${port} (other stand)`,
     ]);
 
     runAi(
@@ -164,7 +183,7 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
     });
 
     await expect([blockedExitCode, blocked.getOutput().trim()], 'port busy by another program').eql(
-      [1, `[devStand] port ${port} is busy: not a dev stand of the pipeline`],
+      [1, `[devStand] port ${port} is busy: not a dev stand of this working copy`],
     );
 
     const [crashExitCode, crashOutput] = await run('crash');

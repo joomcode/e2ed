@@ -1,3 +1,5 @@
+/* eslint-disable max-lines */
+
 import {spawn} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:net';
@@ -20,6 +22,7 @@ type DevStandProject = Readonly<{aiRunId: string; projectDirectory: string}>;
 type DevStandTestOptions = Readonly<{
   aiRunId: string;
   checkTimeoutInMs?: number;
+  description?: string;
   mode: 'crash' | 'crashAfterReady' | 'error500' | 'hang' | 'needsRepair' | 'ok';
   port: number;
   repairDelayInMs?: number;
@@ -61,7 +64,7 @@ createServer((request, response) => {
  */
 const standCode = `import {runDevStand} from 'e2ed/utils/ai/devStand';
 
-const {AI_RUN_ID, CHECK_TIMEOUT, PORT, REPAIR_DELAY, WITH_REPAIR} = process.env;
+const {AI_RUN_ID, CHECK_TIMEOUT, DESCRIPTION, PORT, REPAIR_DELAY, WITH_REPAIR} = process.env;
 const url = 'http://localhost:' + PORT;
 const repairCode = "setTimeout(() => require('node:fs').writeFileSync('repaired', ''), " + (REPAIR_DELAY ?? 0) + ')';
 
@@ -70,7 +73,7 @@ process.exitCode = await runDevStand({
   args: ['server.js'],
   command: process.execPath,
   cwd: process.cwd(),
-  description: 'test stand',
+  description: DESCRIPTION,
   ports: [Number(PORT)],
   readinessChecks: [{intervalInMs: 100, timeoutInMs: Number(CHECK_TIMEOUT || 3000), url: url + '/'}],
   repair: WITH_REPAIR ? ({runToLog}) => runToLog(process.execPath, ['-e', repairCode]) : undefined,
@@ -134,6 +137,7 @@ export const startDevStand = (
   const env = Object.fromEntries([
     ['AI_RUN_ID', options.aiRunId],
     ['CHECK_TIMEOUT', String(options.checkTimeoutInMs ?? '')],
+    ['DESCRIPTION', options.description ?? 'test stand'],
     ['MODE', options.mode],
     ['PORT', String(options.port)],
     ['REPAIR_DELAY', String(options.repairDelayInMs ?? 0)],

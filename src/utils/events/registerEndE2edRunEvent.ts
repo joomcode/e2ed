@@ -40,9 +40,12 @@ export const registerEndE2edRunEvent = async (): Promise<void> => {
   try {
     let liteReport: LiteReport | undefined;
 
-    ({liteReport, reportData} = await getReports());
-
-    await removeDirectory(TMP_DIRECTORY_PATH);
+    try {
+      ({liteReport, reportData} = await getReports());
+    } finally {
+      // the directory exists only while e2ed works, also after an error on start (`e2ed-ai test` relies on this)
+      await removeDirectory(TMP_DIRECTORY_PATH);
+    }
 
     try {
       await runAfterPackFunctions(liteReport, reportData.fullTestRuns, reportData.codeReport);

@@ -13,10 +13,11 @@ import type {AiState} from '../../types/internal';
 type Return = Readonly<{runDirectory: string; state: AiState}>;
 
 /**
- * Creates new AI pipeline run for the spec: its directory and initial state.
+ * Creates new AI pipeline run for the spec, or new run outside the pipeline (without spec):
+ * its directory and initial state.
  * @internal
  */
-export const createAiRun = (projectDirectory: string, specPath: string): Return => {
+export const createAiRun = (projectDirectory: string, specPath?: string): Return => {
   const aiRunId = createAiRunId();
   const runDirectory = join(getAiRunsDirectory(projectDirectory), aiRunId);
   const now = new Date().toISOString();

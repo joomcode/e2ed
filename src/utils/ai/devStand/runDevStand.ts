@@ -1,11 +1,13 @@
-import {join, relative} from 'node:path';
+import {join} from 'node:path';
 
 import {getAiRunDirectory} from '../getAiRunDirectory';
 import {getProjectDirectory} from '../getProjectDirectory';
+import {getProjectRelativePath} from '../getProjectRelativePath';
 
 import {checkPorts} from './checkPorts';
 import {DEV_STAND_LOG_FILE_NAME} from './constants';
 import {writeDevStandInfo} from './devStandInfo';
+import {getDevStandAddress} from './getDevStandAddress';
 import {printLine} from './printLine';
 import {startUntilReady} from './startUntilReady';
 import {stopProcess} from './stopProcess';
@@ -53,9 +55,11 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
   }
 
   const {description, ports, url} = state.options;
-  const suffix = description === undefined ? '' : ` (${description})`;
+  const address = getDevStandAddress(state.options);
   const info: DevStandInfo = {
     aiRunId: state.aiRunId,
+    description,
+    logPath: state.relativeLogPath,
     pid: process.pid,
     ports,
     startedAt: new Date().toISOString(),
@@ -63,7 +67,7 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
   };
 
   writeDevStandInfo(state.runDirectory, info);
-  printLine(`starting: ${url}${suffix}; log: ${state.relativeLogPath}`);
+  printLine(`starting: ${address}; log: ${state.relativeLogPath}`);
 
   const notReadyReason = await startUntilReady(state, info);
 
@@ -77,8 +81,8 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
     return 1;
   }
 
-  printLine(`ready: ${url}${suffix}`);
-  writeLineToLog(state.logPath, `ready: ${url}${suffix}`);
+  printLine(`ready: ${address}`);
+  writeLineToLog(state.logPath, `ready: ${address}`);
 
   return waitForServerExit(state);
 };
@@ -86,7 +90,7 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
 /**
  * Runs the dev stand of AI pipeline run: starts the server (with output to `devStand.log` in the directory
  * of the run), waits for its readiness and works until it is stopped (by signal, or when the parent process
- * is gone) or until the server exits. Prints fixed lines `[devStand] …` (see the playbook `e2ed-ai`);
+ * is gone) or until the server exits. Prints fixed lines `[devStand] …` (see the document `dev-stand`);
  * resolves with exit code (0 after stop, 1 on failure).
  */
 export const runDevStand = (options: DevStandOptions): Promise<number> => {
@@ -110,7 +114,7 @@ export const runDevStand = (options: DevStandOptions): Promise<number> => {
       logPath,
       options,
       projectDirectory,
-      relativeLogPath: relative(projectDirectory, logPath),
+      relativeLogPath: getProjectRelativePath(projectDirectory, logPath),
       repairCommand: undefined,
       runDirectory,
       server: undefined,

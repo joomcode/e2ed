@@ -54,6 +54,7 @@ Documents (each is printed with the project and local additions by `e2ed-ai doc 
 | `api`            | you, implementer, reviewer | when the map of e2ed in `code-rules` is not enough     |
 | `locators`       | you, implementer           | when application code needs locators                   |
 | `inventory`      | you                        | phases 2 and 8: what exists and what has to be added   |
+| `dev-stand`      | you                        | phase 0: the dev stand; when a wait in a test fails    |
 | `explore`        | you                        | phase 7: exploring the pages of tests in the browser   |
 | `test-runs`      | you                        | phases 7 and 11: running tests and diagnosing failures |
 | `playwright-cli` | you                        | phase 7: commands of the browser CLI                   |
@@ -64,13 +65,13 @@ from memory of what it says. The implementer and the reviewer read their own doc
 Project scripts (every project of the pipeline has these scripts; run from the project directory; their contract is
 fixed):
 
-| Script                                                  | What it does                                                                                                                                                                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                      |
-| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; with `E2ED_SCENARIO_INDEXES`, only for the listed scenarios; prints JSON (see phase 3)                   |
-| `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                     |
-| `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                     |
-| `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …` (F0), its output goes to `<runDirectory>/devStand.log` |
+| Script                                                  | What it does                                                                                                                                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                                        |
+| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; with `E2ED_SCENARIO_INDEXES`, only for the listed scenarios; prints JSON (see phase 3)                                     |
+| `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                                       |
+| `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                                       |
+| `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …`, its output goes to `<runDirectory>/devStand.log` (document `dev-stand`) |
 
 Besides the checks, `fastLint.mjs` may fix the files it checks, with fixes that presumably do not change the behavior of
 the code (`eslint --fix`, `prettier --write` and the like).
@@ -80,17 +81,18 @@ the lite report and the HTML report (`liteReportFileName` and `reportFileName`):
 the summary of the run, its errors and warnings.
 
 Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
-`E2ED_AI_*`: the project additions of this document list them ("Options of this project"), and each is described where
-it is read. Use an option only when the dev stand or the pack clearly does not work on this computer as is (a busy
-port, another OS, a command missing here, a dev stand overloaded by concurrent tests). If no existing option helps and
-the cause is in the code of the script or the pack itself, you may add one: a new `E2ED_AI_*` variable that changes
-how it works on this computer (without the variable it works exactly as before), described where it is read, with its
-line in the list of options in `autotests/ai/e2ed-ai.md` (create the section if there is none); its diff goes to the
-reviewer (F12). An option never changes what is checked or produced (timeouts and retries of tests, checks of the
-pack, skipped tests, the set of tests): a failing check is a problem of the tests, not of the dev stand or the pack.
-When you use an option, run with it from then on, write the full command with the date, `aiRunId` and the reason to
-the local additions `autotests/ai/e2ed-ai.local.md` (besides the answers of F0, the only thing you write there) and
-show it in the report (F13).
+`E2ED_AI_*`. The port of the dev stand `E2ED_AI_DEV_STAND_PORT` is described in the document `dev-stand`; the options of
+the project are listed in the project additions: of the script in `dev-stand`, of the pack in `test-runs` (sections
+"Options for this computer"), and each is described where it is read. Use an option only when the dev stand or the pack
+clearly does not work on this computer as is (a busy port, another OS, a command missing here, a dev stand overloaded
+by concurrent tests). If no existing option helps and the cause is in the code of the script or the pack itself, you
+may add one: a new `E2ED_AI_*` variable that changes how it works on this computer (without the variable it works
+exactly as before), described where it is read, with its line in the list of options in `autotests/ai/dev-stand.md` or
+`autotests/ai/test-runs.md` (create the section if there is none); its diff goes to the reviewer (F12). An option never
+changes what is checked or produced (timeouts and retries of tests, checks of the pack, skipped tests, the set of
+tests): a failing check is a problem of the tests, not of the dev stand or the pack. When you use an option, run with
+it from then on, write the full command with the date, `aiRunId` and the reason to the local additions of the same
+document (`autotests/ai/dev-stand.local.md` or `autotests/ai/test-runs.local.md`) and show it in the report (F13).
 
 ## Agents
 
@@ -160,10 +162,10 @@ Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
 
 ## Questions to a human
 
-Ask a human only what nobody else can answer, and only at the gates: phase 0 (the first run in the project),
-phase 2 (the spec contradicts the code, no backend endpoint for test data), phase 7 (a catastrophic problem of the
-scenario: the page is not there, the feature does not exist) and the same kinds of problems found later. Before
-asking, set `status` to `waitingForAnswer` and append the question to `questions`; background processes (the dev
+Ask a human only what nobody else can answer, and only at the gates: phase 0 (the first run in the project; a busy port
+of the dev stand), phase 2 (the spec contradicts the code, no backend endpoint for test data), phase 7 (a catastrophic
+problem of the scenario: the page is not there, the feature does not exist) and the same kinds of problems found later.
+Before asking, set `status` to `waitingForAnswer` and append the question to `questions`; background processes (the dev
 stand) keep running. After the answer, append it, set `status` back to `running` and continue from the same phase.
 
 Every question is specific and blocking, and is asked only after checking the spec, the application code, the
@@ -182,31 +184,10 @@ The project additions may forbid questions (except an invalid spec): then stop w
 2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements.
-3. Start the dev stand in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line
-   `[devStand] ready: <url>`. Remember that you started it: you stop it at the end. The script is built on
-   `runDevStand` of e2ed, and its lines `[devStand] …` are fixed:
-   - `starting: <url> (<description>); log: <path>`: the dev stand starts; its output goes to `devStand.log`.
-   - `attempt <n> failed: <reason>` and `repair: <command>`: the server did not start; the dev stand repairs itself
-     (if the project set a repair) and starts it again.
-   - `ready: <url> (<description>)`: the dev stand is ready.
-   - `not ready: <reason>; see the log <path>`: the dev stand did not start (exit code 1); read the log.
-   - `already running: <url> (pid <pid>)`: the dev stand of this run is already working (you started it earlier, for
-     example before a context compaction); the command exits at once. Use that dev stand; restart it only if it is
-     unhealthy (`devStand.log`).
-   - `stopping the left over dev stand of run <aiRunId> (status <status>, pid <pid>)`: the dev stand of a finished or
-     stopped run held the port; it is stopped, and yours starts.
-   - `port <port> is busy: the dev stand of run <aiRunId> (status <status>, pid <pid>)`: another pipeline may be
-     using it right now (look at `updatedAt` of its state); ask the human whether to stop it (SIGTERM to the pid stops
-     the dev stand with its server).
-   - `port <port> is busy: not a dev stand of the pipeline`: first look for a left over dev stand whose run directory
-     is gone: `ps -ax -o pid,command | grep '[r]unLocalDevStand.mjs'` shows its process with the `aiRunId` of its run;
-     if the directory of that run does not exist, stop it (SIGTERM to that process) and start yours. Otherwise report
-     what listens on the port and ask the human; never stop it yourself.
-   - `stopping: <reason>`: the dev stand stops (by a signal, or when its parent process is gone); with the ending
-     `waiting for the repair to finish`, it stops only after the running command of repair, which is never
-     interrupted.
-   - `exited unexpectedly: <reason>; see the log <path>`: the server of the ready dev stand exited (exit code 1);
-     read the log and start the dev stand again.
+3. Read `dev-stand` and start the dev stand by it, in the background:
+   `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line `[devStand] ready: …`. Remember whether
+   you started it or use the dev stand of another run: you stop only your own one, at the end. A busy port is a question
+   to a human.
 4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its pre-existing
    errors; save `baselineConfiguratorChanges`. From now on, no new errors may appear anywhere, and the errors of this
    feature only go away.
@@ -304,11 +285,11 @@ and the assignment). The action steps keep the comment `/* not implemented */` u
 
 Read `explore` and `test-runs`. Run all tests of the feature in explore mode in the background
 (`e2ed-ai test <aiRunId> --explore <test files...>`); it prints the status of each test as soon as the test ends. If
-a setup part fails (`Test "<name>" failed: <error>`), close its page if it stays open (`explore`, step 2), diagnose
+a setup part fails (`Test "<name>" failed: <error>`), close its page if it stays open (`explore`), diagnose
 the error, fix the cause at the cheapest level (the test → F6, the supporting code → F5), run `fastLint.mjs` and run
 again. When the setup parts pass, the browser of each test stays open: go through the action part of each test by
-hand with `e2ed-ai browser`, collect the facts (DOM, locator candidates, states, requests) into explore notes, then
-close each page so the run ends normally.
+hand with `e2ed-ai browser`, collect the facts (DOM, locator candidates, states, requests) into explore notes
+(`explore`, "In the AI pipeline"), then close each page so the run ends normally.
 
 Gate: a catastrophic problem of the scenario (the page is not the one the spec describes, the feature does not
 exist) → stop, report and ask.
@@ -330,12 +311,13 @@ As F6: an implementer per test file, now for the action part (steps after the bo
 ### F11. Test run (as in CI)
 
 Run all tests of the feature: `e2ed-ai test <aiRunId> <test files...>` (no explore mode, as in CI). Green means all
-tests passed in one run of all tests and the check of the HTML report steps (if the project has one; it is part of
-the run) passed; when only the failed tests may be run again, see the document `test-runs` ("Running"). On failures,
-diagnose by the document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object method, a
-helper or a locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs` and
-run again. To see a page that exploring could not reach (the second page of a multi-page scenario), run the partially
-written test in explore mode, sparingly: once per page.
+tests passed in one run of all tests and the check of the HTML report steps (if the project has one; it is part of the
+run) passed; when only the failed tests may be run again, see the document `test-runs` ("In the AI pipeline"). On
+failures, diagnose by the document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object
+method, a helper or a locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs`
+and run again. To see a page that exploring could not reach (the second page of a multi-page scenario), run the written
+test in explore mode and stop it before the first step on this page (`explore`, "Stopping before a step"), sparingly:
+once per page.
 
 ### F12. Review
 
@@ -358,7 +340,7 @@ findings at all. Never replace the review with your own reading of the diff.
    `fullLint.mjs`, even only formatting), run all tests again (F11), and repeat 1–2 while files change. The pipeline
    finishes only with a run of all tests in which all of them passed, on the final code: no file changes after it.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
-4. Stop the dev stand and every process you started.
+4. Stop the dev stand, if this run started it, and every other process you started.
 5. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
    status, the changed files, the questions asked and the assumptions made, anything left undone and why (including
    `excludedScenarios`), and the run directory. Two more blocks, when not empty: **changes of shared code**: for each

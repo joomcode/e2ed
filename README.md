@@ -46,6 +46,7 @@ After the run, a detailed HTML report and a summary lite report in JSON format a
   - [Connecting a project](#connecting-a-project)
   - [Customization](#customization)
   - [Outside the pipeline](#outside-the-pipeline)
+  - [Several working copies](#several-working-copies)
   - [Command `e2ed-ai`](#command-e2ed-ai)
   - [Troubleshooting](#troubleshooting)
   - [Limitations](#limitations)
@@ -509,6 +510,10 @@ so you can connect to it, for example, with `playwright-cli attach <name>`.
 The test ends when its page is closed (for example, by `playwright-cli tab-close`),
 or `e2ed` is stopped by a signal (`SIGINT`, `SIGTERM`, etc.).
 
+`E2ED_EXPLORE_STOP_BEFORE_STEP`: name of a step (for explore mode only). Each test is stopped before its first step with
+this name (a step of a scenario or any nested step): the test run fails with the error `Test stopped before step …`, and
+its browser remains open in this state. Names are compared without quotes and backslashes, and with single spaces.
+
 `E2ED_TERMINATION_SIGNAL`: the termination signal received by the `e2ed` process (if any).
 Typically this value is `'SIGUSR1'`.
 
@@ -564,10 +569,10 @@ parentheses):
 9. **Finish** (`F13`). The full checks of the project (as in CI), a final run of all tests on the final code, the dev
    stand is stopped, and the human gets a report.
 
-The pipeline asks a human only at gates, when nobody else can answer: on the first run in the project (where the
-useful local resources are), when the spec contradicts the application or there is no way to create the test data,
-and when exploring shows that the scenario cannot work at all (the page or the feature does not exist). At a gate, a
-human may also exclude some scenarios from the run.
+The pipeline asks a human only at gates, when nobody else can answer: on the first run in the project (where the useful
+local resources are), when the port of the dev stand is busy, when the spec contradicts the application or there is no
+way to create the test data, and when exploring shows that the scenario cannot work at all (the page or the feature does
+not exist). At a gate, a human may also exclude some scenarios from the run.
 
 Ground rules of the pipeline:
 
@@ -647,7 +652,7 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 
 - `state.json`: the state of the run (phase, status, test files, baselines, questions and answers, notes); the run is
   continued from it alone;
-- `devStand.log` and `devStand.json`: the output and the processes of the dev stand;
+- `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;
 - `tests-<number>/`: each test run: the full output of `e2ed`, the HTML report, the lite report, the pack logs,
   screenshots, and the Playwright trace and error context of each failed test;
 - `inventory-*.md`, `explore-*.md`: notes of the inventory and of exploring;
@@ -696,26 +701,35 @@ directory stays on the computer and is not committed.
    report), separated by commas and/or spaces, for example `E2ED_SCENARIO_INDEXES="0, 2"`; an index that is not a
    scenario of the spec is an error with the list of scenarios. The pipeline uses it when a human excludes scenarios.
 
-   `runDevStand` (only the API of Node, no external programs) takes on everything common: a busy port (including
-   a left over dev stand of another run), the log `devStand.log` with time stamps, the readiness checks, repeated
-   attempts with an optional repair, stopping by signals and when the parent process (the session) is gone, and the
-   fixed lines `[devStand] …` that the pipeline reads. The project gives only the command of the server, its
-   environment (the backend, ports, flags), the ports and the readiness checks:
+   `runDevStand` (only the API of Node, no external programs) takes on everything common: a busy port (including the
+   same or a left over dev stand of another run), the log `devStand.log` with time stamps, the readiness checks,
+   repeated attempts with an optional repair, stopping by signals and when the parent process (the session) is gone, and
+   the fixed lines `[devStand] …` that the pipeline reads. The project gives only the command of the server, its
+   environment (the backend, ports, flags), the ports, the readiness checks and the description of the dev stand (what
+   distinguishes it from others at the same URL, usually the backend: a dev stand of another run with the same URL and
+   description is used instead of a new one):
 
    ```js
    import {runDevStand} from 'e2ed/utils/ai/devStand';
+
+   const port = Number(process.env.E2ED_AI_DEV_STAND_PORT || 3100);
+   const url = `http://localhost:${port}`;
 
    process.exitCode = await runDevStand({
      aiRunId: process.argv[2],
      command: process.execPath,
      args: ['server.js'],
      cwd: projectDirectory,
-     env: {...process.env, PORT: '3100'},
-     ports: [3100],
-     readinessChecks: [{timeoutInMs: 120_000, url: 'http://localhost:3100/'}],
-     url: 'http://localhost:3100',
+     description: `backend ${backendUrl}`,
+     env: {...process.env, API_URL: backendUrl, PORT: String(port)},
+     ports: [port],
+     readinessChecks: [{timeoutInMs: 120_000, url}],
+     url,
    });
    ```
+
+   The script reads the port from `E2ED_AI_DEV_STAND_PORT`, if it is set (see
+   [Several working copies](#several-working-copies)); the tests of `e2ed-ai test` then open the pages at `url`.
 
 3. **Project settings** `autotests/projectSettings.json`: `allTestFileGlobs`, `testIdentifierKey` and `stepTokens`
    (see [Project settings](#project-settings)): by them the code report links scenarios, tests and their steps.
@@ -725,9 +739,19 @@ directory stays on the computer and is not committed.
 5. **Project additions** `autotests/ai/<document>.md` (see [Customization](#customization)): everything specific to the project.
 6. **The line `/ai/*.local.md`** in `autotests/.gitignore`.
 
-So that any agent of the project (not only the pipeline) writes autotests by the same rules, point to them from the
-instructions of the project (`AGENTS.md`, `CLAUDE.md`): "before changing `autotests/**`, print and follow
-`node -e "require('e2ed/bin/ai')" -- doc code-rules`".
+So that any agent of the project (not only the pipeline) works with autotests by the same rules, point to the documents
+from the instructions of the project (`AGENTS.md`, `CLAUDE.md`), for example:
+
+```md
+Print the document you need before the work (`node -e "require('e2ed/bin/ai')" -- doc <name>`):
+
+- `code-rules`: before changing any file of `autotests/**`;
+- `locators`: before adding or changing locators in the application code;
+- `dev-stand`: to start a local dev stand for tests and to read its log;
+- `test-runs`: to run tests on a local or deployed stand and to read results, including reports of CI;
+- `explore`: to open a page as a test sees it (its user, data, configuration) and to work in its browser;
+- `api`, `playwright-cli`: the API of e2ed and the commands of the browser.
+```
 
 ### Customization
 
@@ -751,8 +775,9 @@ Z", "in phase F5 …"). A line `<!-- e2ed-ai include: <path> -->` in any layer i
 | `api`            | the whole API of `e2ed` with signatures and descriptions (generated on build)                   |
 | `locators`       | rules of placing locators in the application code (`create-locator`)                            |
 | `inventory`      | what exists and what has to be added before the scenarios can be automated                      |
-| `explore`        | exploring the pages of tests in their browsers                                                  |
-| `test-runs`      | running tests and reading failures                                                              |
+| `dev-stand`      | the local dev stand: starting it, a busy port, its log                                          |
+| `explore`        | exploring the pages of tests in their browsers, stopping a test before a step                   |
+| `test-runs`      | running tests on a local or deployed stand, reading failures and reports of CI                  |
 | `implementer`    | the instructions of the implementer agent                                                       |
 | `reviewer`       | the instructions of the reviewer agent: verdicts and findings                                   |
 | `playwright-cli` | the commands of the browser CLI (the skill `playwright-cli` from Playwright)                    |
@@ -775,33 +800,60 @@ Settings of the pipeline that additions may change:
 
 **Options for this computer.** The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
 `E2ED_AI_*` for the cases when they do not work on this computer as is (a busy port, another OS, an overloaded dev
-stand), for example `E2ED_AI_CONCURRENCY` of the sample pack: the number of tests running at once. The project
-additions of `e2ed-ai` list them in a section "Options of this project". An option never changes what is checked (the
-set of tests, timeouts, retries, checks of the pack). The pipeline records every option it used in the local
-additions and in its report.
+stand). For example, `E2ED_AI_DEV_STAND_PORT` is the port of the dev stand instead of the default port of the project
+(see [Several working copies](#several-working-copies)), and `E2ED_AI_CONCURRENCY` of the sample pack is the number of
+tests running at once. The project additions list the options in a section "Options for this computer": of the script in
+`dev-stand`, of the pack in `test-runs`. An option never changes what is checked (the set of tests, timeouts, retries,
+checks of the pack). The pipeline records every option it used in the local additions of the same document and in its
+report.
 
 ### Outside the pipeline
 
-- **Rules for any agent**: `e2ed-ai doc code-rules` and `e2ed-ai doc locators` (and the skill `e2ed-locators`) give the
-  rules of the project to any agent or human who writes autotests or locators.
-- **The API of `e2ed`**: `e2ed-ai doc api` lists every export of `e2ed` with its signature and description.
-- **Explore mode**: `E2ED_EXPLORE` (see [Environment variables](#environment-variables)) keeps the browser of each test open after its end,
-  for `playwright-cli attach`.
-- **Reports**: `readHtmlReport`, `getFullTestRunsSummary` and `getResponsesTimeline` from `e2ed/utils/ai` read the
-  HTML report, summarize its test runs and print the timeline of HTTP responses of the tests.
+The documents and commands of the pipeline also serve any agent or human who works with tests: to run a set of tests on
+a local dev stand or on a deployed stand, to read their results, to open a page exactly as a test sees it.
+
+1. Start a run without a spec: `e2ed-ai start` (its full form is in [Command `e2ed-ai`](#command-e2ed-ai)). It prints
+   `aiRunId` and the run directory, where all artifacts will be. The pipeline never continues such a run.
+2. For tests on a local dev stand, start it in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`,
+   and wait for `[devStand] ready: …`. For a deployed stand, set `E2ED_ORIGIN` instead (and the variables of the project
+   that choose the backend).
+3. Run tests: `e2ed-ai test <aiRunId> <test files...>` prints the summary of the run and the paths of its artifacts. The
+   tests open the dev stand of this run (or `E2ED_ORIGIN`, if it is set). Only one run of `e2ed` works in a project at a
+   time: the command waits while another one works.
+4. Explore a page: `e2ed-ai test <aiRunId> --explore <test file>` keeps the browser of the test open after its end, and
+   `--explore --stop-before-step '<step name>'` stops the test before this step. Then `e2ed-ai browser <aiRunId> …`
+   works with the page by `playwright-cli`.
+5. Stop the dev stand and finish the run: `e2ed-ai state <aiRunId> set status finished`.
+
+The details are in the documents `dev-stand`, `test-runs` and `explore`. The documents `code-rules`, `locators` (also
+the skill `e2ed-locators`), `api` and `playwright-cli` are for any agent too; only `e2ed-ai`, `inventory`, `implementer`
+and `reviewer` are for the pipeline alone. `e2ed-ai doc` without a name lists all documents.
+
+`readHtmlReport`, `getFullTestRunsSummary` and `getResponsesTimeline` from `e2ed/utils/ai` read an HTML report (from a
+file or from a URL, for example, a report of CI), summarize its test runs and print the timeline of HTTP responses.
+
+### Several working copies
+
+The pipeline and `e2ed-ai` work in the same way in every working copy of the project (for example, in git worktrees):
+each has its own run directories, reports and local additions. Only the port of the dev stand is common for the whole
+computer. To work in two copies at once, set `E2ED_AI_DEV_STAND_PORT` when starting the dev stand in one of them, and
+write this to its `autotests/ai/dev-stand.local.md`, so that agents always do so. The tests need no setting: they take
+the address of the dev stand from its run.
 
 ### Command `e2ed-ai`
 
-`e2ed-ai` is the internal command of the pipeline, used by its agents, not by humans. It is run from any directory
-inside the project (so it always uses `e2ed` of this project):
+`e2ed-ai` is the command for AI agents (of the pipeline and outside it); a human can use it too. It is run from any
+directory inside the project (so it always uses `e2ed` of this project):
 
 ```sh
 node -e "require('e2ed/bin/ai')" -- help
 ```
 
-Subcommands: `doc` (documents with their additions), `start` and `state` (a run of the pipeline and its state),
-`test` (runs tests by the pack `ai.ts`, in normal or explore mode, and prints the summary of the run) and `browser`
-(runs `playwright-cli` from Playwright of `e2ed` in the run directory). `help <subcommand>` describes each of them.
+In this file, `e2ed-ai <subcommand>` is short for `node -e "require('e2ed/bin/ai')" -- <subcommand>`. Subcommands: `doc`
+(documents with their additions; without a name, the list of documents), `start` and `state` (a run, of the pipeline or
+outside it, and its state), `test` (runs tests by the pack `ai.ts`, in normal or explore mode, and prints the summary of
+the run) and `browser` (runs `playwright-cli` from Playwright of `e2ed` in the run directory). `help <subcommand>`
+describes each of them.
 
 ### Troubleshooting
 
@@ -813,10 +865,16 @@ Subcommands: `doc` (documents with their additions), `start` and `state` (a run 
   `npx e2ed-install-browsers`.
 - **The dev stand does not start** (`[devStand] not ready: …`): read `devStand.log` in the run directory; usually the
   project itself does not start (dependencies, build, environment).
-- **`[devStand] port <port> is busy: …`**: another dev stand or another program listens on the port. A left over dev
-  stand of a finished or stopped run is stopped by the pipeline itself; for another running pipeline or a foreign
-  program it asks a human. The process of the dev stand of a run is in its `devStand.json` (`pid`): `SIGTERM` to it
-  stops the dev stand with its server.
+- **`[devStand] port <port> is busy: …`**: another dev stand or another program listens on the port. The same dev stand
+  (the same URL and description, for example the same backend) of another running run is used as is, and a left over
+  dev stand of a finished or stopped run is stopped automatically; in all other cases the pipeline asks a human. The
+  process of the dev stand of a run is in its `devStand.json` (`pid`): `SIGTERM` to it stops the dev stand with its
+  server. To work in another working copy of the project at the same time, use another port (see
+  [Several working copies](#several-working-copies)).
+- **`Another run of e2ed works in this project …` and nothing happens**: two runs of `e2ed` in one project would spoil
+  the reports of each other, so `e2ed-ai test` waits until the directory `autotests/reports/tmp` is removed at the end
+  of the other run (an explore run works until its pages are closed). If no `e2ed` works, the directory is left over
+  from a killed run: remove it.
 - **All tests fail with navigation timeouts**: the dev stand is not up, or it compiles the pages for the first time;
   check `devStand.log` and open the page once (for example, with `curl`).
 - **The pipeline continues an old run instead of starting a new one**: an unfinished run of the spec (status

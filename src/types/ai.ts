@@ -28,7 +28,10 @@ export type AiStateManagedFields = Readonly<{
   createdAt: string;
   e2edVersion: string;
   playwrightVersion: string;
-  specPath: string;
+  /**
+   * Path to the spec of the run of AI pipeline (absent, if the run is outside the pipeline).
+   */
+  specPath?: string | undefined;
   testsRuns: readonly AiTestsRun[];
   updatedAt: string;
 }>;

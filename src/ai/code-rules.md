@@ -207,8 +207,8 @@ page); a directory without `index.ts` is imported per file.
 - `packs`: the packs, compiled separately from the tests: they import only `configurator`, `e2ed/configurator` and
   other packs.
 - `specs`: the Gherkin specs (`.feature`) that tests implement.
-- `reports`: the output of the runs (reports of e2ed, screenshots, traces; in the pipeline, also its run
-  directories), ignored by git: never commit it.
+- `reports`: the output of the runs (reports of e2ed, screenshots, traces, the run directories of
+  `e2ed-ai`), ignored by git: never commit it.
 
 ## API wrapper contracts
 

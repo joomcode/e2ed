@@ -1,6 +1,6 @@
 import {helpTexts} from './helpTexts';
 
-const commonHelp = `e2ed-ai: internal command of e2ed for AI pipeline (it is used by the pipeline itself, not by humans).
+const commonHelp = `e2ed-ai: command of e2ed for AI agents: for AI pipeline and for work with tests outside it (see "e2ed-ai doc").
 Run it from any directory inside the project (the project is the directory with "autotests" directory):
   node -e "require('e2ed/bin/ai')" -- <subcommand> [arguments...]
 Subcommands:`;

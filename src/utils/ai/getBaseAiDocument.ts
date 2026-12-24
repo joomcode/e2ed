@@ -50,7 +50,7 @@ export const getBaseAiDocument = (name: string): Return => {
     'Reference files of this skill (read them when needed):',
     ...references,
     '',
-    'In e2ed AI pipeline run playwright-cli only through e2ed-ai (in the directory of the pipeline run):',
+    'With tests of e2ed, run playwright-cli only through e2ed-ai (in the directory of the run of e2ed-ai):',
     '`node -e "require(\'e2ed/bin/ai\')" -- browser <aiRunId> <arguments>` instead of `playwright-cli <arguments>`.',
   ].join('\n');
 

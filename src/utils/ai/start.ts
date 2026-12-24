@@ -9,19 +9,32 @@ import {getProjectRelativePath} from './getProjectRelativePath';
 
 const newFlag = '--new';
 
+const printJson = (value: object): void => {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+};
+
 /**
- * Subcommand `e2ed-ai start <spec> [--new]`: continues the unfinished AI pipeline run for the spec
- * or starts a new one; prints JSON with data of the run.
+ * Subcommand `e2ed-ai start [<spec> [--new]]`: continues the unfinished AI pipeline run for the spec
+ * or starts a new one; without spec, starts a new run outside the pipeline. Prints JSON with data of the run.
  * @internal
  */
 export const start = (args: readonly string[]): number => {
   const isNew = args.includes(newFlag);
   const [specArg, ...restArgs] = args.filter((arg) => arg !== newFlag);
 
-  if (specArg === undefined || restArgs.length > 0) {
+  if (restArgs.length > 0 || (specArg === undefined && isNew)) {
     throw new Error(
-      'Usage: e2ed-ai start <path to .feature file> [--new] (see "e2ed-ai help start")',
+      'Usage: e2ed-ai start [<path to .feature file> [--new]] (see "e2ed-ai help start")',
     );
+  }
+
+  if (specArg === undefined) {
+    const projectDirectory = getProjectDirectory(process.cwd());
+    const {runDirectory, state} = createAiRun(projectDirectory);
+
+    printJson({aiRunId: state.aiRunId, projectDirectory, runDirectory, state});
+
+    return 0;
   }
 
   const absoluteSpecPath = resolve(specArg);
@@ -36,7 +49,7 @@ export const start = (args: readonly string[]): number => {
   const localMainDocument = createLocalMainDocument(projectDirectory);
   const {runDirectory, state} = unfinishedRun ?? createAiRun(projectDirectory, specPath);
 
-  const result = {
+  printJson({
     aiRunId: state.aiRunId,
     isFirstRunInProject: localMainDocument.isCreated,
     isResumed: unfinishedRun !== undefined,
@@ -45,9 +58,7 @@ export const start = (args: readonly string[]): number => {
     runDirectory,
     specPath,
     state,
-  };
-
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  });
 
   return 0;
 };

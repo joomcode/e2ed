@@ -3,6 +3,7 @@ import {join} from 'node:path';
 
 import {expandIncludes} from './expandIncludes';
 import {getAiAdditionsDirectory} from './getAiAdditionsDirectory';
+import {getAiDocumentsList} from './getAiDocumentsList';
 import {getBaseAiDocument} from './getBaseAiDocument';
 import {getProjectDirectory} from './getProjectDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
@@ -11,15 +12,23 @@ import {getUnusedAdditionsWarnings} from './getUnusedAdditionsWarnings';
 type Layer = Readonly<{text: string; title: string}>;
 
 /**
- * Subcommand `e2ed-ai doc <name>`: prints AI pipeline document with all its layers
- * (base, project and local), expanding include directives.
+ * Subcommand `e2ed-ai doc [name]`: prints AI pipeline document with all its layers
+ * (base, project and local), expanding include directives; without name, prints the list of documents.
  * @internal
  */
 export const doc = (args: readonly string[]): number => {
   const [name, ...restArgs] = args;
 
-  if (name === undefined || restArgs.length > 0) {
-    throw new Error('Usage: e2ed-ai doc <name> (see "e2ed-ai help doc")');
+  if (restArgs.length > 0) {
+    throw new Error('Usage: e2ed-ai doc [name] (see "e2ed-ai help doc")');
+  }
+
+  if (name === undefined) {
+    process.stdout.write(
+      `Documents (print one by "e2ed-ai doc <name>"):\n${getAiDocumentsList()}\n`,
+    );
+
+    return 0;
   }
 
   const projectDirectory = getProjectDirectory(process.cwd());

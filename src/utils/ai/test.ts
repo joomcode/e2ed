@@ -1,10 +1,13 @@
 import {existsSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {claimTmpDirectory} from './claimTmpDirectory';
 import {AUTOTESTS_DIRECTORY_NAME} from './constants';
+import {readDevStandInfo} from './devStand';
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getProjectDirectory} from './getProjectDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
+import {getTestArgs} from './getTestArgs';
 import {getTestFileGlobs} from './getTestFileGlobs';
 import {getTestsRunResult} from './getTestsRunResult';
 import {moveAiReports} from './moveAiReports';
@@ -14,24 +17,16 @@ import {updateAiState} from './updateAiState';
 
 import type {AiTestsRun} from '../../types/internal';
 
-const exploreFlag = '--explore';
 const numberLength = 2;
 
 /**
- * Subcommand `e2ed-ai test <aiRunId> [--explore] <test files...>`: runs tests by the pack `autotests/packs/ai.ts`,
- * waits for the end of e2ed, moves its reports to the directory of the AI pipeline run and prints summary.
+ * Subcommand `e2ed-ai test <aiRunId> [--explore [--stop-before-step '<step name>']] <test files...>`:
+ * waits until no other run of e2ed works in the project, runs tests by the pack `autotests/packs/ai.ts`
+ * (on the dev stand of the run, if it has one), waits for the end of e2ed, moves its reports to the directory of the AI pipeline run and prints summary.
  * @internal
  */
 export const test = async (args: readonly string[]): Promise<number> => {
-  const isExplore = args.includes(exploreFlag);
-  const [aiRunId, ...testFiles] = args.filter((arg) => arg !== exploreFlag);
-
-  if (aiRunId === undefined || testFiles.length === 0) {
-    throw new Error(
-      'Usage: e2ed-ai test <aiRunId> [--explore] <test files or globs...> (see "e2ed-ai help test")',
-    );
-  }
-
+  const {aiRunId, isExplore, stopBeforeStep, testFiles} = getTestArgs(args);
   const projectDirectory = getProjectDirectory(process.cwd());
   const runDirectory = getAiRunDirectory(projectDirectory, aiRunId);
 
@@ -40,6 +35,9 @@ export const test = async (args: readonly string[]): Promise<number> => {
   }
 
   const testFileGlobs = getTestFileGlobs(projectDirectory, testFiles);
+  const releaseTmpDirectory = await claimTmpDirectory(projectDirectory);
+  const {E2ED_ORIGIN: definedOrigin = ''} = process.env;
+  const origin = definedOrigin === '' ? readDevStandInfo(runDirectory)?.url : definedOrigin;
   const number = readAiState(runDirectory).testsRuns.length + 1;
   const testsRunDirectory = join(
     runDirectory,
@@ -51,16 +49,18 @@ export const test = async (args: readonly string[]): Promise<number> => {
   mkdirSync(testsRunDirectory, {recursive: true});
 
   process.stdout.write(
-    `Tests run ${number}${isExplore ? ' (explore mode)' : ''} started; e2ed output: "${outputPath}"\n`,
+    `Tests run ${number}${isExplore ? ' (explore mode)' : ''} started${origin === undefined ? '' : ` on ${origin}`}; e2ed output: "${outputPath}"\n`,
   );
 
   const exitCode = await runE2edForAi({
     aiRunId,
     isExplore,
+    origin,
     outputPath,
     projectDirectory,
+    stopBeforeStep,
     testFileGlobs,
-  });
+  }).finally(releaseTmpDirectory);
   const endedAt = new Date();
   const {lines, statusCounts} = await getTestsRunResult({
     ...moveAiReports(projectDirectory, testsRunDirectory, startedAt),

@@ -12,8 +12,9 @@ export const helpTexts: Readonly<Record<string, string>> = {
   "click", "fill", "eval", "requests", "console", "screenshot" and so on).
   When done, close the page of the test ("-s=<name> tab-close"), so that the test and the tests run end.
   Knowledge about playwright-cli: "e2ed-ai doc playwright-cli". Help of playwright-cli: "e2ed-ai browser <aiRunId> --help".`,
-  doc: `e2ed-ai doc <name>
-  Prints document of AI pipeline with all its layers, in order of increasing priority:
+  doc: `e2ed-ai doc [name]
+  Without name, prints the list of documents with their titles.
+  Prints document with all its layers, in order of increasing priority:
   base instructions (from e2ed), project additions "autotests/ai/<name>.md" (committed)
   and local additions "autotests/ai/<name>.local.md" (not committed, only for this computer).
   Absent additions are just skipped. In case of contradiction, follow the later layer.
@@ -23,7 +24,11 @@ export const helpTexts: Readonly<Record<string, string>> = {
   Unknown document name is an error with the list of available documents.`,
   help: `e2ed-ai help [subcommand]
   Prints help for all subcommands or for one subcommand.`,
-  start: `e2ed-ai start <path to .feature file> [--new]
+  start: `e2ed-ai start
+  Starts a run outside AI pipeline (to run or explore tests, to start the dev stand) in the project
+  of the current directory; it is never continued by the pipeline.
+  Prints JSON: aiRunId, projectDirectory, runDirectory, state.
+e2ed-ai start <path to .feature file> [--new]
   Starts AI pipeline run for the spec, or continues the last unfinished run for it
   (with status "running" or "waitingForAnswer"); with "--new" always starts a new run.
   Creates empty local additions "autotests/ai/e2ed-ai.local.md" on the first run in the project.
@@ -38,9 +43,12 @@ e2ed-ai state <aiRunId> delete <key>
   ("phase" and "status" are always strings). "append" adds value to array field (creates it, if absent).
   "status" is one of: finished, running, stopped, waitingForAnswer.
   Fields aiRunId, createdAt, e2edVersion, playwrightVersion, specPath, testsRuns, updatedAt are managed by e2ed-ai.`,
-  test: `e2ed-ai test <aiRunId> [--explore] <test files or globs...>
+  test: `e2ed-ai test <aiRunId> [--explore [--stop-before-step '<step name>']] <test files or globs...>
   Runs tests by the pack "autotests/packs/ai.ts" (test files are relative to the current directory)
-  and waits for the end of e2ed. The output of e2ed is written to file; reports are moved to the directory
+  and waits for the end of e2ed. Only one run of e2ed works in a project at a time: while another one works
+  (the directory "autotests/reports/tmp" exists), the command waits for its end.
+  The tests open the pages at E2ED_ORIGIN, if it is set, otherwise on the dev stand of this run
+  (its URL from "devStand.json" in the run directory), otherwise where the pack says. The output of e2ed is written to file; reports are moved to the directory
   "<runDirectory>/tests-<number>", screenshots of the run to its subdirectory "screenshots", and Playwright outputs
   of tests (trace.zip and error-context.md of failed tests) to its subdirectory "test-outputs".
   Then prints summary: end reason, counts of test runs by status,
@@ -52,5 +60,8 @@ e2ed-ai state <aiRunId> delete <key>
   actions and assertions, work as usual): after each test, passed or not, its browser stays open,
   and the command prints the status of the test (with the summary of its error, if any) and how to attach
   to its browser (see "e2ed-ai help browser"), or that the browser of a passed test was not published
-  (at once, or at the end of the run); run the command in the background then.`,
+  (at once, or at the end of the run); run the command in the background then.
+  With "--stop-before-step" each test is stopped before its first step with this name (a step of a scenario or any nested
+  step) and is explored in this state; the status of a stopped test is "failed", this is not an error of the test.
+  The name is compared without quotes and backslashes: put it in single quotes and omit single quotes inside it.`,
 };

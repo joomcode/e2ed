@@ -1,11 +1,17 @@
 import type {ChildProcess} from 'node:child_process';
 
 /**
- * Content of the file `devStand.json` in the directory of AI pipeline run: the dev stand of this run.
+ * Content of the file `devStand.json` in the directory of AI pipeline run: the dev stand that this run uses
+ * (its own one, or the dev stand of another run with the same URL and description).
  * @internal
  */
 export type DevStandInfo = Readonly<{
   aiRunId: string;
+  description: string | undefined;
+  /**
+   * Path to the log of the dev stand, relative to the project directory.
+   */
+  logPath: string;
   pid: number;
   ports: readonly number[];
   serverPid?: number | undefined;
@@ -35,7 +41,9 @@ export type DevStandOptions = Readonly<{
    */
   cwd: string;
   /**
-   * Short description of the dev stand for the lines `starting` and `ready` (for example, its backend).
+   * Short description of what distinguishes this dev stand from others at the same URL (for example, its backend).
+   * It is printed in the lines of the dev stand; the working dev stand of another run with the same URL
+   * and description is used instead of starting a new one.
    */
   description?: string;
   /**
