@@ -360,6 +360,9 @@ the pack of the project has one) does the same for each run, so the shape is not
   parenthesis. No variables, template interpolation, concatenation, rewording or translation: the checker parses
   the source text, and anything but a literal makes the step invisible (reported as missing).
 - A step repeated verbatim in the scenario is repeated in the test too (occurrences are matched by count).
+- A step whose state holds without any code (for example, an unauthorized user: no user is created) has a callback with
+  only a comment that explains why there is nothing to do. An action or a check is never replaced by a comment (the only
+  exception is a comparison of screenshots, see "Screenshots").
 - No extra step components beyond the scenario steps.
 - Outside the step components there are only declarations and computations (variables, test data). Actions,
   expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps: a
@@ -440,8 +443,9 @@ after a run in CI. So:
   with "Cannot read expected screenshot", the storage is not reachable from this machine: report it, do not change the
   check;
 - never invent a screenshot id; change it only to the id that a run in CI reported for this check. Do not add a new
-  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, name it in your report as work for a
-  human after a run in CI.
+  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, leave in the callback of this step a
+  comment that a human adds the comparison after a run in CI (next to the code of the rest of the step, if there is
+  any), and name it in your report as this work for a human.
 
 ## Page routes
 

@@ -24,11 +24,12 @@ the command that printed this document was run from the directory of the spec.
 
 ## Inputs
 
-The spec path and the test files that implement it (from your task). If the test files were not given, find them by
-the test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files
-implement the spec, say so instead of auditing a guess. Sometimes also a diff of options `E2ED_AI_*` (see "Options of
-the scripts"), a list of changes of existing shared code (see "Changes of shared code") and the scenarios of the
-spec that a human excluded from this run (they have no tests by decision: not a finding).
+The spec path and the test files that implement it (from your task). If the test files were not given, find them by the
+test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files implement the
+spec, say so instead of auditing a guess. Also where the backend code is and how to read it (for the check of mocks).
+Sometimes also a diff of options `E2ED_AI_*` (see "Options of the scripts"), a list of changes of existing shared code
+(see "Changes of shared code") and the scenarios of the spec that a human excluded from this run (they have no tests by
+decision: not a finding).
 
 ## What to read
 
@@ -58,6 +59,19 @@ checker (`lint.mjs`) and by the check of the HTML report steps (if the project h
 re-diffing strings; your job is the semantics inside each step component: does the wrapped code really do what the
 step says. A step component whose callback is empty or does something else is `partial` or `missing` even though the
 checks pass. Step components are the expected structure: never flag them as low-level plumbing.
+
+A callback with only a comment is `covered`, if the comment explains why there is nothing to do, and this agrees with
+the rest of the test: the state of the step holds without any code (for example, `Given` an unauthorized user: the test
+creates no user). A comment without such an explanation (`/* not implemented */`) is the same as an empty callback, and
+a comment never replaces an action or a check of the step: it is `missing`. The only exception is a comparison of
+screenshots.
+
+**Comparisons of screenshots.** The pipeline never adds a `toMatchScreenshot` check: the id of an expected screenshot
+appears only after a run in CI, and a human adds the check then (`code-rules`, "Screenshots"). So a step that asks for a
+comparison of screenshots and has a comment about this instead of the check is `covered` (the rest of the step, if there
+is any, is checked as usual): name such steps in the verdict. Report `added-screenshot`: a new `toMatchScreenshot`
+check, or a changed id of an existing one (`git diff` of the test files and page objects). A check that was there before
+the run is kept as is.
 
 Outside the step components a test may have only declarations and computations (document `code-rules`); an action,
 an expectation, an entity creation or a `log` call outside the steps is a finding.
@@ -128,11 +142,12 @@ Check that the code is in the right directory (`code-rules`, "Where code goes").
 ## Code quality: mocks
 
 Check every mocked response the reviewed tests set up (`mockApiRoute`, `mockWebSocketRoute` and the project helpers
-built on them): it must be what the real backend returns in this case, the status code and a body of the real
-contract (for an error status, the error body of the backend, not an empty body). Check the body against the response
-type of the API route and the backend code. Report `mock-body`: a mock whose body is empty, malformed or does not match
-the contract, so that the application fails to parse it (an error in the test output or in the dev stand log is a
-sign), even if the test passes. Name the mock and what its body must be.
+built on them): it must be what the real backend returns in this case, the status code and a body of the real contract
+(for an error status, the error body of the backend, not an empty body). Check the body against the response type of the
+API route and the backend code (where it is: your task; what it is: the project additions). If you cannot read the
+backend code, check against the type only and say so in the verdict. Report `mock-body`: a mock whose body is empty,
+malformed or does not match the contract, so that the application fails to parse it (an error in the test output or in
+the dev stand log is a sign), even if the test passes. Name the mock and what its body must be.
 
 ## Changes of shared code
 
@@ -194,9 +209,11 @@ Then close with:
 scenarios: 5 — clean: 3, with findings: 2
 missing: 1  partial: 1  extra: 1  reordered: 0
 code quality: low-level: 1  playwright-api: 0  extract-to-page-object: 1  extract-to-constant: 1  misplaced: 0
-              mock-body: 1
+              mock-body: 1  added-screenshot: 0
 shared code: shared-change: 0
 options: option-scope: 0 (or "none given")
+mocks: checked against the backend code (or "only against the types: <why>", or "none")
+screenshots left to a human: <quote the steps, or "none">
 spec ambiguities: <quote the step, or "none">
 ```
 

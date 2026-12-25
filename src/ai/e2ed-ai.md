@@ -137,7 +137,12 @@ is in `state.json` of this directory and is changed only by `e2ed-ai state` (see
 Keep the state complete enough to continue the run from it alone, after a context compaction or in a new session:
 
 - `phase`: set at the start of every phase (`e2ed-ai state <aiRunId> set phase F5`);
-- `status`: `running`; `waitingForAnswer` before a question to a human; `finished` or `stopped` at the end;
+- `status`:
+  - `running`: the run goes on (or its session was interrupted);
+  - `waitingForAnswer`: the pipeline stopped and asked a human ("Questions to a human");
+  - `finished`: the work is complete, all conditions of F13 are met;
+  - `stopped`: a human ended the run early ("Questions to a human"). `finished` and `stopped` are final: such a run is
+    never continued;
 - `tests`: the JSON printed by `generateTestStubs.mjs` (phase 3);
 - `baselineLintErrors`: the errors of `lint.mjs` at the start (phase 0);
 - `baselineConfiguratorChanges`: the output of `git status --porcelain -- autotests/configurator` at the start
@@ -146,6 +151,7 @@ Keep the state complete enough to continue the run from it alone, after a contex
   (phase 2, `append`);
 - `boundaries`: the boundary between the setup part and the action part of each test (phase 4);
 - `questions`: each question to a human and the answer (`append`);
+- `testsRunsBudget`: the budget of runs, if a human changed it for this run ("Budget and stuck detection");
 - `notes`: anything else needed to continue (`append`), for example paths of inventory and explore notes in the run
   directory.
 
@@ -154,55 +160,82 @@ Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
 ## Budget and stuck detection
 
 - The budget is the number of e2ed runs (`e2ed-ai test` calls) of one pipeline run: 16 by default (the project may
-  change it). Every run counts: exploring in phase 7, runs of phase 11, runs after the review and after the full
-  checks, partial runs. Edits, checks and reviews without a run do not spend the budget. Before each run, check
-  `testsRuns` in the state.
-- Stuck detector: if two consecutive attempts to fix a failure (a change, then a run) end with the same error
-  signature (same test file, same step, same message), you are stuck, not iterating: stop, leave the code as is and
-  report the full context of the last attempts. A run without any change, made only to check whether a failure
-  repeats (a navigation timeout, a failure that looks like the environment; document `test-runs`), is a diagnosis,
-  not an attempt: it does not count here, but it spends the budget.
-- When the budget is spent, stop the same way, with the full report.
+  change it). Every run counts: exploring in phase 7, runs of phase 11, runs after the review and after the full checks,
+  partial runs. Edits, checks and reviews without a run do not spend the budget. Before each run, compare the number of
+  `testsRuns` in the state with the budget (`testsRunsBudget` of the state, if it is set).
+- When the budget is spent, stop and ask ("Questions to a human"): what the last runs showed, what is still to do, how
+  many runs it may take. If the human lets you go on, save the new budget to `testsRunsBudget`: the number of runs
+  already made plus the number that the human gives (the default budget, if the answer has no number).
+- Stuck detector: if two consecutive attempts to fix a failure (a change, then a run) end with the same error signature
+  (same test file, same step, same message), you are stuck, not iterating: stop, leave the code as is and ask, with the
+  full context of the last attempts. After the answer, the count of attempts starts anew. A run without any change, made
+  only to check whether a failure repeats (a navigation timeout, a failure that looks like the environment; document
+  `test-runs`), is a diagnosis, not an attempt: it does not count here, but it spends the budget.
 
 ## Questions to a human
 
-Ask a human only what nobody else can answer, and only at the gates: phase 0 (the first run in the project; a busy port
-of the dev stand), phase 2 (the spec contradicts the code, no backend endpoint for test data), phase 7 (a catastrophic
-problem of the scenario: the page is not there, the feature does not exist) and the same kinds of problems found later.
-Before asking, set `status` to `waitingForAnswer` and append the question to `questions`; background processes (the dev
-stand) keep running. After the answer, append it, set `status` back to `running` and continue from the same phase.
+**To stop is to ask.** The pipeline stops only in one way: it asks a human and waits for the answer. Stop and ask:
 
-Every question is specific and blocking, and is asked only after checking the spec, the application code, the
-backend code and the existing tests. Without a blocking question, do not stop: close the gate yourself, stating in
-writing that each of its criteria is met, with the evidence, and go on. Passing a gate this way never relaxes it.
-The project additions may forbid questions (except an invalid spec): then stop with a report instead of asking.
+- on the first run in the project (F0);
+- when the dev stand cannot start, and the cause is not the code of this run: a busy port, another server that prevents
+  it from starting, a broken environment (F0 and later);
+- when the spec does not parse or is invalid (F1);
+- when the spec contradicts the code or the application, or there is no way to create the test data (F2 and later);
+- when a project script fails, and you cannot remove the cause (for example, `generateTestStubs.mjs` in F3);
+- when supporting code turns out to be impossible, for example there is no way to mark an element (F5, F9);
+- when a scenario has a catastrophic problem: the page is not there, the feature does not exist (F7 and later);
+- when you are stuck, or the budget is spent ("Budget and stuck detection").
+
+How to ask:
+
+1. Set `status` to `waitingForAnswer` and append the question to `questions`.
+2. Describe the whole situation: what you were doing, what went wrong, what you checked and tried and what it showed,
+   the possible ways to go on and which one you recommend. Say that the answer may also be given in a new session: the
+   run is continued by running this pipeline again for the same spec (`/e2ed-ai <spec>` in Claude Code,
+   `$e2ed-ai <spec>` in Codex).
+3. End your turn and wait. Leave the code as is; background processes (the dev stand) keep running. The run is not over:
+   do nothing of F13.
+4. After the answer, append it to `questions`, set `status` back to `running` and continue from the same phase.
+
+**Ending the run early.** Only a human ends the run early, by saying so explicitly (like "we end here", not "wait"): then
+do only steps 4 and 5 of F13, with the status `stopped`. Never set `stopped` by your own decision.
+
+Every question is specific and blocking, and is asked only after checking the spec, the application code, the backend
+code and the existing tests. Without a blocking question, do not stop: close the gate yourself, stating in writing that
+each of its criteria is met, with the evidence, and go on. Passing a gate this way never relaxes it. The project
+additions may forbid questions (except an invalid spec): then, instead of asking, end the run early, with the question
+in the report; this is the only case when you end it early yourself.
 
 ## Phases
 
 ### F0. Start
 
-1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a
-   new run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand
-   (step 3) and continue from its `phase` (re-read the documents of that phase and the notes in the run directory
-   first).
+1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a new
+   run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand (step 3)
+   and continue from its `phase` (re-read the documents of that phase and the notes in the run directory first). If its
+   `status` is `waitingForAnswer`, first get the answer to the last question of `questions`: ask it again, unless the
+   human has already answered it.
 2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements.
 3. Read `dev-stand` and start the dev stand by it, in the background:
    `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line `[devStand] ready: …`. Remember whether
-   you started it or use the dev stand of another run: you stop only your own one, at the end. A busy port is a question
-   to a human.
+   you started it or use the dev stand of another run: you stop only your own one, at the end. If it cannot start (a
+   busy port and the like), stop and ask.
 4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and note its pre-existing
    errors; save `baselineConfiguratorChanges`. From now on, no new errors may appear anywhere, and the errors of this
    feature only go away.
 
 ### F1. Read the spec
 
-Read the spec in full, including its `#` comments (usually a block under `Feature`, sometimes next to a scenario):
-they are a part of the spec, with important information, details, clarifications and context of the scenarios.
-Take them into account in every phase and pass the relevant ones in the briefs. If `lint.mjs` reports that the spec
-does not parse or is invalid, stop and report: the pipeline never fixes a spec. Scenarios with a test identifier tag already have tests (update mode: the tests are brought to
-the current spec); scenarios without a tag are new.
+Read the spec in full, including its `#` comments (usually a block under `Feature`, sometimes next to a scenario): they
+are a part of the spec, with important information, details, clarifications and context of the scenarios. Take them into
+account in every phase and pass the relevant ones in the briefs. If `lint.mjs` reports that the spec does not parse or
+is invalid, stop and ask the human to fix it: the pipeline never fixes a spec. After the fix, read the spec again and
+run `lint.mjs` again.
+
+Scenarios with a test identifier tag already have tests (update mode: the tests are brought to the current spec);
+scenarios without a tag are new.
 
 Read `code-rules` now and keep its section "e2ed building blocks" in mind for all planning.
 
@@ -215,10 +248,10 @@ locally: the project additions). At the same time, make the inventory of the set
 entity helpers, API wrappers, test data, and precedents in existing tests (by domain terms and synonyms, not only by
 the step text). In update mode, also check what the existing tests already do and what they lack.
 
-Gate: a contradiction between the spec and the code, or no way to create the test data → stop, report and ask.
-When the answer of a human excludes scenarios from this run (for example, no way to create their test data yet), they
-get no test identifiers, tags or tests: append each one, with its index (see F3), name and the reason, to
-`excludedScenarios` of the state.
+Gate: a contradiction between the spec and the code, or no way to create the test data → stop and ask. When the answer
+of a human excludes scenarios from this run (for example, no way to create their test data yet), they get no test
+identifiers, tags or tests: append each one, with its index (see F3), name and the reason, to `excludedScenarios` of the
+state.
 
 ### F3. Test stubs
 
@@ -238,9 +271,10 @@ Run `node autotests/scripts/generateTestStubs.mjs <spec>`. It prints JSON:
 ```
 
 For scenarios without a tag it creates test identifiers, test stub files (name, options with the identifier, step
-components with the exact step texts and callbacks with only the comment `/* not implemented */`) and adds the tags
-to the spec; for tagged scenarios it returns the paths of their existing tests. Save the JSON to `tests` in the
-state. Then `fastLint.mjs`: no new errors; `lint.mjs`: the errors of this feature only go away.
+components with the exact step texts and callbacks with only the comment `/* not implemented */`) and adds the tags to
+the spec; for tagged scenarios it returns the paths of their existing tests. Save the JSON to `tests` in the state. Then
+`fastLint.mjs`: no new errors; `lint.mjs`: the errors of this feature only go away. If the script fails and you cannot
+remove the cause, stop and ask.
 
 If a human excluded scenarios (`excludedScenarios`), run the script only for the other ones:
 `E2ED_SCENARIO_INDEXES="0, 1" node autotests/scripts/generateTestStubs.mjs <spec>`. The index of a scenario is its
@@ -270,9 +304,9 @@ Each layer adds the shared pieces that its own code needs, in the same dispatch:
 never left for a later layer. The inventory lists each of them in the group of the layer that needs it first, and the
 brief of this layer includes it.
 
-Only what the inventory lists. After each layer run `fastLint.mjs` yourself; on errors, the same layer again.
-If something turns out to be impossible (no backend endpoint, no way to mark an element), stop and report: do not
-route around it with raw selectors or casts in the tests.
+Only what the inventory lists. After each layer run `fastLint.mjs` yourself; on errors, the same layer again. If
+something turns out to be impossible (no backend endpoint, no way to mark an element), stop and ask: do not route around
+it with raw selectors or casts in the tests.
 
 ### F6. Setup parts of the tests
 
@@ -295,8 +329,8 @@ again. When the setup parts pass, the browser of each test stays open: go throug
 hand with `e2ed-ai browser`, collect the facts (DOM, locator candidates, states, requests) into explore notes
 (`explore`, "In the AI pipeline"), then close each page so the run ends normally.
 
-Gate: a catastrophic problem of the scenario (the page is not the one the spec describes, the feature does not
-exist) → stop, report and ask.
+Gate: a catastrophic problem of the scenario (the page is not the one the spec describes, the feature does not exist) →
+stop and ask.
 
 ### F8. Inventory of the action parts
 
@@ -318,24 +352,33 @@ Run all tests of the feature: `e2ed-ai test <aiRunId> <test files...>` (no explo
 tests passed in one run of all tests and the check of the HTML report steps (if the project has one; it is part of the
 run) passed; when only the failed tests may be run again, see the document `test-runs` ("In the AI pipeline"). On
 failures, diagnose by the document `test-runs` and fix the cause at the cheapest level (the test → F10; a page object
-method, a helper or a locator → F9; the scenario contradicts the application → a question, as in F2), run `fastLint.mjs`
-and run again. To see a page that exploring could not reach (the second page of a multi-page scenario), run the written
-test in explore mode and stop it before the first step on this page (`explore`, "Stopping before a step"), sparingly:
-once per page.
+method, a helper or a locator → F9; the scenario contradicts the application → stop and ask, as in F2), run
+`fastLint.mjs` and run again. To see a page that exploring could not reach (the second page of a multi-page scenario),
+run the written test in explore mode and stop it before the first step on this page (`explore`, "Stopping before a
+step"), sparingly: once per page.
 
 ### F12. Review
 
-Dispatch the reviewer with the spec path and the test files (and the excluded scenarios with the reasons, if any,
-the diff of options `E2ED_AI_*`, if you added any, and the changes of existing shared code from `notes` and
-`baselineConfiguratorChanges`, if there are any). Act on every finding: implement `missing` and `partial`, remove
-`extra` that is not a guard assertion (or ask whether the spec is incomplete), reorder `reordered`, move `low-level`
-code into page objects, replace or move `playwright-api` calls, extract the `extract-to-page-object` sequences and
-the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks, revert a `shared-change` change or
-turn it into an addition, and narrow or remove an `option-scope` option (an implementer for code, you only for
-trivial fixes). Then `fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no
-findings at all. Never replace the review with your own reading of the diff.
+Dispatch the reviewer. Its brief contains:
+
+- the spec path and the test files;
+- where the backend code is and how to read it, as in an implementer brief: the reviewer checks the mocks against it,
+  and it does not read the playbook and its additions either;
+- if there are any: the excluded scenarios with the reasons, the diff of options `E2ED_AI_*` that you added, the changes
+  of existing shared code from `notes`, and `baselineConfiguratorChanges`.
+
+Act on every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion (or stop and ask,
+if the spec seems to be incomplete), reorder `reordered`, move `low-level` code into page objects, replace or move
+`playwright-api` calls, extract the `extract-to-page-object` sequences and the `extract-to-constant` values, move
+`misplaced` code, fix `mock-body` mocks, remove `added-screenshot` checks, revert a `shared-change` change or turn it
+into an addition, and narrow or remove an `option-scope` option (an implementer for code, you only for trivial fixes).
+Then `fastLint.mjs`, the test run (F11) and a full review again, until the review comes back with no findings at all.
+Never replace the review with your own reading of the diff.
 
 ### F13. Finish
+
+The run comes here when the work is complete. When a human ended the run early ("Questions to a human"), do only steps 4
+and 5.
 
 1. `fullLint.mjs` once (not in parallel with test runs); it also fixes files itself (linters and the formatter). On
    errors: fix them, `fastLint.mjs`; whether a new review is needed, decide yourself with all your context: skip it
@@ -345,18 +388,18 @@ findings at all. Never replace the review with your own reading of the diff.
    finishes only with a run of all tests in which all of them passed, on the final code: no file changes after it.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand, if this run started it, and every other process you started.
-5. Set `status` to `finished` (or `stopped`, if the run ended early) and report to the human: the tests and their
+5. Set `status` to `finished` (`stopped`, if a human ended the run early) and report to the human: the tests and their
    status, the changed files, the questions asked and the assumptions made, anything left undone and why (including
-   `excludedScenarios`), and the run directory. Two more blocks, when not empty: **changes of shared code**: for each
-   changed existing symbol that is used outside the files of this feature, what changed and why, and the tests that
-   use it, directly or through other page objects and helpers (file and test identifier), found by searching the code,
-   not from memory; say that the pipeline did not run these tests and CI will. And **noticed**: bugs and suspicious
-   things in other tests and code, left unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"):
-   where, and what e2ed lacked. Options `E2ED_AI_*` used in this run go in a separate block: the variable, its value,
-   why, and for a new option the diff of the script or the pack. Nothing is committed. If the run is not finished, tell
-   the human how to continue it: run this pipeline again for the same spec (`/e2ed-ai <spec>` in Claude Code,
-   `$e2ed-ai <spec>` in Codex), and to start a new run instead, ask for a new run (the same with `--new` after the
-   spec). `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
+   `excludedScenarios` and the comparisons of screenshots, see `code-rules`, "Screenshots"), and the run directory. Two
+   more blocks, when not empty: **changes of shared code**: for each changed existing symbol that is used outside the
+   files of this feature, what changed and why, and the tests that use it, directly or through other page objects and
+   helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline did not run
+   these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left unchanged. Places
+   that use Playwright directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options `E2ED_AI_*` used
+   in this run go in a separate block: the variable, its value, why, and for a new option the diff of the script or the
+   pack. Nothing is committed. If a human ended the run early, also say at which phase, which tests are not written
+   completely, and that this run cannot be continued: running the pipeline for the same spec starts a new run.
+   `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 
 ## Update mode
 

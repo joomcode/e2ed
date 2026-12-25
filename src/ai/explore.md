@@ -118,9 +118,9 @@ Write down only what you observed, and how; mark inferences as inferences.
 
 ### Gate
 
-If the page is not the one the spec describes, or the feature does not exist at all, it is a catastrophic problem of
-the scenario: stop, report what you observed and ask a human. A small difference (another text, an extra element) is
-a fact for the inventory, not a question.
+If the page is not the one the spec describes, or the feature does not exist at all, it is a catastrophic problem of the
+scenario: stop and ask (playbook, "Questions to a human"), with what you observed. A small difference (another text, an
+extra element) is a fact for the inventory, not a question.
 
 ### Pages that exploring cannot reach
 

@@ -135,6 +135,7 @@ once while no tests run, for example with `curl`.
 
 - Phase F0 starts the dev stand of the run, and F13 stops it (only if this run started it).
 - If the run uses the dev stand of another run, write this to `notes` of the state.
-- A busy port is a question to a human (playbook, "Questions to a human"). After the answer, start the dev stand again.
+- If the dev stand cannot start (a busy port, or `not ready: …` with a cause that is not the code of this run), stop and
+  ask (playbook, "Questions to a human"). After the answer, start the dev stand again.
 - An option that you used goes to the report too, and only the pipeline may add a new option (playbook, "Options for
   this computer").

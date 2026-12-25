@@ -571,10 +571,12 @@ parentheses):
 9. **Finish** (`F13`). The full checks of the project (as in CI), a final run of all tests on the final code, the dev
    stand is stopped, and the human gets a report.
 
-The pipeline asks a human only at gates, when nobody else can answer: on the first run in the project (where the useful
-local resources are), when the port of the dev stand is busy, when the spec contradicts the application or there is no
-way to create the test data, and when exploring shows that the scenario cannot work at all (the page or the feature does
-not exist). At a gate, a human may also exclude some scenarios from the run.
+The pipeline stops only to ask a human, when nobody else can answer: on the first run in the project (where the useful
+local resources are), when the dev stand cannot start (for example, its port is busy), when the spec is invalid,
+contradicts the application or there is no way to create the test data, when exploring shows that the scenario cannot
+work at all (the page or the feature does not exist), when a needed piece of code is impossible, when it is stuck or its
+budget of test runs is spent. The human answers how to go on (fixes the spec or the environment, gives a hint or more
+test runs, excludes some scenarios from the run) or ends the run.
 
 Ground rules of the pipeline:
 
@@ -584,8 +586,8 @@ Ground rules of the pipeline:
   every such change is listed in the final report with the tests that use it (the pipeline does not run them: CI
   does).
 - No check is weakened to get a green run: no removed or softened assertions, blind waits, longer timeouts or skips.
-- A budget of test runs (16 by default) and a stuck detector (two attempts to fix with the same error) stop the run
-  with a full report instead of endless iterations.
+- A budget of test runs (16 by default) and a stuck detector (two attempts to fix with the same error): the pipeline
+  stops and asks a human, with a full description of the situation, instead of endless iterations.
 
 ### Requirements
 
@@ -648,10 +650,14 @@ the session or absolute; the session may be started anywhere, the pipeline works
   of the backend repository) and whatever the project additions ask, and writes the answers to the local additions
   `autotests/ai/e2ed-ai.local.md`.
 - When the pipeline asks a question, the run waits for the answer (status `waitingForAnswer`); the dev stand keeps
-  running.
-- An interrupted run (a closed session, a context compaction, a stop) is continued by running the pipeline again for
-  the same spec: `/e2ed-ai <spec>` (`$e2ed-ai <spec>` in Codex) continues the last unfinished run of this spec from its
-  phase, by its state. To start a new run instead, ask for it: `/e2ed-ai <spec> --new` (`$e2ed-ai <spec> --new`).
+  running. Answer how to go on, and the run continues from the same phase; for example, if the budget of test runs is
+  spent, give it more runs ("continue, 10 more runs").
+- To end a run early, say so explicitly: the pipeline stops the dev stand, sets the final status `stopped` and reports
+  what is done and what is not. Such a run, like a finished one (`finished`), cannot be continued.
+- An unfinished run (interrupted, for example by closing the session, or waiting for an answer) is continued by running
+  the pipeline again for the same spec: `/e2ed-ai <spec>` (`$e2ed-ai <spec>` in Codex) continues the last unfinished run
+  of this spec from its phase, by its state. To start a new run instead, ask for it: `/e2ed-ai <spec> --new`
+  (`$e2ed-ai <spec> --new`).
 - At the end the pipeline reports: the tests and their status, the changed files, the questions and the answers,
   the assumptions and deviations from the spec, the excluded scenarios, what was not done and why, the changes of
   shared code and the tests that use it, places that use Playwright directly (what `e2ed` lacked), noticed problems
@@ -822,8 +828,8 @@ Settings of the pipeline that additions may change:
   Codex has its own names of models, so say in the line which of the two it is for); the model of the orchestrator is
   the model of the session;
 - **the budget of test runs** (16 by default);
-- **questions**: a project may forbid them (then the pipeline stops with a report instead of asking, except for an
-  invalid spec).
+- **questions**: a project may forbid them (then the pipeline ends the run with a report instead of asking, except for
+  an invalid spec).
 
 **Options for this computer.** The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
 `E2ED_AI_*` for the cases when they do not work on this computer as is (a busy port, another OS, an overloaded dev
