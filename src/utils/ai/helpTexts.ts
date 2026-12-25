@@ -31,7 +31,8 @@ export const helpTexts: Readonly<Record<string, string>> = {
 e2ed-ai start <path to .feature file> [--new]
   Starts AI pipeline run for the spec, or continues the last unfinished run for it
   (with status "running" or "waitingForAnswer"); with "--new" always starts a new run.
-  Creates empty local additions "autotests/ai/e2ed-ai.local.md" on the first run in the project.
+  Creates empty local additions "autotests/ai/e2ed-ai.local.md" on the first run in the project
+  (a run counts as the first one, until there are answers of the developer in this file).
   Prints JSON: aiRunId, isFirstRunInProject, isResumed, localMainDocumentPath, projectDirectory,
   runDirectory ("autotests/reports/ai/<aiRunId>", all artifacts of the run are there), specPath, state.`,
   state: `e2ed-ai state <aiRunId>

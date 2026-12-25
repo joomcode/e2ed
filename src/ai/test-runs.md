@@ -199,6 +199,8 @@ This section is for phases F7, F11 and every run after them; the test files are 
   an error of the dev stand), not like a mistake of a test. Such a run only answers whether the failure repeats: a test
   that passes alone but fails among others points to the dev stand under concurrent tests. At the slightest doubt, run
   all tests.
+- An explore run is not a check of the tests, and the rules above are not about it: which tests it takes is said in the
+  playbook (F7) and in the document `explore`.
 - The feature is green only after a run of all its tests in which all of them passed. A passed run of some tests never
   makes it green, and the final runs (phases F11 and F13) are always runs of all tests. A test that failed in a run of
   all tests and passed in a run of failed tests is reported as flaky, with the cause.

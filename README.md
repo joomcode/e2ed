@@ -559,15 +559,17 @@ parentheses):
 4. **Setup parts** (`F4` the boundary between the setup part and the action part of each test, `F5` supporting code,
    `F6` the setup parts of the tests). Supporting code by layers (locators, API wrappers and routes, entity helpers and
    actions, page objects), then the setup part of each test (test data, configuration, opening the first page).
-5. **Exploring** (`F7`). The tests run in explore mode: after the setup part, the browser of each test stays open, and
-   the orchestrator goes through the rest of the scenario by hand, in the very browser of the test (its user, data,
-   configuration and mocks), collecting the real DOM, texts, URLs and requests.
+5. **Exploring** (`F7`). First the setup parts of all tests are run and fixed until all of them pass. Then the tests run
+   in explore mode: after the setup part, the browser of each test stays open, and the orchestrator goes through the
+   rest of the scenario by hand, in the very browser of the test (its user, data, configuration and mocks), collecting
+   the real DOM, texts, URLs and requests.
 6. **Action parts** (`F8` the inventory of the action parts, `F9` supporting code, `F10` the action parts of the
    tests). Supporting code and the actions and checks of the tests, by the facts from exploring.
 7. **Test run, as in CI** (`F11`). All tests of the spec in one run, until all of them pass; failures are diagnosed by
    the reports, screenshots, Playwright traces and the dev stand log.
 8. **Review** (`F12`). The reviewer checks every step of every scenario and the quality of the code; rounds of fixes,
-   test runs and full reviews repeat until a review has no findings.
+   test runs and full reviews repeat until a review has no findings. The orchestrator may reject a finding only with
+   hard evidence; the rejected findings go to the final report.
 9. **Finish** (`F13`). The full checks of the project (as in CI), a final run of all tests on the final code, the dev
    stand is stopped, and the human gets a report.
 
@@ -658,10 +660,10 @@ the session or absolute; the session may be started anywhere, the pipeline works
   the pipeline again for the same spec: `/e2ed-ai <spec>` (`$e2ed-ai <spec>` in Codex) continues the last unfinished run
   of this spec from its phase, by its state. To start a new run instead, ask for it: `/e2ed-ai <spec> --new`
   (`$e2ed-ai <spec> --new`).
-- At the end the pipeline reports: the tests and their status, the changed files, the questions and the answers,
-  the assumptions and deviations from the spec, the excluded scenarios, what was not done and why, the changes of
-  shared code and the tests that use it, places that use Playwright directly (what `e2ed` lacked), noticed problems
-  of other code, and the run directory. Nothing is committed.
+- At the end the pipeline reports: the tests and their status, the changed files, the questions and the answers, the
+  assumptions and deviations from the spec, the rejected findings of the review, the excluded scenarios, what was not
+  done and why, the changes of shared code and the tests that use it, places that use Playwright directly (what `e2ed`
+  lacked), noticed problems of other code, and the run directory. Nothing is committed.
 
 The dev stand and the browsers of the pipeline are background processes of the session: the pipeline stops them at
 the end, and the dev stand stops itself when the session ends.

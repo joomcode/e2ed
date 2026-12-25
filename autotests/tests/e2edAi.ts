@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {test} from 'autotests';
@@ -307,8 +307,19 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
 
     await expect(
       [resumed.aiRunId, resumed.isFirstRunInProject, resumed.isResumed],
-      'start continues the unfinished run',
-    ).eql([aiRunId, false, true]);
+      'start continues the unfinished run, which is still the first one without answers of the developer',
+    ).eql([aiRunId, true, true]);
+
+    appendFileSync(
+      join(projectDirectory, 'autotests/ai/e2ed-ai.local.md'),
+      '\n- There is no local checkout of the backend.\n',
+    );
+
+    await expect(
+      (JSON.parse(runAi(specDirectory, 'start', 'main.feature').stdout) as typeof start)
+        .isFirstRunInProject,
+      'run is not the first one in the project, if there are answers of the developer',
+    ).eql(false);
 
     runAi(specDirectory, 'state', aiRunId, 'set', 'phase', 'F1');
     runAi(specDirectory, 'state', aiRunId, 'append', 'answers', '{"answer":"yes"}');

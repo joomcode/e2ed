@@ -1,10 +1,18 @@
-import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {MAIN_AI_DOCUMENT_NAME} from './constants';
 import {getAiAdditionsDirectory} from './getAiAdditionsDirectory';
 
-type Return = Readonly<{isCreated: boolean; path: string}>;
+type Return = Readonly<{
+  /**
+   * `true`, if there is nothing in the document except comments (no answers of the developer).
+   */
+  isEmpty: boolean;
+  path: string;
+}>;
+
+const commentsRegExp = /<!--[\s\S]*?-->/g;
 
 const localMainDocumentText = `<!--
 Local additions of the developer to the main document "${MAIN_AI_DOCUMENT_NAME}" of AI pipeline (playbook).
@@ -24,11 +32,13 @@ export const createLocalMainDocument = (projectDirectory: string): Return => {
   const path = join(additionsDirectory, `${MAIN_AI_DOCUMENT_NAME}.local.md`);
 
   if (existsSync(path)) {
-    return {isCreated: false, path};
+    const text = readFileSync(path, 'utf8');
+
+    return {isEmpty: text.replace(commentsRegExp, '').trim() === '', path};
   }
 
   mkdirSync(additionsDirectory, {recursive: true});
   writeFileSync(path, localMainDocumentText);
 
-  return {isCreated: true, path};
+  return {isEmpty: true, path};
 };

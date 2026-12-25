@@ -51,7 +51,7 @@ export const start = (args: readonly string[]): number => {
 
   printJson({
     aiRunId: state.aiRunId,
-    isFirstRunInProject: localMainDocument.isCreated,
+    isFirstRunInProject: localMainDocument.isEmpty,
     isResumed: unfinishedRun !== undefined,
     localMainDocumentPath: getProjectRelativePath(projectDirectory, localMainDocument.path),
     projectDirectory,

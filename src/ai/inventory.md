@@ -30,8 +30,9 @@ You write nothing during the inventory: proposed signatures are expected, implem
 
 - Steps may be written in another language than the code: map by meaning, never transliterate a step into a method
   name.
-- **One step, one call.** A step covering several interactions ("fills in all fields of the address form") becomes one
-  page object method that performs them, not several lines in the test.
+- **A step with an action or a check is one call** (document `code-rules`, "Step components"; a step that prepares data
+  may have several calls of helpers). A step covering several interactions ("fills in all fields of the address form")
+  becomes one page object method that performs them, not several lines in the test.
 - A check specific to one scenario (its exact expected value) stays in the test as `expect` on a page object
   property; a check that is reused, or says something general about a component (shown, enabled, the content of a
   card), is a page object method.

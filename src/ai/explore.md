@@ -94,10 +94,11 @@ state of the test: do not change data or settings beyond what the steps do.
 
 ## In the AI pipeline
 
-In phase F7 you go through the action parts of the tests by hand, in the very browsers of the tests. No agent but you
-sees the running application, so exploring is done once per run, before the inventory of the action parts: run all tests
-of the feature in explore mode, go through the action part of each test step by step, as the spec describes it, and
-write down what you see. A test whose setup part failed is not explored: fix the setup part and run again.
+At stage 2 of phase F7 (playbook), when the setup parts of all tests pass, you go through the action parts of the tests
+by hand, in the very browsers of the tests. No agent but you sees the running application, so all facts for the action
+parts are collected here: take the tests one by one, go through the action part of each test step by step, as the spec
+describes it, and write down what you see. Each test is explored once. What to do with a test that failed at this stage:
+the playbook, F7.
 
 If the browser of a test is not published again in its own explore run (a run of the budget, like any other), go on
 without exploring it: take what its action part needs from the exploration of the other tests and from the code, and

@@ -354,6 +354,11 @@ the pack of the project has one) does the same for each run, so the shape is not
 
 - One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page object,
   entity helper or action call, or the `expect` specific to the scenario, of that step inside the callback.
+- The number of calls in a step:
+  - a step with an action or a check has one call (or one `expect` specific to the scenario); a guard assertion may go
+    before it;
+  - a step that prepares data has as many calls of helpers as it needs (for example, to create a user, to set the tier
+    of this user and to create a product).
 - The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
   `Then(…)`.
 - The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening

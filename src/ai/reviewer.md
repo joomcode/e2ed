@@ -27,9 +27,11 @@ the command that printed this document was run from the directory of the spec.
 The spec path and the test files that implement it (from your task). If the test files were not given, find them by the
 test identifier tags of the spec scenarios and by the scenario titles; if you cannot establish which files implement the
 spec, say so instead of auditing a guess. Also where the backend code is and how to read it (for the check of mocks).
-Sometimes also a diff of options `E2ED_AI_*` (see "Options of the scripts"), a list of changes of existing shared code
-(see "Changes of shared code") and the scenarios of the spec that a human excluded from this run (they have no tests by
-decision: not a finding).
+Sometimes also the findings of the previous rounds that the orchestrator rejected, with the evidence (do not report such
+a finding again, unless the evidence is wrong: then report it with your arguments against this evidence), a diff of
+options `E2ED_AI_*` (see "Options of the scripts"), a list of changes of existing shared code (see "Changes of shared
+code") and the scenarios of the spec that a human excluded from this run (they have no tests by decision: not a
+finding).
 
 ## What to read
 
@@ -109,9 +111,11 @@ where. Report:
   (fill three fields and submit; check five properties of the same card), or a call sequence repeated across the
   reviewed tests. Propose the method: which page object, a name, and what it takes.
 
-A test at the right altitude reads like the scenario: one step, one named page object, entity helper or action call,
-or an `expect` specific to the scenario. Judge by that standard, but do not flag single well-named calls just because a
-method could be split or merged: flag what makes the test body read like implementation instead of intent.
+A test at the right altitude reads like the scenario: a step with an action or a check is one named page object, entity
+helper or action call, or an `expect` specific to the scenario (a guard assertion may go before it), and a step that
+prepares data is as many calls of helpers as it needs (`code-rules`, "Step components"). Judge by that standard, but do
+not flag single well-named calls just because a method could be split or merged: flag what makes the test body read like
+implementation instead of intent.
 
 ## Code quality: placement
 
