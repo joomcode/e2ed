@@ -574,11 +574,12 @@ parentheses):
    stand is stopped, and the human gets a report.
 
 The pipeline stops only to ask a human, when nobody else can answer: on the first run in the project (where the useful
-local resources are), when the dev stand cannot start (for example, its port is busy), when the spec is invalid,
-contradicts the application or there is no way to create the test data, when exploring shows that the scenario cannot
-work at all (the page or the feature does not exist), when a needed piece of code is impossible, when it is stuck or its
-budget of test runs is spent. The human answers how to go on (fixes the spec or the environment, gives a hint or more
-test runs, excludes some scenarios from the run) or ends the run.
+local resources are), when the project has uncommitted changes at the start of the run, when the dev stand cannot start
+(for example, its port is busy), when the spec is invalid, contradicts the application or there is no way to create the
+test data, when exploring shows that the scenario cannot work at all (the page or the feature does not exist), when a
+needed piece of code is impossible, when it is stuck or its budget of test runs is spent. The human answers how to go on
+(fixes the spec or the environment, gives a hint or more test runs, excludes some scenarios from the run) or ends the
+run.
 
 Ground rules of the pipeline:
 
@@ -631,6 +632,10 @@ directory of Claude Code; to uninstall, delete these files.
 `npx e2ed-install-ai --help` prints help and installs nothing.
 
 ### Run
+
+Start with a clean working copy: commit or remove the changes of the project first (the spec itself may be not
+committed). Otherwise the pipeline asks what to do with them, since its checks fix all changed files, and its changes
+would be mixed with yours.
 
 Run the skill with the path to the spec, in Claude Code:
 

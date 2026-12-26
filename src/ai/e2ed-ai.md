@@ -146,8 +146,6 @@ Keep the state complete enough to continue the run from it alone, after a contex
 - `tests`: the JSON printed by `generateTestStubs.mjs` (phase 3);
 - `baselineLintErrors`: the errors of `lint.mjs` at the start (phase 0);
 - `baselineFastLintErrors`: the errors of `fastLint.mjs` at the start (phase 0), usually none;
-- `baselineConfiguratorChanges`: the output of `git status --porcelain -- autotests/configurator` at the start
-  (phase 0), usually empty;
 - `excludedScenarios`: the scenarios that a human excluded from this run, with their indexes and the reasons
   (phase 2, `append`);
 - `boundaries`: the boundary between the setup part and the action part of each test (phase 4);
@@ -179,6 +177,7 @@ Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
 **To stop is to ask.** The pipeline stops only in one way: it asks a human and waits for the answer. Stop and ask:
 
 - on the first run in the project (F0);
+- when the project has uncommitted changes at the start of the run (F0);
 - when the dev stand cannot start, and the cause is not the code of this run: a busy port, another server that prevents
   it from starting, a broken environment (F0 and later);
 - when the spec does not parse or is invalid (F1);
@@ -213,22 +212,28 @@ in the report; this is the only case when you end it early yourself.
 ### F0. Start
 
 1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a new
-   run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand (step 3)
+   run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand (step 4)
    and continue from its `phase` (re-read the documents of that phase and the notes in the run directory first). If its
    `status` is `waitingForAnswer`, first get the answer to the last question of `questions`: ask it again, unless the
    human has already answered it.
-2. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
+2. The pipeline starts in a clean working copy. If `isResumed` is `false`, run `git status --porcelain -- .` in the
+   project directory: it prints nothing or only the spec itself (a new spec may be not committed yet). If there are
+   other changes, stop and ask what to do with them, with the list of the files: the human commits or removes them, or
+   tells you to go on with them; never commit, remove or revert them yourself. If you go on with them, they are not your
+   changes: do not revert them and do not report them as yours. A resumed run (`isResumed` is `true`) has the changes of
+   the pipeline itself: do not check it.
+3. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements, also
    when the answer is that there is no such resource (while the file has no answers, the run counts as the first one,
    and the question is asked again).
-3. Read `dev-stand` and start the dev stand by it, in the background:
+4. Read `dev-stand` and start the dev stand by it, in the background:
    `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line `[devStand] ready: …`. Remember whether
    you started it or use the dev stand of another run: you stop only your own one, at the end. If it cannot start (a
    busy port and the like), stop and ask.
-4. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and save its pre-existing
-   errors to `baselineFastLintErrors`; save `baselineConfiguratorChanges`. From now on, no new errors may appear
-   anywhere, and the errors of this feature only go away.
+5. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and save its pre-existing
+   errors to `baselineFastLintErrors`. From now on, no new errors may appear anywhere, and the errors of this feature
+   only go away.
 
 ### F1. Read the spec
 
@@ -384,7 +389,8 @@ Dispatch the reviewer. Its brief contains:
 - where the backend code is and how to read it, as in an implementer brief: the reviewer checks the mocks against it,
   and it does not read the playbook and its additions either;
 - if there are any: the excluded scenarios with the reasons, `rejectedFindings`, the diff of options `E2ED_AI_*` that
-  you added, the changes of existing shared code from `notes`, and `baselineConfiguratorChanges`.
+  you added, the changes of existing shared code from `notes`, the files changed before the run, if a human told you to
+  go on with them (F0).
 
 Act on every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion, reorder
 `reordered`, move `low-level` code into page objects, replace or move `playwright-api` calls, extract the
