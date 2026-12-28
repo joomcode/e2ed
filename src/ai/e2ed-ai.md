@@ -36,14 +36,19 @@ Priorities: quality and stability of the result first, autonomy second, time and
 **The project directory** is the parent of the nearest directory `autotests` above the spec (for
 `apps/pro-client/autotests/specs/x.feature` it is `apps/pro-client`); `e2ed-ai start` prints it as
 `projectDirectory`. The directory of the spec is used only by the installed skill and agents to print the documents.
-All commands of the pipeline (`e2ed-ai` and the project scripts) are run from the project directory, and all paths in
-them and in the state (the spec, test files, other files) are relative to it:
+All commands of the pipeline are run from the project directory, and all paths in them and in the state (the spec, test
+files, other files) are relative to it:
 
 ```sh
 node -e "require('e2ed/bin/ai')" -- <subcommand> [arguments...]
 ```
 
 Below this is written as `e2ed-ai <subcommand>`. `e2ed-ai help` describes all subcommands.
+
+These commands must work in every shell (bash, zsh, PowerShell), so everything is passed in their arguments. Never set
+an environment variable by a prefix (`NAME=value <command>`) or by `export`: when the dev stand or the tests need one,
+pass it by the flag `--env NAME=value` of `e2ed-ai script` and `e2ed-ai test` (document `test-runs`, "Environment
+variables").
 
 Documents (each is printed with the project and local additions by `e2ed-ai doc <name>`):
 
@@ -62,16 +67,23 @@ Documents (each is printed with the project and local additions by `e2ed-ai doc 
 Read a document right before the phase that needs it, and read it again after a context compaction: do not work
 from memory of what it says. The implementer and the reviewer read their own documents themselves.
 
-Project scripts (every project of the pipeline has these scripts; run from the project directory; their contract is
-fixed):
+Project scripts (`autotests/scripts/<name>.mjs`; every project of the pipeline has them, their contract is fixed). Run
+them only by `e2ed-ai script`, never directly by `node`; so do the agents:
 
-| Script                                                  | What it does                                                                                                                                                                                                                          |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node autotests/scripts/lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                                        |
-| `node autotests/scripts/generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; with `E2ED_SCENARIO_INDEXES`, only for the listed scenarios; prints JSON (see phase 3)                                     |
-| `node autotests/scripts/fastLint.mjs [files...]`        | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                                       |
-| `node autotests/scripts/fullLint.mjs`                   | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                                       |
-| `node autotests/scripts/runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …`, its output goes to `<runDirectory>/devStand.log` (document `dev-stand`) |
+```sh
+node -e "require('e2ed/bin/ai')" -- script <aiRunId> <name> [arguments of the script...]
+```
+
+It runs the script from the project directory, prints its output, saves it in full to `<runDirectory>/scripts/` and
+returns its exit code. Below, "run `fastLint.mjs`" means `e2ed-ai script <aiRunId> fastLint`.
+
+| Script and arguments                                        | What it does                                                                                                                                                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint`                                                      | checks all specs and tests and their links (test identifiers, names, steps); prints `[OK]` or `[FAIL]` with one error per line                                                                                                        |
+| `generateTestStubs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files for scenarios without identifiers, adds the tags to the spec; with `--scenario-indexes`, only for the listed scenarios; prints JSON (see phase 3)                                        |
+| `fastLint [files...]`                                       | fast checks: eslint of the files (by default, of the changed files), type check, `lint.mjs`; exit code 0 if there are no errors                                                                                                       |
+| `fullLint`                                                  | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                                       |
+| `runLocalDevStand <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …`, its output goes to `<runDirectory>/devStand.log` (document `dev-stand`) |
 
 Besides the checks, `fastLint.mjs` may fix the files it checks, with fixes that presumably do not change the behavior of
 the code (`eslint --fix`, `prettier --write` and the like).
@@ -81,18 +93,20 @@ the lite report and the HTML report (`liteReportFileName` and `reportFileName`):
 the summary of the run, its errors and warnings.
 
 Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
-`E2ED_AI_*`. The port of the dev stand `E2ED_AI_DEV_STAND_PORT` is described in the document `dev-stand`; the options of
-the project are listed in the project additions: of the script in `dev-stand`, of the pack in `test-runs` (sections
-"Options for this computer"), and each is described where it is read. Use an option only when the dev stand or the pack
-clearly does not work on this computer as is (a busy port, another OS, a command missing here, a dev stand overloaded
-by concurrent tests). If no existing option helps and the cause is in the code of the script or the pack itself, you
-may add one: a new `E2ED_AI_*` variable that changes how it works on this computer (without the variable it works
-exactly as before), described where it is read, with its line in the list of options in `autotests/ai/dev-stand.md` or
-`autotests/ai/test-runs.md` (create the section if there is none); its diff goes to the reviewer (F12). An option never
-changes what is checked or produced (timeouts and retries of tests, checks of the pack, skipped tests, the set of
-tests): a failing check is a problem of the tests, not of the dev stand or the pack. When you use an option, run with
-it from then on, write the full command with the date, `aiRunId` and the reason to the local additions of the same
-document (`autotests/ai/dev-stand.local.md` or `autotests/ai/test-runs.local.md`) and show it in the report (F13).
+`E2ED_AI_*`, passed by `--env`: `e2ed-ai script <aiRunId> --env E2ED_AI_…=<value> runLocalDevStand <aiRunId>` and
+`e2ed-ai test <aiRunId> --env E2ED_AI_…=<value> <test files...>`. The port of the dev stand `E2ED_AI_DEV_STAND_PORT` is
+described in the document `dev-stand`; the options of the project are listed in the project additions: of the script in
+`dev-stand`, of the pack in `test-runs` (sections "Options for this computer"), and each is described where it is read.
+Use an option only when the dev stand or the pack clearly does not work on this computer as is (a busy port, another OS,
+a command missing here, a dev stand overloaded by concurrent tests). If no existing option helps and the cause is in the
+code of the script or the pack itself, you may add one: a new `E2ED_AI_*` variable that changes how it works on this
+computer (without the variable it works exactly as before), described where it is read, with its line in the list of
+options in `autotests/ai/dev-stand.md` or `autotests/ai/test-runs.md` (create the section if there is none); its diff
+goes to the reviewer (F12). An option never changes what is checked or produced (timeouts and retries of tests, checks
+of the pack, skipped tests, the set of tests): a failing check is a problem of the tests, not of the dev stand or the
+pack. When you use an option, run with it from then on, write the full command with the date, `aiRunId` and the reason
+to the local additions of the same document (`autotests/ai/dev-stand.local.md` or `autotests/ai/test-runs.local.md`) and
+show it in the report (F13).
 
 ## Agents
 
@@ -104,13 +118,15 @@ reasoning, it judges the code. If the tool that starts agents can pass the histo
 `fork_turns: "none"`).
 
 The first line of every brief is the absolute path to the spec: agents run `e2ed-ai doc` from its directory. The
-second line is the absolute path to the project directory: agents run all other commands from it. A brief is
+second line is the absolute path to the project directory: agents run all other commands from it. The third line is
+`aiRunId`: agents run the project scripts by `e2ed-ai script <aiRunId> …`. A brief is
 self-contained: the agent sees nothing of your conversation. If the project or local additions set models or
 effort for the agents, pass them as parameters of the agent call; otherwise do not pass them.
 
 An implementer brief contains:
 
-- the spec path, the phase, and whether the agent runs in parallel with other implementers;
+- the spec path, the project directory, `aiRunId`, the phase, and whether the agent runs in parallel with other
+  implementers;
 - for a layer: the items of this layer only (what, target path, proposed signature, which scenarios need it), the
   existing code to build on (paths), and for locators the component file, the element, static or dynamic, the
   `testId` or parameter to add;
@@ -132,7 +148,10 @@ endpoint) and dispatch again with a corrected brief; never let it improvise a su
 Each run of the pipeline has an identifier `aiRunId` and a directory `autotests/reports/ai/<aiRunId>/`: all
 artifacts of the run are there (test runs with their reports, screenshots and traces, dev stand log, inventory and
 explore notes, browser snapshots; the document `test-runs`, "Artifacts of a tests run"). Its state
-is in `state.json` of this directory and is changed only by `e2ed-ai state` (see `e2ed-ai help state`).
+is in `state.json` of this directory and is changed only by `e2ed-ai state` (see `e2ed-ai help state`). Pass a short
+value without quotes in the argument (`set phase F5`). For JSON, and for a text with quotes or line breaks, write the
+value to a file in the directory `<runDirectory>/values/` (a new file for each value) and pass the path:
+`e2ed-ai state <aiRunId> append questions --file <path>`: some shells spoil quotes in arguments.
 
 Keep the state complete enough to continue the run from it alone, after a context compaction or in a new session:
 
@@ -228,7 +247,7 @@ in the report; this is the only case when you end it early yourself.
    when the answer is that there is no such resource (while the file has no answers, the run counts as the first one,
    and the question is asked again).
 4. Read `dev-stand` and start the dev stand by it, in the background:
-   `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`; wait for its line `[devStand] ready: …`. Remember whether
+   `e2ed-ai script <aiRunId> runLocalDevStand <aiRunId>`; wait for its line `[devStand] ready: …`. Remember whether
    you started it or use the dev stand of another run: you stop only your own one, at the end. If it cannot start (a
    busy port and the like), stop and ask.
 5. Baseline: run `lint.mjs` and save its errors to `baselineLintErrors`; run `fastLint.mjs` and save its pre-existing
@@ -264,7 +283,7 @@ state.
 
 ### F3. Test stubs
 
-Run `node autotests/scripts/generateTestStubs.mjs <spec>`. It prints JSON:
+Run `e2ed-ai script <aiRunId> generateTestStubs <spec>`. It prints JSON:
 
 ```json
 {
@@ -286,9 +305,9 @@ the spec; for tagged scenarios it returns the paths of their existing tests. Sav
 remove the cause, stop and ask.
 
 If a human excluded scenarios (`excludedScenarios`), run the script only for the other ones:
-`E2ED_SCENARIO_INDEXES="0, 1" node autotests/scripts/generateTestStubs.mjs <spec>`. The index of a scenario is its
-number among the `Scenario:` of the spec in the order of the file, from 0; indexes are separated by commas and/or
-spaces. The script handles and prints only these scenarios (tagged or not): check that the printed names are the
+`e2ed-ai script <aiRunId> generateTestStubs --scenario-indexes "0, 1" <spec>`. The index of a scenario is its number
+among the `Scenario:` of the spec in the order of the file, from 0; indexes are separated by commas and/or spaces, in
+double quotes. The script handles and prints only these scenarios (tagged or not): check that the printed names are the
 scenarios you meant. An excluded scenario stays without a tag and a test, and `lint.mjs` does not require a test for
 it.
 
@@ -385,7 +404,7 @@ step"), sparingly: once per page.
 
 Dispatch the reviewer. Its brief contains:
 
-- the spec path and the test files;
+- the spec path, the project directory, `aiRunId` and the test files;
 - where the backend code is and how to read it, as in an implementer brief: the reviewer checks the mocks against it,
   and it does not read the playbook and its additions either;
 - if there are any: the excluded scenarios with the reasons, `rejectedFindings`, the diff of options `E2ED_AI_*` that

@@ -1,6 +1,14 @@
 /* eslint-disable max-lines */
 
-import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import {join} from 'node:path';
 
 import {test} from 'autotests';
@@ -54,7 +62,20 @@ const createTestRun = ({
 /* eslint-enable sort-keys */
 
 const entityId = '0123456789abcdef01234567';
+const scriptExitCode = 7;
 const waitingTimeoutInMs = 2_000;
+
+/**
+ * Code of the project script, which prints its arguments, environment variables and current directory.
+ */
+const scriptCode = `import {writeSync} from 'node:fs';
+
+const {E2ED_AI_FIRST, E2ED_AI_SECOND} = process.env;
+
+writeSync(1, JSON.stringify([process.argv.slice(2), E2ED_AI_FIRST, E2ED_AI_SECOND, process.cwd()]));
+setTimeout(() => writeSync(2, 'warning'), 50);
+process.exitCode = ${scriptExitCode};
+`;
 
 /**
  * Get UTC time in milliseconds by the time of day (on the same day).
@@ -143,7 +164,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
 
     await expect(
       help.exitCode === 0 &&
-        ['browser', 'doc', 'help', 'start', 'state', 'test'].every((name) =>
+        ['browser', 'doc', 'help', 'script', 'start', 'state', 'test'].every((name) =>
           help.stdout.includes(`e2ed-ai ${name}`),
         ),
       'help describes all subcommands',
@@ -321,27 +342,72 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       'run is not the first one in the project, if there are answers of the developer',
     ).eql(false);
 
-    runAi(specDirectory, 'state', aiRunId, 'set', 'phase', 'F1');
+    await expect(
+      runAi(specDirectory, 'state', aiRunId, 'set', 'phase', 'F1').stdout,
+      'state prints one line about the change',
+    ).eql('State is changed: set "phase"\n');
+
     runAi(specDirectory, 'state', aiRunId, 'append', 'answers', '{"answer":"yes"}');
     runAi(specDirectory, 'state', aiRunId, 'set', 'note', 'text');
     runAi(specDirectory, 'state', aiRunId, 'delete', 'note');
+
+    const valuePath = join(specDirectory, 'value.json');
+
+    writeFileSync(valuePath, '\uFEFF{"question":"It\'s \\"ok\\"?"}\n');
+    runAi(specDirectory, 'state', aiRunId, 'append', 'questions', '--file', 'value.json');
 
     const state = JSON.parse(runAi(specDirectory, 'state', aiRunId).stdout) as Readonly<
       Record<string, unknown>
     >;
 
     await expect(
-      [state['phase'], state['answers'], 'note' in state],
-      'state sets, appends and deletes fields',
-    ).eql(['F1', [{answer: 'yes'}], false]);
+      [state['phase'], state['answers'], 'note' in state, state['questions']],
+      'state sets, appends and deletes fields, and reads value from file',
+    ).eql(['F1', [{answer: 'yes'}], false, [{question: 'It\'s "ok"?'}]]);
 
     await expect(
       [
         runAi(specDirectory, 'state', aiRunId, 'set', 'specPath', 'x').stderr,
         runAi(specDirectory, 'state', aiRunId, 'set', 'status', 'done').stderr,
+        runAi(specDirectory, 'state', aiRunId, 'set', 'note', '--file').stderr,
       ].join('\n'),
-      'state does not change managed fields and invalid status',
-    ).match(/managed by e2ed-ai[\s\S]*Invalid status "done"/);
+      'state does not change managed fields and invalid status, and requires the path to file',
+    ).match(/managed by e2ed-ai[\s\S]*Invalid status "done"[\s\S]*requires the path/);
+
+    const scriptsDirectory = join(projectDirectory, 'autotests/scripts');
+
+    mkdirSync(scriptsDirectory);
+    writeFileSync(join(scriptsDirectory, 'print.mjs'), scriptCode);
+
+    const scriptArgs = ['--indexes', '0, 1', 'with "quotes"', '--env', 'A=1'];
+    const scriptRun = runAi(
+      specDirectory,
+      ...['script', aiRunId, '--env', 'E2ED_AI_FIRST=1', '--env', 'E2ED_AI_SECOND=a=b c'],
+      ...['print', ...scriptArgs],
+    );
+    const scriptOutput = JSON.stringify([scriptArgs, '1', 'a=b c', realpathSync(projectDirectory)]);
+
+    await expect(
+      [
+        scriptRun.exitCode,
+        scriptRun.stdout,
+        scriptRun.stderr,
+        readFileSync(join(start.runDirectory, 'scripts/01-print.log'), 'utf8'),
+      ],
+      'script runs the project script with variables and arguments, and saves its output',
+    ).eql([scriptExitCode, scriptOutput, 'warning', `${scriptOutput}warning`]);
+
+    await expect(
+      [
+        runAi(specDirectory, 'script', aiRunId, 'absent').stderr,
+        runAi(specDirectory, 'script', aiRunId, '--env', 'A', 'print').stderr,
+        runAi(specDirectory, 'script', aiRunId, '--env', 'A=1').stderr,
+        runAi(specDirectory, 'test', aiRunId, 'main.ts', '--env', '=1').stderr,
+      ].join('\n'),
+      'script requires a name of existing script, and --env requires name and value',
+    ).match(
+      /no project script "absent"[\s\S]*: print\n[\s\S]*but got "A"[\s\S]*Usage: e2ed-ai script[\s\S]*but got "=1"/,
+    );
 
     runAi(specDirectory, 'state', aiRunId, 'set', 'status', 'finished');
 

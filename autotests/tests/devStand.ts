@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 
-import {existsSync, readFileSync, rmSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {join} from 'node:path';
 
@@ -298,6 +298,48 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
     const answerAfterParent = await getAnswer(port);
 
     await expect(answerAfterParent, 'server is stopped after the parent').eql('not answered');
+
+    const scriptsDirectory = join(projectDirectory, 'autotests/scripts');
+
+    mkdirSync(scriptsDirectory);
+    copyFileSync(join(projectDirectory, 'stand.mjs'), join(scriptsDirectory, 'stand.mjs'));
+
+    const scriptStand = start({}, [
+      ...[
+        '-e',
+        "require('e2ed/bin/ai')",
+        '--',
+        'script',
+        aiRunId,
+        '--env',
+        'DESCRIPTION=by script',
+      ],
+      'stand',
+    ]);
+    const isScriptStandReady = await scriptStand.waitForOutput(
+      `[devStand] ready: http://localhost:${port} (by script)`,
+    );
+
+    await expect(isScriptStandReady, 'dev stand started by e2ed-ai script is ready').ok();
+
+    const {pid: standPid} = JSON.parse(
+      readFileSync(
+        join(projectDirectory, 'autotests/reports/ai', aiRunId, 'devStand.json'),
+        'utf8',
+      ),
+    ) as Readonly<{pid: number}>;
+
+    // both the script and the command get the signal, as from a terminal, so the script gets it twice
+    process.kill(standPid, 'SIGTERM');
+    scriptStand.child.kill('SIGTERM');
+
+    const scriptStandExitCode = await scriptStand.exitCode;
+    const answerAfterScript = await getAnswer(port);
+
+    await expect(
+      [scriptStandExitCode, answerAfterScript],
+      'dev stand started by e2ed-ai script stops its server by repeated signals',
+    ).eql([0, 'not answered']);
   } finally {
     for (const stand of stands) {
       stand.child.kill('SIGKILL');

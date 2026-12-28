@@ -7,6 +7,7 @@ const subcommands: Readonly<Record<string, () => Promise<Subcommand>>> = {
   browser: async () => (await import('./browser')).browser,
   doc: async () => (await import('./doc')).doc,
   help: async () => (await import('./help')).help,
+  script: async () => (await import('./script')).script,
   start: async () => (await import('./start')).start,
   state: async () => (await import('./state')).state,
   test: async () => (await import('./test')).test,

@@ -24,6 +24,13 @@ export const helpTexts: Readonly<Record<string, string>> = {
   Unknown document name is an error with the list of available documents.`,
   help: `e2ed-ai help [subcommand]
   Prints help for all subcommands or for one subcommand.`,
+  script: `e2ed-ai script <aiRunId> [--env <NAME>=<value>]... <name> [arguments of the script...]
+  Runs the project script "autotests/scripts/<name>.mjs" from the project directory (paths in its arguments are relative
+  to it), prints its output and saves it to "<runDirectory>/scripts/<number>-<name>.log".
+  Exit code is the exit code of the script. Everything after the name is passed to the script as is.
+  With "--env <NAME>=<value>" (before the name, may be repeated) the script gets this environment variable
+  (a prefix "<NAME>=<value> <command>" does not work in every shell).
+  Works until the script ends: run "runLocalDevStand" (the dev stand) in the background.`,
   start: `e2ed-ai start
   Starts a run outside AI pipeline (to run or explore tests, to start the dev stand) in the project
   of the current directory; it is never continued by the pipeline.
@@ -36,18 +43,22 @@ e2ed-ai start <path to .feature file> [--new]
   Prints JSON: aiRunId, isFirstRunInProject, isResumed, localMainDocumentPath, projectDirectory,
   runDirectory ("autotests/reports/ai/<aiRunId>", all artifacts of the run are there), specPath, state.`,
   state: `e2ed-ai state <aiRunId>
+  Prints state of AI pipeline run ("state.json" in the run directory).
 e2ed-ai state <aiRunId> set <key> <value>
 e2ed-ai state <aiRunId> append <key> <value>
 e2ed-ai state <aiRunId> delete <key>
-  Prints state of AI pipeline run ("state.json" in the run directory), or changes one field and prints new state.
-  The state is changed only by this command. Value is parsed as JSON if it is valid JSON, otherwise it is a string
-  ("phase" and "status" are always strings). "append" adds value to array field (creates it, if absent).
+  Changes one field of the state. The state is changed only by this command.
+  Value is parsed as JSON if it is valid JSON, otherwise it is a string ("phase" and "status" are always strings).
+  With "--file <path>" instead of the value, the value is the content of this file: use it for JSON and for any text
+  with quotes or line breaks (some shells spoil quotes in arguments). "append" adds value to array field (creates it, if absent).
   "status" is one of: finished, running, stopped, waitingForAnswer.
   Fields aiRunId, createdAt, e2edVersion, playwrightVersion, specPath, testsRuns, updatedAt are managed by e2ed-ai.`,
-  test: `e2ed-ai test <aiRunId> [--explore [--stop-before-step '<step name>']] <test files or globs...>
+  test: `e2ed-ai test <aiRunId> [--env <NAME>=<value>]... [--explore [--stop-before-step '<step name>']] <test files or globs...>
   Runs tests by the pack "autotests/packs/ai.ts" (test files are relative to the current directory)
   and waits for the end of e2ed. Only one run of e2ed works in a project at a time: while another one works
   (the directory "autotests/reports/tmp" exists), the command waits for its end.
+  With "--env <NAME>=<value>" (may be repeated) e2ed, its pack and tests get this environment variable
+  (a prefix "<NAME>=<value> <command>" does not work in every shell).
   The tests open the pages at E2ED_ORIGIN, if it is set, otherwise on the dev stand of this run
   (its URL from "devStand.json" in the run directory), otherwise where the pack says. The output of e2ed is written to file; reports are moved to the directory
   "<runDirectory>/tests-<number>", screenshots of the run to its subdirectory "screenshots", and Playwright outputs
@@ -64,5 +75,5 @@ e2ed-ai state <aiRunId> delete <key>
   (at once, or at the end of the run); run the command in the background then.
   With "--stop-before-step" each test is stopped before its first step with this name (a step of a scenario or any nested
   step) and is explored in this state; the status of a stopped test is "failed", this is not an error of the test.
-  The name is compared without quotes and backslashes: put it in single quotes and omit single quotes inside it.`,
+  The name is compared without quotes and backslashes: put it in single quotes and omit all quotes inside it.`,
 };

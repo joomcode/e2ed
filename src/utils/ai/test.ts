@@ -20,19 +20,22 @@ import type {AiTestsRun} from '../../types/internal';
 const numberLength = 2;
 
 /**
- * Subcommand `e2ed-ai test <aiRunId> [--explore [--stop-before-step '<step name>']] <test files...>`:
+ * Subcommand
+ * `e2ed-ai test <aiRunId> [--env <NAME>=<value>]... [--explore [--stop-before-step '<step name>']] <test files...>`:
  * waits until no other run of e2ed works in the project, runs tests by the pack `autotests/packs/ai.ts`
  * (on the dev stand of the run, if it has one), waits for the end of e2ed, moves its reports to the directory of the AI pipeline run and prints summary.
  * @internal
  */
 export const test = async (args: readonly string[]): Promise<number> => {
-  const {aiRunId, isExplore, stopBeforeStep, testFiles} = getTestArgs(args);
+  const {aiRunId, env, isExplore, stopBeforeStep, testFiles} = getTestArgs(args);
   const projectDirectory = getProjectDirectory(process.cwd());
   const runDirectory = getAiRunDirectory(projectDirectory, aiRunId);
 
   if (!existsSync(join(projectDirectory, AUTOTESTS_DIRECTORY_NAME, 'packs', 'ai.ts'))) {
     throw new Error(`There is no pack "autotests/packs/ai.ts" in project "${projectDirectory}"`);
   }
+
+  Object.assign(process.env, env);
 
   const testFileGlobs = getTestFileGlobs(projectDirectory, testFiles);
   const releaseTmpDirectory = await claimTmpDirectory(projectDirectory);

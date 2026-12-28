@@ -2,10 +2,10 @@ import {readdirSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {getAiRunsDirectory} from '../getAiRunsDirectory';
+import {isProcessAlive} from '../isProcessAlive';
 import {readAiState} from '../readAiState';
 
 import {readDevStandInfo} from './devStandInfo';
-import {isProcessAlive} from './isProcessAlive';
 
 import type {DevStandInfo} from '../../../types/internal';
 

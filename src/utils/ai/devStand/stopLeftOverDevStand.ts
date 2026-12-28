@@ -1,6 +1,7 @@
+import {isProcessAlive} from '../isProcessAlive';
+
 import {DEFAULT_CHECK_INTERVAL_IN_MS, PORTS_RELEASE_TIMEOUT_IN_MS} from './constants';
 import {isPortBusy} from './isPortBusy';
-import {isProcessAlive} from './isProcessAlive';
 import {wait} from './wait';
 
 import type {DevStandInfo} from '../../../types/internal';

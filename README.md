@@ -694,7 +694,9 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 - `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;
 - `tests-<number>/`: each test run: the full output of `e2ed`, the HTML report, the lite report, the pack logs,
   screenshots, and the Playwright trace and error context of each failed test;
+- `scripts/`: the full output of each run of a project script by `e2ed-ai script`;
 - `inventory-*.md`, `explore-*.md`: notes of the inventory and of exploring;
+- `values/`: values of the fields of the state, passed to `e2ed-ai state` by files;
 - `.playwright-cli/`: snapshots of the pages taken while exploring.
 
 ### Data and privacy
@@ -725,20 +727,20 @@ directory stays on the computer and is not committed.
    The sample `autotests/packs/ai.ts` of `e2ed` shows all of this.
 
 2. **Project scripts** in `autotests/scripts/`, run by Node from the project directory (the directory with
-   `autotests`); their contract is fixed:
+   `autotests`), in the pipeline always by `e2ed-ai script <aiRunId> <name> [arguments...]`; their contract is fixed:
 
-   | Script                           | Contract                                                                                                                                                                                                                                                    |
-   | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `lint.mjs`                       | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                      |
-   | `generateTestStubs.mjs <spec>`   | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios |
-   | `fastLint.mjs [files...]`        | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                |
-   | `fullLint.mjs`                   | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                               |
-   | `runLocalDevStand.mjs <aiRunId>` | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                              |
+   | Script                                                          | Contract                                                                                                                                                                                                                                                    |
+   | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `lint.mjs`                                                      | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                      |
+   | `generateTestStubs.mjs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios |
+   | `fastLint.mjs [files...]`                                       | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                |
+   | `fullLint.mjs`                                                  | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                               |
+   | `runLocalDevStand.mjs <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                              |
 
-   `generateTestStubs.mjs` handles only the scenarios listed in the environment variable `E2ED_SCENARIO_INDEXES`, if
-   it is set: indexes of scenarios in the spec from 0, in the order of the file (as `indexInFeature` of the code
-   report), separated by commas and/or spaces, for example `E2ED_SCENARIO_INDEXES="0, 2"`; an index that is not a
-   scenario of the spec is an error with the list of scenarios. The pipeline uses it when a human excludes scenarios.
+   With `--scenario-indexes`, `generateTestStubs.mjs` handles only the listed scenarios: indexes of scenarios in the
+   spec from 0, in the order of the file (as `indexInFeature` of the code report), separated by commas and/or spaces,
+   for example `--scenario-indexes "0, 2"`; an index that is not a scenario of the spec is an error with the list of
+   scenarios. The pipeline uses it when a human excludes scenarios.
 
    `runDevStand` (only the API of Node, no external programs) takes on everything common: a busy port (including the
    same or a left over dev stand of another run), the log `devStand.log` with time stamps, the readiness checks,
@@ -840,12 +842,13 @@ Settings of the pipeline that additions may change:
 
 **Options for this computer.** The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
 `E2ED_AI_*` for the cases when they do not work on this computer as is (a busy port, another OS, an overloaded dev
-stand). For example, `E2ED_AI_DEV_STAND_PORT` is the port of the dev stand instead of the default port of the project
-(see [Several working copies](#several-working-copies)), and `E2ED_AI_CONCURRENCY` of the sample pack is the number of
-tests running at once. The project additions list the options in a section "Options for this computer": of the script in
-`dev-stand`, of the pack in `test-runs`. An option never changes what is checked (the set of tests, timeouts, retries,
-checks of the pack). The pipeline records every option it used in the local additions of the same document and in its
-report.
+stand). Agents pass them by the flag `--env <NAME>=<value>` of `e2ed-ai script` and `e2ed-ai test` (see
+[Environment variables of the commands](#environment-variables-of-the-commands)). For example, `E2ED_AI_DEV_STAND_PORT` is the port
+of the dev stand instead of the default port of the project (see [Several working copies](#several-working-copies)), and
+`E2ED_AI_CONCURRENCY` of the sample pack is the number of tests running at once. The project additions list the options
+in a section "Options for this computer": of the script in `dev-stand`, of the pack in `test-runs`. An option never
+changes what is checked (the set of tests, timeouts, retries, checks of the pack). The pipeline records every option it
+used in the local additions of the same document and in its report.
 
 ### Outside the pipeline
 
@@ -854,16 +857,19 @@ a local dev stand or on a deployed stand, to read their results, to open a page 
 
 1. Start a run without a spec: `e2ed-ai start` (its full form is in [Command `e2ed-ai`](#command-e2ed-ai)). It prints
    `aiRunId` and the run directory, where all artifacts will be. The pipeline never continues such a run.
-2. For tests on a local dev stand, start it in the background: `node autotests/scripts/runLocalDevStand.mjs <aiRunId>`,
-   and wait for `[devStand] ready: …`. For a deployed stand, set `E2ED_ORIGIN` instead (and the variables of the project
-   that choose the backend).
+2. For tests on a local dev stand, start it in the background: `e2ed-ai script <aiRunId> runLocalDevStand <aiRunId>`,
+   and wait for `[devStand] ready: …`. For a deployed stand, no dev stand is needed: pass `--env E2ED_ORIGIN=<origin>`
+   (and the variables of the project that choose the backend) to `e2ed-ai test`.
 3. Run tests: `e2ed-ai test <aiRunId> <test files...>` prints the summary of the run and the paths of its artifacts. The
-   tests open the dev stand of this run (or `E2ED_ORIGIN`, if it is set). Only one run of `e2ed` works in a project at a
-   time: the command waits while another one works.
+   tests open the dev stand of this run (or `E2ED_ORIGIN`, if it is passed). Only one run of `e2ed` works in a project
+   at a time: the command waits while another one works.
 4. Explore a page: `e2ed-ai test <aiRunId> --explore <test file>` keeps the browser of the test open after its end, and
    `--explore --stop-before-step '<step name>'` stops the test before this step. Then `e2ed-ai browser <aiRunId> …`
    works with the page by `playwright-cli`.
 5. Stop the dev stand and finish the run: `e2ed-ai state <aiRunId> set status finished`.
+
+The other project scripts (`lint.mjs`, `fastLint.mjs`, `fullLint.mjs`, `generateTestStubs.mjs`) need no run: outside the
+pipeline they are run directly, for example `node autotests/scripts/fastLint.mjs`.
 
 The details are in the documents `dev-stand`, `test-runs` and `explore`. The documents `code-rules`, `locators` (also
 the skill `e2ed-locators`), `api` and `playwright-cli` are for any agent too; only `e2ed-ai`, `inventory`, `implementer`
@@ -876,9 +882,9 @@ file or from a URL, for example, a report of CI), summarize its test runs and pr
 
 The pipeline and `e2ed-ai` work in the same way in every working copy of the project (for example, in git worktrees):
 each has its own run directories, reports and local additions. Only the port of the dev stand is common for the whole
-computer. To work in two copies at once, set `E2ED_AI_DEV_STAND_PORT` when starting the dev stand in one of them, and
-write this to its `autotests/ai/dev-stand.local.md`, so that agents always do so. The tests need no setting: they take
-the address of the dev stand from its run.
+computer. To work in two copies at once, pass `--env E2ED_AI_DEV_STAND_PORT=<port>` when starting the dev stand in one
+of them, and write this to its `autotests/ai/dev-stand.local.md`, so that agents always do so. The tests need no
+setting: they take the address of the dev stand from its run.
 
 ### Command `e2ed-ai`
 
@@ -891,9 +897,28 @@ node -e "require('e2ed/bin/ai')" -- help
 
 In this file, `e2ed-ai <subcommand>` is short for `node -e "require('e2ed/bin/ai')" -- <subcommand>`. Subcommands: `doc`
 (documents with their additions; without a name, the list of documents), `start` and `state` (a run, of the pipeline or
-outside it, and its state), `test` (runs tests by the pack `ai.ts`, in normal or explore mode, and prints the summary of
-the run) and `browser` (runs `playwright-cli` from Playwright of `e2ed` in the run directory). `help <subcommand>`
-describes each of them.
+outside it, and its state), `script` (runs a project script and saves its output to the run directory), `test` (runs
+tests by the pack `ai.ts`, in normal or explore mode, and prints the summary of the run) and `browser` (runs
+`playwright-cli` from Playwright of `e2ed` in the run directory). `help <subcommand>` describes each of them.
+
+#### Environment variables of the commands
+
+The commands work in the same way in every shell (bash, zsh, PowerShell): everything is passed in their arguments. The
+prefix `NAME=value <command>` does not work in PowerShell and `cmd`, so environment variables for the tests, the pack
+and the dev stand are passed by the flag `--env <NAME>=<value>` (like in `docker run`; it may be repeated) of two
+commands:
+
+```sh
+node -e "require('e2ed/bin/ai')" -- test <aiRunId> --env E2ED_ORIGIN=https://stand.example.com <test files...>
+node -e "require('e2ed/bin/ai')" -- script <aiRunId> --env E2ED_AI_DEV_STAND_PORT=3200 runLocalDevStand <aiRunId>
+```
+
+- `E2ED_ORIGIN` (for `test`): the origin of a deployed stand, instead of the dev stand of the run;
+- `E2ED_AI_DEV_STAND_PORT` (for the dev stand): its port instead of the default one of the project;
+- the variables of the project: the options `E2ED_AI_*` of its pack and script, the backend of the tests and of the dev
+  stand; the project describes them in its additions to `test-runs` and `dev-stand`.
+
+A variable acts only on the command to which it is passed. In a usual run of the pipeline no variables are needed.
 
 ### Troubleshooting
 

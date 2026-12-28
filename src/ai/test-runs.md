@@ -28,16 +28,15 @@ node -e "require('e2ed/bin/ai')" -- state <aiRunId> set status finished
 ## Running
 
 ```sh
-node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
+node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--env <NAME>=<value>]... [--explore] <test files...>
 ```
 
 - The paths of the test files are relative to the current directory (from the project directory, `autotests/tests/…`).
   A test is found by its identifier in `meta` of its options.
 - **Where the tests open the pages.** On the dev stand that this run uses (its address from `devStand.json`): start the
   dev stand first (document `dev-stand`). A run without the dev stand fails with navigation timeouts in every test,
-  which reads like broken tests. For a deployed stand, no dev stand is needed: set `E2ED_ORIGIN` to the origin of the
-  application (it wins over the dev stand) and the variables that the project needs to choose the backend (see the
-  project additions). The first line of the output names the address, if it is known.
+  which reads like broken tests. For a deployed stand, no dev stand is needed: pass `E2ED_ORIGIN` and the
+  variables of the backend ("Environment variables"). The first line of the output names the address, if it is known.
 - The tests are run by the pack `autotests/packs/ai.ts`: retries 0, all given tests concurrently (up to a limit of the
   pack), skipped tests too (`skipTests: []`: a test skipped in the project is run and may fail for the reason why it was
   skipped).
@@ -59,12 +58,37 @@ node -e "require('e2ed/bin/ai')" -- test <aiRunId> [--explore] <test files...>
   the pack in its `config` helps to understand the error.
 - Explore mode (`--explore`) keeps the browsers of the tests open: document `explore`.
 
+## Environment variables
+
+Where the tests run and how the pack works is set by environment variables. Pass them only by the flag
+`--env <NAME>=<value>` of `e2ed-ai test` and `e2ed-ai script` (the dev stand, document `dev-stand`), one flag for each
+variable:
+
+```sh
+node -e "require('e2ed/bin/ai')" -- test <aiRunId> --env E2ED_ORIGIN=https://stand.example.com --env <NAME>=<value> <test files...>
+```
+
+The variables act on this command and on everything that it runs (e2ed, the pack, the tests), and only on it: pass them
+again in every next command. Do not use a prefix `NAME=value <command>`: it does not work in PowerShell. A value with
+spaces is put in quotes with the name: `--env "<NAME>=<value>"`.
+
+| Variable                                                 | Command                  | When it is needed                                                                                                          |
+| -------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `E2ED_ORIGIN`                                            | `test`                   | tests against a deployed stand: the origin of the application whose pages they open (it wins over the dev stand)           |
+| `E2ED_AI_DEV_STAND_PORT`                                 | `script` (the dev stand) | the dev stand on another port (document `dev-stand`, "Busy port"); the tests get the address from `devStand.json`          |
+| the variables of the backend (see the project additions) | `test` and the dev stand | another backend than the default one: the same value in both commands, also with `E2ED_ORIGIN` (the backend of this stand) |
+| other `E2ED_AI_*` (see the project additions)            | `test` or the dev stand  | "Options for this computer", here and in the document `dev-stand`                                                          |
+
+Without these variables, the tests run on the dev stand of this run with the default backend of the project.
+`E2ED_EXPLORE`, `E2ED_EXPLORE_STOP_BEFORE_STEP` and `E2ED_TEST_FILE_GLOBS` are set by `e2ed-ai test` itself: use its
+flags and arguments instead.
+
 ## Options for this computer
 
 The options `E2ED_AI_*` of the pack `ai.ts` that the project additions of this document list change how it runs tests on
-this computer (for example, how many tests run at once), never what is checked. Use an option only when the pack clearly
-does not work here without it. Then run the tests with it from then on, and write the full command with the date and the
-reason to the local additions `autotests/ai/test-runs.local.md`.
+this computer (for example, how many tests run at once), never what is checked; they are passed by `--env`. Use an
+option only when the pack clearly does not work here without it. Then run the tests with it from then on, and write the
+full command with the date and the reason to the local additions `autotests/ai/test-runs.local.md`.
 
 ## Artifacts of a tests run
 

@@ -9,8 +9,9 @@ inline.
 The plan already exists. Your job is to turn the brief into code that compiles, passes the checks and follows the
 project conventions, not to reconsider the plan.
 
-All commands below are run from the project directory: the second line of your brief. Paths are relative to it. Only
-the command that printed this document was run from the directory of the spec.
+All commands below are run from the project directory: the second line of your brief. Paths are relative to it. Only the
+command that printed this document was run from the directory of the spec. The third line of your brief is `aiRunId`,
+the identifier of the pipeline run: the project scripts are run with it.
 
 ## Before you write
 
@@ -78,7 +79,7 @@ These are the ones that break the run rather than just reading badly:
 Run the fast checks of the project for the files you created or changed:
 
 ```sh
-node autotests/scripts/fastLint.mjs <changed files...>
+node -e "require('e2ed/bin/ai')" -- script <aiRunId> fastLint <changed files...>
 ```
 
 Fix what it reports about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the e2ed

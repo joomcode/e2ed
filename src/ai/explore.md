@@ -74,8 +74,8 @@ The test runs as usual up to the step and stops before it: the step and everythi
 browser stays open on this state.
 
 - The name of the step is its text without the keyword (`Given`, `When`, …), copied from the spec or the test. Put it in
-  single quotes and omit the single quotes inside it, escape nothing: names are compared without quotes of any kind
-  and backslashes, and with single spaces instead of any spaces; the case of letters matters.
+  single quotes and omit all quotes inside it, single and double, escape nothing: names are compared without quotes of
+  any kind and backslashes, and with single spaces instead of any spaces; the case of letters matters.
 - It may be a step of the scenario or any step inside it, as they are named in the HTML report (a step of a page object,
   an action like a click). The test stops before the first step with this name.
 - If the step that you need is not the first one with its name, stop before the nearest previous step with a unique name

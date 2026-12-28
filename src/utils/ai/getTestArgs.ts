@@ -1,7 +1,9 @@
+import {getEnvArgs} from './getEnvArgs';
 import {getNormalizedStepName} from './getNormalizedStepName';
 
 type Return = Readonly<{
   aiRunId: string;
+  env: Readonly<Record<string, string>>;
   isExplore: boolean;
   stopBeforeStep: string | undefined;
   testFiles: readonly string[];
@@ -15,9 +17,10 @@ const stopBeforeStepFlag = '--stop-before-step';
  * @internal
  */
 export const getTestArgs = (args: readonly string[]): Return => {
-  const flagIndex = args.indexOf(stopBeforeStepFlag);
-  const stopBeforeStep = flagIndex === -1 ? undefined : args[flagIndex + 1];
-  const argsWithoutStep = args.filter(
+  const {env, restArgs} = getEnvArgs(args);
+  const flagIndex = restArgs.indexOf(stopBeforeStepFlag);
+  const stopBeforeStep = flagIndex === -1 ? undefined : restArgs[flagIndex + 1];
+  const argsWithoutStep = restArgs.filter(
     (_arg, index) => flagIndex === -1 || (index !== flagIndex && index !== flagIndex + 1),
   );
   const isExplore = argsWithoutStep.includes(exploreFlag);
@@ -36,9 +39,9 @@ export const getTestArgs = (args: readonly string[]): Return => {
 
   if (aiRunId === undefined || testFiles.length === 0) {
     throw new Error(
-      `Usage: e2ed-ai test <aiRunId> [${exploreFlag} [${stopBeforeStepFlag} '<step name>']] <test files or globs...> (see "e2ed-ai help test")`,
+      `Usage: e2ed-ai test <aiRunId> [--env <NAME>=<value>]... [${exploreFlag} [${stopBeforeStepFlag} '<step name>']] <test files or globs...> (see "e2ed-ai help test")`,
     );
   }
 
-  return {aiRunId, isExplore, stopBeforeStep, testFiles};
+  return {aiRunId, env, isExplore, stopBeforeStep, testFiles};
 };

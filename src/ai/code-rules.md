@@ -468,7 +468,9 @@ Page route classes build on the project base page route instead of re-implementi
 
 ## Checks
 
-The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`):
+The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`). In
+the pipeline they are run only by `e2ed-ai script <aiRunId> <name> [arguments...]` (your brief or playbook says how);
+outside it, directly, without any run of `e2ed-ai`:
 
 - `node autotests/scripts/fastLint.mjs [files...]`: fast checks of the files (by default, of the changed files),
   with fixes that do not change the behavior of the code (`eslint --fix`, `prettier --write` and the like), the type
@@ -476,7 +478,7 @@ The scripts of the checks of the project, run from the project directory (the di
 - `node autotests/scripts/fullLint.mjs`: all checks as in CI; long: run it once at the end of the work (in the
   pipeline, only the orchestrator runs it).
 - `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
-- `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
-  scenarios of the spec without them (with `E2ED_SCENARIO_INDEXES`, only for the listed ones: indexes from 0,
-  separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a test
-  identifier.
+- `node autotests/scripts/generateTestStubs.mjs [--scenario-indexes "0, 1"] <spec>`: creates the test identifiers and
+  the test stubs for the scenarios of the spec without them (with `--scenario-indexes`, only for the listed ones:
+  indexes from 0, separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a
+  test identifier.

@@ -1,5 +1,6 @@
-import {PARENT_CHECK_INTERVAL_IN_MS, STOP_SIGNALS} from './constants';
-import {isProcessAlive} from './isProcessAlive';
+import {watchParentProcess} from '../watchParentProcess';
+
+import {STOP_SIGNALS} from './constants';
 import {stop} from './stop';
 
 import type {DevStandState} from '../../../types/internal';
@@ -12,11 +13,11 @@ const ignoreError = (): void => {};
  * @internal
  */
 export const watchLifecycle = (state: DevStandState): (() => void) => {
-  const parentPid = process.ppid;
   const listeners = STOP_SIGNALS.map((signal) => {
     const listener = (): void => void stop(state, `got ${signal}`);
 
-    process.once(signal, listener);
+    // The signal may come twice (from the terminal and from the parent process): the second one must not kill the process.
+    process.on(signal, listener);
 
     return [signal, listener] as const;
   });
@@ -25,16 +26,12 @@ export const watchLifecycle = (state: DevStandState): (() => void) => {
   process.stdout.on('error', ignoreError);
   process.stderr.on('error', ignoreError);
 
-  const interval = setInterval(() => {
-    if (process.ppid !== parentPid || !isProcessAlive(parentPid)) {
-      void stop(state, `the parent process ${parentPid} is gone`);
-    }
-  }, PARENT_CHECK_INTERVAL_IN_MS);
-
-  interval.unref();
+  const stopWatchingParent = watchParentProcess(
+    (parentPid) => void stop(state, `the parent process ${parentPid} is gone`),
+  );
 
   return () => {
-    clearInterval(interval);
+    stopWatchingParent();
 
     for (const [signal, listener] of listeners) {
       process.off(signal, listener);
