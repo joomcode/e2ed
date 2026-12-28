@@ -3,6 +3,8 @@
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
 export type {Trigger, WithStabilizationInterval} from './actions';
 export type {
+  AiJournalEvent,
+  AiJournalProcessingResult,
   AiRunId,
   AiRunStatus,
   AiState,

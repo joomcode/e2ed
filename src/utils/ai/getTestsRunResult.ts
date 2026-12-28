@@ -16,7 +16,18 @@ type Options = Readonly<{
   testOutputsFilePaths: readonly string[];
 }>;
 
-type Return = Readonly<{lines: readonly string[]; statusCounts: Readonly<Record<string, number>>}>;
+type Return = Readonly<{
+  /**
+   * Time of the start of the first test (absent, if there were no tests).
+   */
+  firstTestStartTimeInMs: number | undefined;
+  lines: readonly string[];
+  statusCounts: Readonly<Record<string, number>>;
+  /**
+   * The same lines without the paths of the files.
+   */
+  summary: readonly string[];
+}>;
 
 const outputTailLinesCount = 30;
 
@@ -64,10 +75,14 @@ export const getTestsRunResult = async ({
     lines.push(
       'HTML report was not created; the last lines of e2ed output:',
       ...outputTail.map((line) => `  ${line}`),
-      ...files,
     );
 
-    return {lines, statusCounts};
+    return {
+      firstTestStartTimeInMs: undefined,
+      lines: [...lines, ...files],
+      statusCounts,
+      summary: lines,
+    };
   }
 
   const {error, fullTestRuns} = await readHtmlReport(reportPath);
@@ -82,7 +97,12 @@ export const getTestsRunResult = async ({
     lines.push(`HTML report is read with error: ${error}`);
   }
 
-  lines.push(...files);
+  const startTimesInMs = fullTestRuns.map(({startTimeInMs}) => startTimeInMs);
 
-  return {lines, statusCounts};
+  return {
+    firstTestStartTimeInMs: startTimesInMs.length === 0 ? undefined : Math.min(...startTimesInMs),
+    lines: [...lines, ...files],
+    statusCounts,
+    summary: lines,
+  };
 };

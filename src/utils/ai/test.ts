@@ -10,6 +10,7 @@ import {getProjectRelativePath} from './getProjectRelativePath';
 import {getTestArgs} from './getTestArgs';
 import {getTestFileGlobs} from './getTestFileGlobs';
 import {getTestsRunResult} from './getTestsRunResult';
+import {addJournalEvent} from './journal';
 import {moveAiReports} from './moveAiReports';
 import {readAiState} from './readAiState';
 import {runE2edForAi} from './runE2edForAi';
@@ -55,6 +56,16 @@ export const test = async (args: readonly string[]): Promise<number> => {
     `Tests run ${number}${isExplore ? ' (explore mode)' : ''} started${origin === undefined ? '' : ` on ${origin}`}; e2ed output: "${outputPath}"\n`,
   );
 
+  addJournalEvent(runDirectory, {
+    env,
+    event: 'testsRunStarted',
+    isExplore,
+    number,
+    origin,
+    stopBeforeStep,
+    testFileGlobs,
+  });
+
   const exitCode = await runE2edForAi({
     aiRunId,
     isExplore,
@@ -65,7 +76,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
     testFileGlobs,
   }).finally(releaseTmpDirectory);
   const endedAt = new Date();
-  const {lines, statusCounts} = await getTestsRunResult({
+  const {firstTestStartTimeInMs, lines, statusCounts, summary} = await getTestsRunResult({
     ...moveAiReports(projectDirectory, testsRunDirectory, startedAt),
     outputPath,
   });
@@ -83,7 +94,19 @@ export const test = async (args: readonly string[]): Promise<number> => {
     testFileGlobs,
   };
 
-  updateAiState(runDirectory, (state) => ({...state, testsRuns: [...state.testsRuns, testsRun]}));
+  updateAiState(
+    runDirectory,
+    (state) => ({...state, testsRuns: [...state.testsRuns, testsRun]}),
+    () => ({
+      ...testsRun,
+      event: 'testsRunEnded',
+      summary,
+      timeToFirstTestInMs:
+        firstTestStartTimeInMs === undefined
+          ? undefined
+          : firstTestStartTimeInMs - startedAt.getTime(),
+    }),
+  );
 
   process.stdout.write(
     [

@@ -85,6 +85,8 @@ returns its exit code. Below, "run `fastLint.mjs`" means `e2ed-ai script <aiRunI
 | `fullLint`                                                  | full checks as in CI, once at the end: formatting of the changed files, then all project checks                                                                                                                                       |
 | `runLocalDevStand <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` (`e2ed/utils/ai/devStand`) and works until it is stopped; prints the lines `[devStand] …`, its output goes to `<runDirectory>/devStand.log` (document `dev-stand`) |
 
+The project also has the script `processJournal.mjs`, but you never run it: e2ed runs it itself ("Journal").
+
 Besides the checks, `fastLint.mjs` may fix the files it checks, with fixes that presumably do not change the behavior of
 the code (`eslint --fix`, `prettier --write` and the like).
 
@@ -155,7 +157,8 @@ value to a file in the directory `<runDirectory>/values/` (a new file for each v
 
 Keep the state complete enough to continue the run from it alone, after a context compaction or in a new session:
 
-- `phase`: set at the start of every phase (`e2ed-ai state <aiRunId> set phase F5`);
+- `phase`: set at the start of every phase (`e2ed-ai state <aiRunId> set phase F5`), also when you return to an earlier
+  phase (for example, from F12 to F10, and then to F11 and F12 again);
 - `status`:
   - `running`: the run goes on (or its session was interrupted);
   - `waitingForAnswer`: the pipeline stopped and asked a human ("Questions to a human");
@@ -172,9 +175,35 @@ Keep the state complete enough to continue the run from it alone, after a contex
 - `rejectedFindings`: the findings of the reviewer that you rejected, each with the evidence (phase 12, `append`);
 - `testsRunsBudget`: the budget of runs, if a human changed it for this run ("Budget and stuck detection");
 - `notes`: anything else needed to continue (`append`), for example paths of inventory and explore notes in the run
-  directory.
+  directory;
+- `observations`: what went not as expected in the work of the pipeline itself (`append`, see "Journal").
 
 Test runs are recorded in `testsRuns` by `e2ed-ai test` itself.
+
+## Journal
+
+The journal `events.jsonl` in the run directory shows later how the run went, so that the pipeline can be improved. e2ed
+writes it itself: every command `e2ed-ai` with its result and duration, every change of the state, test runs, lines of
+the dev stand. You add only what the code cannot see, your own observations:
+
+`e2ed-ai state <aiRunId> append observations "<text>"` (with `--file` for a text with quotes or line breaks).
+
+Write an observation at once, in one or two full sentences that are clear without the context, when:
+
+- something surprised you, or an instruction of these documents was unclear, wrong or contradicted another one;
+- you deviated from the plan or the instructions, worked around a problem or made an assumption: what and why;
+- you or an agent made a mistake or a false statement: which one and how it was found (also the doubts and problems from
+  the `notes` of the agents);
+- the code uses Playwright directly (`code-rules`, "Playwright API"): where, which method and what e2ed lacked.
+
+Do not repeat what is already in the state (questions, rejected findings, notes) and do not report that all is well.
+
+After new events e2ed runs the project script `processJournal.mjs` in the background: what it does with the journal is
+decided by the project. The pipeline does not wait for it and does not depend on it. When it fails, the commands
+`e2ed-ai` print a line `[journal] …` to stderr, with the path to its output, until it succeeds. Then find the cause by
+the output and the project additions and fix it, if you can; the script will be run again after the next event. Do not
+interrupt the work of the current phase for this, and do not stop because of it. If you cannot fix it without a human,
+describe the problem and what the human has to do in the report (F13).
 
 ## Budget and stuck detection
 
@@ -445,19 +474,21 @@ and 5.
    finishes only with a run of all tests in which all of them passed, on the final code: no file changes after it.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand, if this run started it, and every other process you started.
-5. Set `status` to `finished` (`stopped`, if a human ended the run early) and report to the human: the tests and their
-   status, the changed files, the questions asked and the assumptions made, the disagreements with the reviewer
-   (`rejectedFindings` with the evidence) and the decisions on the ambiguities of the spec, anything left undone and why
-   (including `excludedScenarios` and the comparisons of screenshots, see `code-rules`, "Screenshots"), and the run
-   directory. Two more blocks, when not empty: **changes of shared code**: for each changed existing symbol that is used
-   outside the files of this feature, what changed and why, and the tests that use it, directly or through other page
-   objects and helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline
-   did not run these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left
-   unchanged. Places that use Playwright directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options
-   `E2ED_AI_*` used in this run go in a separate block: the variable, its value, why, and for a new option the diff of
-   the script or the pack. Nothing is committed. If a human ended the run early, also say at which phase, which tests
-   are not written completely, and that this run cannot be continued: running the pipeline for the same spec starts a
-   new run. `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
+5. Report to the human. Write the full report to `<runDirectory>/report.md`, then set `status` to `finished` (`stopped`,
+   if a human ended the run early), then print the same report in full as your last message (the file is for the
+   journal, the human reads the message). The report contains: the tests and their status, the changed files, the
+   questions asked and the assumptions made, the disagreements with the reviewer (`rejectedFindings` with the evidence)
+   and the decisions on the ambiguities of the spec, anything left undone and why (including `excludedScenarios` and the
+   comparisons of screenshots, see `code-rules`, "Screenshots"), and the run directory. Two more blocks, when not empty:
+   **changes of shared code**: for each changed existing symbol that is used outside the files of this feature, what
+   changed and why, and the tests that use it, directly or through other page objects and helpers (file and test
+   identifier), found by searching the code, not from memory; say that the pipeline did not run these tests and CI will.
+   And **noticed**: bugs and suspicious things in other tests and code, left unchanged. Places that use Playwright
+   directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options `E2ED_AI_*` used in this run go in a
+   separate block: the variable, its value, why, and for a new option the diff of the script or the pack. Nothing is
+   committed. If a human ended the run early, also say at which phase, which tests are not written completely, and that
+   this run cannot be continued: running the pipeline for the same spec starts a new run. `e2ed-ai start` is an internal
+   command of the pipeline: do not offer it to the human.
 
 ## Update mode
 

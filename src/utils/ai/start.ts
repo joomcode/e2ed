@@ -6,8 +6,27 @@ import {createLocalMainDocument} from './createLocalMainDocument';
 import {findUnfinishedAiRun} from './findUnfinishedAiRun';
 import {getProjectDirectory} from './getProjectDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
+import {addJournalEvent, assertProcessJournalScript} from './journal';
+
+import type {AiState} from '../../types/internal';
 
 const newFlag = '--new';
+
+/**
+ * Adds event about the start (or the continuation) of the run to its journal.
+ */
+const addStartEvent = (
+  runDirectory: string,
+  {e2edVersion, playwrightVersion, specPath, status}: AiState,
+  isResumed: boolean,
+): void =>
+  addJournalEvent(runDirectory, {
+    e2edVersion,
+    event: isResumed ? 'runContinued' : 'runStarted',
+    playwrightVersion,
+    specPath,
+    status,
+  });
 
 const printJson = (value: object): void => {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -32,6 +51,8 @@ export const start = (args: readonly string[]): number => {
     const projectDirectory = getProjectDirectory(process.cwd());
     const {runDirectory, state} = createAiRun(projectDirectory);
 
+    addStartEvent(runDirectory, state, false);
+
     printJson({aiRunId: state.aiRunId, projectDirectory, runDirectory, state});
 
     return 0;
@@ -44,10 +65,15 @@ export const start = (args: readonly string[]): number => {
   }
 
   const projectDirectory = getProjectDirectory(dirname(absoluteSpecPath));
+
+  assertProcessJournalScript(projectDirectory);
+
   const specPath = getProjectRelativePath(projectDirectory, absoluteSpecPath);
   const unfinishedRun = isNew ? undefined : findUnfinishedAiRun(projectDirectory, specPath);
   const localMainDocument = createLocalMainDocument(projectDirectory);
   const {runDirectory, state} = unfinishedRun ?? createAiRun(projectDirectory, specPath);
+
+  addStartEvent(runDirectory, state, unfinishedRun !== undefined);
 
   printJson({
     aiRunId: state.aiRunId,

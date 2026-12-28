@@ -1,6 +1,64 @@
 import type {Brand} from './brand';
 
 /**
+ * Event of the journal of AI pipeline run (`events.jsonl` in the directory of the run), without the common fields.
+ */
+export type AiJournalEvent =
+  | Readonly<{
+      action: string;
+      event: 'stateChanged';
+      field: string;
+      /**
+       * Previous value of fields `phase` and `status`.
+       */
+      previousValue?: unknown;
+      value?: unknown;
+    }>
+  | Readonly<{
+      args: readonly string[];
+      command: string;
+      durationInMs: number;
+      error: string | undefined;
+      event: 'commandEnded';
+      exitCode: number;
+    }>
+  | Readonly<{
+      e2edVersion: string;
+      event: 'runContinued' | 'runStarted';
+      playwrightVersion: string;
+      specPath: string | undefined;
+      status: AiRunStatus;
+    }>
+  | Readonly<{
+      endReason: string;
+      event: 'journalProcessingFailed';
+    }>
+  | Readonly<{
+      env: Readonly<Record<string, string>>;
+      event: 'testsRunStarted';
+      isExplore: boolean;
+      number: number;
+      origin: string | undefined;
+      stopBeforeStep: string | undefined;
+      testFileGlobs: readonly string[];
+    }>
+  | Readonly<{args: readonly string[]; command: string; event: 'commandStarted'}>
+  | Readonly<{event: 'devStandLine'; isError: boolean; text: string}>
+  | Readonly<{event: 'journalProcessingRecovered'}>
+  | (AiTestsRun &
+      Readonly<{
+        event: 'testsRunEnded';
+        /**
+         * Lines of the summary of the tests run: end reason, errors of tests, errors and warnings of the pack.
+         */
+        summary: readonly string[];
+        /**
+         * Time from the start of e2ed to the start of the first test (absent, if there were no tests).
+         */
+        timeToFirstTestInMs: number | undefined;
+      }>);
+
+/**
  * Identifier of AI pipeline run like `2026-12-03-3f9a1c2e` (start date in UTC and 8 random hex digits).
  */
 export type AiRunId = Brand<string, 'AiRunId'>;
@@ -9,6 +67,20 @@ export type AiRunId = Brand<string, 'AiRunId'>;
  * Status of AI pipeline run.
  */
 export type AiRunStatus = 'finished' | 'running' | 'stopped' | 'waitingForAnswer';
+
+/**
+ * Result of the last processing of the journal of AI pipeline run by the project script `processJournal.mjs`
+ * (`journalProcessing.json` in the directory of the run).
+ */
+export type AiJournalProcessingResult = Readonly<{
+  /**
+   * How the script ended (like `exit code 1`).
+   */
+  endReason: string;
+  endedAt: string;
+  isSucceeded: boolean;
+  startedAt: string;
+}>;
 
 /**
  * State of AI pipeline run (`state.json` in the directory of the run).

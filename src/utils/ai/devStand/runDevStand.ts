@@ -38,7 +38,11 @@ const waitForServerExit = async (state: DevStandState): Promise<number | undefin
     return undefined;
   }
 
-  printLine(`exited unexpectedly: ${getExitReason()}; see the log ${state.relativeLogPath}`, true);
+  printLine(
+    state,
+    `exited unexpectedly: ${getExitReason()}; see the log ${state.relativeLogPath}`,
+    true,
+  );
 
   return 1;
 };
@@ -67,7 +71,7 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
   };
 
   writeDevStandInfo(state.runDirectory, info);
-  printLine(`starting: ${address}; log: ${state.relativeLogPath}`);
+  printLine(state, `starting: ${address}; log: ${state.relativeLogPath}`);
 
   const notReadyReason = await startUntilReady(state, info);
 
@@ -76,12 +80,12 @@ const run = async (state: DevStandState): Promise<number | undefined> => {
   }
 
   if (notReadyReason !== undefined) {
-    printLine(`not ready: ${notReadyReason}; see the log ${state.relativeLogPath}`, true);
+    printLine(state, `not ready: ${notReadyReason}; see the log ${state.relativeLogPath}`, true);
 
     return 1;
   }
 
-  printLine(`ready: ${address}`);
+  printLine(state, `ready: ${address}`);
   writeLineToLog(state.logPath, `ready: ${address}`);
 
   return waitForServerExit(state);
@@ -130,7 +134,11 @@ export const runDevStand = (options: DevStandOptions): Promise<number> => {
         }
       },
       (error: unknown) => {
-        printLine(`not ready: ${error instanceof Error ? error.message : String(error)}`, true);
+        printLine(
+          state,
+          `not ready: ${error instanceof Error ? error.message : String(error)}`,
+          true,
+        );
 
         const stopPromise =
           state.server === undefined ? Promise.resolve() : stopProcess(state.server.child);

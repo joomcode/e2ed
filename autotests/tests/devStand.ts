@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 
-import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
+import {copyFileSync, existsSync, readFileSync, rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {join} from 'node:path';
 
@@ -10,6 +10,8 @@ import {
   createDevStandProject,
   getFreePort,
   readDevStandLog,
+  readJournal,
+  removeAiProject,
   runAi,
   startDevStand,
 } from 'autotests/utils';
@@ -20,6 +22,7 @@ const hangTimeoutInMs = 1_500;
 const leftOverStopTimeoutInMs = 15_000;
 const parentCheckTimeoutInMs = 7_000;
 const repairDelayInMs = 1_500;
+const scriptEventsCount = 5;
 const stopLineTimeoutInMs = 1_000;
 const stopTimeoutInMs = 500;
 
@@ -301,7 +304,6 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
 
     const scriptsDirectory = join(projectDirectory, 'autotests/scripts');
 
-    mkdirSync(scriptsDirectory);
     copyFileSync(join(projectDirectory, 'stand.mjs'), join(scriptsDirectory, 'stand.mjs'));
 
     const scriptStand = start({}, [
@@ -340,11 +342,24 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
       [scriptStandExitCode, answerAfterScript],
       'dev stand started by e2ed-ai script stops its server by repeated signals',
     ).eql([0, 'not answered']);
+
+    await expect(
+      readJournal(join(projectDirectory, 'autotests/reports/ai', aiRunId))
+        .slice(-scriptEventsCount)
+        .map(({event, exitCode, text}) => [event, text ?? exitCode]),
+      'journal has lines of the dev stand and the command that started it',
+    ).eql([
+      ['commandStarted', undefined],
+      ['devStandLine', `starting: http://localhost:${port} (by script); log: ${logPath}`],
+      ['devStandLine', `ready: http://localhost:${port} (by script)`],
+      ['devStandLine', 'stopping: got SIGTERM'],
+      ['commandEnded', 0],
+    ]);
   } finally {
     for (const stand of stands) {
       stand.child.kill('SIGKILL');
     }
 
-    rmSync(projectDirectory, {force: true, recursive: true});
+    removeAiProject(projectDirectory);
   }
 });

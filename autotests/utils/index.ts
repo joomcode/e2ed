@@ -1,4 +1,12 @@
-export {createAiProject, e2edDirectory, runAi, runNode} from './ai';
+export {
+  createAiProject,
+  e2edDirectory,
+  readJournal,
+  removeAiProject,
+  runAi,
+  runNode,
+  waitForJournalProcessing,
+} from './ai';
 export {
   createAiRun,
   createDevStandProject,

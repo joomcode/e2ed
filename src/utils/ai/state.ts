@@ -1,6 +1,7 @@
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getAiStateChange} from './getAiStateChange';
 import {getProjectDirectory} from './getProjectDirectory';
+import {getStateChangeEvent} from './getStateChangeEvent';
 import {getStateValue} from './getStateValue';
 import {readAiState} from './readAiState';
 import {updateAiState} from './updateAiState';
@@ -28,7 +29,11 @@ export const state = (args: readonly string[]): number => {
     return 0;
   }
 
-  updateAiState(runDirectory, getAiStateChange({action, key, value}));
+  updateAiState(
+    runDirectory,
+    getAiStateChange({action, key, value}),
+    getStateChangeEvent(action, key),
+  );
 
   process.stdout.write(`State is changed: ${action} "${key}"\n`);
 

@@ -21,6 +21,8 @@ const ignoreError = (): void => {};
  * Runs the project script by Node.js (without a shell) from the project directory; its output is printed as is
  * and is written to the log in the directory of AI pipeline run.
  * Resolves with exit code of the script (`null`, if the script was killed by signal).
+ * Rejects when the parent process (the agent session) is gone. The script is not killed then:
+ * a long-lived one (the dev stand) sees that its own parent is gone and stops itself softly.
  * @internal
  */
 export const runProjectScript = ({
@@ -58,10 +60,15 @@ export const runProjectScript = ({
     process.on(signal, forwardSignal);
   }
 
-  // The script is not killed: a long-lived one (the dev stand) sees that its parent is gone and stops itself softly.
-  const stopWatchingParent = watchParentProcess(() => process.exit(1));
-
   return new Promise((resolve, reject) => {
+    const stopWatchingParent = watchParentProcess((parentPid) => {
+      scriptProcess.unref();
+      scriptProcess.stdout.destroy();
+      scriptProcess.stderr.destroy();
+
+      reject(new Error(`the parent process ${parentPid} (the agent session) is gone`));
+    });
+
     scriptProcess.on('error', reject);
     scriptProcess.on('close', (exitCode) => {
       stopWatchingParent();

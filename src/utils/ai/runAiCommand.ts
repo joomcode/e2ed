@@ -14,6 +14,11 @@ const subcommands: Readonly<Record<string, () => Promise<Subcommand>>> = {
 };
 
 /**
+ * Subcommands, whose first argument is the identifier of AI pipeline run: each their call is written to its journal.
+ */
+const subcommandsOfRun: readonly string[] = ['browser', 'script', 'state', 'test'];
+
+/**
  * Runs `e2ed-ai` command with arguments; returns exit code.
  * Errors are printed to stderr (only their messages, without stack traces).
  * @internal
@@ -31,7 +36,20 @@ export const runAiCommand = async (args: readonly string[]): Promise<number> => 
     }
 
     const subcommand = await loadSubcommand();
-    const exitCode = await subcommand(subcommandArgs);
+
+    if (!subcommandsOfRun.includes(subcommandName)) {
+      const exitCodeOfSubcommand = await subcommand(subcommandArgs);
+
+      return exitCodeOfSubcommand;
+    }
+
+    const {runCommandWithJournal} = await import('./runCommandWithJournal');
+
+    const exitCode = await runCommandWithJournal({
+      args: subcommandArgs,
+      command: subcommandName,
+      run: subcommand,
+    });
 
     return exitCode;
   } catch (error) {

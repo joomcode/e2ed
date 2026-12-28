@@ -21,7 +21,7 @@ export const getRunToLog =
     const commandLine = [command, ...args].join(' ');
     const fd = openSync(state.logPath, 'a');
 
-    printLine(`repair: ${commandLine} (output in the log)`);
+    printLine(state, `repair: ${commandLine} (output in the log)`);
     writeLineToLog(state.logPath, `repair: ${commandLine}`);
 
     const commandPromise = new Promise<boolean>((resolve) => {

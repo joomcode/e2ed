@@ -6,13 +6,20 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
-  rmSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import {join} from 'node:path';
 
 import {test} from 'autotests';
-import {createAiProject, runAi, runNode} from 'autotests/utils';
+import {
+  createAiProject,
+  readJournal,
+  removeAiProject,
+  runAi,
+  runNode,
+  waitForJournalProcessing,
+} from 'autotests/utils';
 import * as e2edRoot from 'e2ed';
 import {expect} from 'e2ed';
 import * as e2edActions from 'e2ed/actions';
@@ -62,6 +69,7 @@ const createTestRun = ({
 /* eslint-enable sort-keys */
 
 const entityId = '0123456789abcdef01234567';
+const firstEventsCount = 7;
 const scriptExitCode = 7;
 const waitingTimeoutInMs = 2_000;
 
@@ -321,6 +329,15 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       'start creates local additions and state of the run',
     ).ok();
 
+    await expect(
+      [
+        readJournal(outsideRun.runDirectory).map(({event}) => event),
+        existsSync(join(outsideRun.runDirectory, 'journalProcessing.lock')),
+        existsSync(join(outsideRun.runDirectory, 'journalProcessing.json')),
+      ],
+      'journal of the run outside the pipeline is not processed by the project script',
+    ).eql([['runStarted'], false, false]);
+
     const {aiRunId} = start;
     const resumed = JSON.parse(
       runAi(specDirectory, 'start', 'main.feature').stdout,
@@ -376,7 +393,6 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
 
     const scriptsDirectory = join(projectDirectory, 'autotests/scripts');
 
-    mkdirSync(scriptsDirectory);
     writeFileSync(join(scriptsDirectory, 'print.mjs'), scriptCode);
 
     const scriptArgs = ['--indexes', '0, 1', 'with "quotes"', '--env', 'A=1'];
@@ -406,10 +422,85 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       ].join('\n'),
       'script requires a name of existing script, and --env requires name and value',
     ).match(
-      /no project script "absent"[\s\S]*: print\n[\s\S]*but got "A"[\s\S]*Usage: e2ed-ai script[\s\S]*but got "=1"/,
+      /no project script "absent"[\s\S]*: print, processJournal\n[\s\S]*but got "A"[\s\S]*Usage: e2ed-ai script[\s\S]*but got "=1"/,
     );
 
     runAi(specDirectory, 'state', aiRunId, 'set', 'status', 'finished');
+
+    await expect(
+      readJournal(start.runDirectory)
+        .slice(0, firstEventsCount)
+        .map(({command, event, field, phase, value}) => [event, command ?? field, phase, value]),
+      'journal has events of the start of the run, of commands and of changes of the state',
+    ).eql([
+      ['runStarted', undefined, undefined, undefined],
+      ['runContinued', undefined, undefined, undefined],
+      ['runContinued', undefined, undefined, undefined],
+      ['commandStarted', 'state', undefined, undefined],
+      ['stateChanged', 'phase', 'F1', 'F1'],
+      ['commandEnded', 'state', 'F1', undefined],
+      ['commandStarted', 'state', 'F1', undefined],
+    ]);
+
+    const journal = readJournal(start.runDirectory);
+    const failedScript = journal.find(({error}) => String(error).includes('"absent"'));
+
+    await expect(
+      [
+        journal.find(({field}) => field === 'questions')?.['value'],
+        journal.find(
+          ({args, event}) => event === 'commandEnded' && String(args).includes('print'),
+        )?.['exitCode'],
+        failedScript?.['exitCode'],
+        journal.every(({time}) => typeof time === 'string'),
+      ],
+      'journal has values from files, exit codes and errors of commands',
+    ).eql([{question: 'It\'s "ok"?'}, scriptExitCode, 1, true]);
+
+    await waitForJournalProcessing(start.runDirectory);
+
+    const runsPath = join(projectDirectory, 'journal-runs.txt');
+    const processJournalRuns = readFileSync(runsPath, 'utf8').trim().split('\n');
+
+    await expect(
+      [
+        processJournalRuns.every((id) => id === aiRunId),
+        processJournalRuns.length < readJournal(start.runDirectory).length,
+        existsSync(join(start.runDirectory, 'journalProcessing.lock')),
+      ],
+      'journal is processed by the project script in the background, one run for several events',
+    ).eql([true, true, false]);
+
+    writeFileSync(join(projectDirectory, 'fail-journal'), '');
+
+    const beforeFailure = runAi(specDirectory, 'state', aiRunId);
+
+    await waitForJournalProcessing(start.runDirectory);
+
+    const afterFailure = runAi(specDirectory, 'state', aiRunId);
+
+    await waitForJournalProcessing(start.runDirectory);
+    unlinkSync(join(projectDirectory, 'fail-journal'));
+    runAi(specDirectory, 'state', aiRunId);
+    await waitForJournalProcessing(start.runDirectory);
+
+    await expect(
+      [
+        beforeFailure.stderr,
+        afterFailure.exitCode,
+        afterFailure.stdout === beforeFailure.stdout,
+        runAi(specDirectory, 'state', aiRunId).stderr,
+        readFileSync(join(start.runDirectory, 'journalProcessing.log'), 'utf8'),
+        readJournal(start.runDirectory)
+          .map(({event}) => event)
+          .filter((event) => String(event).startsWith('journalProcessing')),
+      ],
+      'failure of the project script does not affect commands and is written to the journal once',
+    ).eql(['', 0, true, '', '', ['journalProcessingFailed', 'journalProcessingRecovered']]);
+
+    await expect(afterFailure.stderr, 'commands print the failure of the project script').match(
+      /^\[journal\] The script processJournal\.mjs failed at \S+ \(exit code 3\); its output: /,
+    );
 
     const newRun = JSON.parse(runAi(specDirectory, 'start', 'main.feature').stdout) as typeof start;
 
@@ -417,6 +508,13 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       newRun.aiRunId !== aiRunId && !newRun.isResumed,
       'start creates new run, if previous run is finished',
     ).ok();
+
+    unlinkSync(join(scriptsDirectory, 'processJournal.mjs'));
+
+    await expect(
+      runAi(specDirectory, 'start', 'main.feature').stderr,
+      'start requires the project script processJournal.mjs',
+    ).contains('requires the project script "autotests/scripts/processJournal.mjs"');
 
     await expect(
       runAi(specDirectory, 'test', aiRunId, 'main.ts').stderr,
@@ -550,6 +648,6 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       'state is saved to state.json',
     ).contains('"status": "finished"');
   } finally {
-    rmSync(projectDirectory, {force: true, recursive: true});
+    removeAiProject(projectDirectory);
   }
 });

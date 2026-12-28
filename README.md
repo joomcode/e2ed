@@ -44,6 +44,7 @@ Codex.
   - [Run](#run)
   - [Rights in Codex](#rights-in-codex)
   - [Run directory](#run-directory)
+  - [Journal](#journal)
   - [Data and privacy](#data-and-privacy)
   - [Connecting a project](#connecting-a-project)
   - [Customization](#customization)
@@ -532,7 +533,8 @@ and gets all its instructions from `e2ed` of the project, so it is updated toget
 ### Quick start
 
 1. Connect the project to the pipeline once (see [Connecting a project](#connecting-a-project)): a project initialized
-   by `npx e2ed-init` already has the pack `autotests/packs/ai.ts`, and the project adds five scripts.
+   by `npx e2ed-init` already has the pack `autotests/packs/ai.ts` and an empty script `processJournal.mjs`;
+   the project adds the other scripts.
 2. Install the pipeline on the computer once: `npx e2ed-install-ai`.
 3. Run `/e2ed-ai autotests/specs/<name>.feature` in Claude Code or `$e2ed-ai autotests/specs/<name>.feature` in Codex.
 4. Answer the questions of the pipeline, if it asks any. At the end, read its report, review the changes and commit
@@ -598,8 +600,8 @@ Ground rules of the pipeline:
   gives by default (see [Rights in Codex](#rights-in-codex)).
 - `e2ed` 0.23.2 or later in the project (with `runDevStand`), with the browsers of Playwright
   (`npx e2ed-install-browsers`); the tests run locally, not in docker.
-- A project connected to the pipeline (see [Connecting a project](#connecting-a-project)): the pack `autotests/packs/ai.ts` and five project
-  scripts.
+- A project connected to the pipeline (see [Connecting a project](#connecting-a-project)): the pack
+  `autotests/packs/ai.ts` and six project scripts.
 - A package manager with `node_modules` (npm, pnpm, Yarn with `node_modules`): the pipeline finds `e2ed` by the
   standard resolution of Node modules from the directory of the spec, so Yarn Plug'n'Play is not supported.
 
@@ -691,6 +693,10 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 
 - `state.json`: the state of the run (phase, status, test files, baselines, questions and answers, notes); the run is
   continued from it alone;
+- `events.jsonl`: the journal of the run (see [Journal](#journal));
+- `journalProcessing.json` and `journalProcessing.log`: the result and the output of the last run of the project script
+  `processJournal.mjs`;
+- `report.md`: the final report of the pipeline;
 - `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;
 - `tests-<number>/`: each test run: the full output of `e2ed`, the HTML report, the lite report, the pack logs,
   screenshots, and the Playwright trace and error context of each failed test;
@@ -699,13 +705,35 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 - `values/`: values of the fields of the state, passed to `e2ed-ai state` by files;
 - `.playwright-cli/`: snapshots of the pages taken while exploring.
 
+### Journal
+
+The journal shows how a run went: by the journals of real runs the pipeline and its instructions are improved. It is the
+file `events.jsonl` in the run directory: one JSON object per line, append only. Each event has `time` (ISO, UTC),
+`event` (its name), `phase` (the phase of the pipeline, if it is set) and its own data:
+
+| Event                                                   | What it means                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runStarted`, `runContinued`                            | `e2ed-ai start`: a new run, or the continuation of an unfinished one                                                                                                                                                          |
+| `commandStarted`, `commandEnded`                        | each command `e2ed-ai browser`, `script`, `state` and `test` with its arguments; at the end, `exitCode`, `durationInMs` and `error`                                                                                           |
+| `stateChanged`                                          | a change of one field of the state: `action`, `field`, `value` (for `append`, the added item), for `phase` and `status` also `previousValue`; `observations` are the notes of the orchestrator about the work of the pipeline |
+| `testsRunStarted`, `testsRunEnded`                      | one run of `e2ed`: test files, mode, variables; at the end, the result, the duration, the time to the start of the first test and the summary with errors                                                                     |
+| `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                       |
+| `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                         |
+
+A run outside the pipeline has the same journal. `e2ed` only writes the journal to the run directory. What to do with it
+is decided by the project, in its script `autotests/scripts/processJournal.mjs <aiRunId>`: for example, it may copy the
+run directory to a storage of the company, or do nothing. `e2ed` runs it in the background after new events of a run of
+the pipeline (not outside it): one run for several events, never two at once, at most 5 minutes each. The pipeline does
+not wait for it; if it fails, the commands `e2ed-ai` print a line `[journal] …` to stderr, and it is run again after the
+next event.
+
 ### Data and privacy
 
 The base pipeline sends nothing anywhere by itself: its commands work with local files, the local dev stand and the
 browsers of the tests (the agents send what they read to the model, as any work in Claude Code or Codex).
 Requests to external systems are made only by the project: its scripts (for example, `generateTestStubs.mjs` may create
-cases in a test management system), its pack and its dev stand (for example, the backend of the application). The run
-directory stays on the computer and is not committed.
+cases in a test management system, and `processJournal.mjs` may send the run directory to a storage), its pack and its
+dev stand (for example, the backend of the application). The run directory is not committed.
 
 ### Connecting a project
 
@@ -729,13 +757,14 @@ directory stays on the computer and is not committed.
 2. **Project scripts** in `autotests/scripts/`, run by Node from the project directory (the directory with
    `autotests`), in the pipeline always by `e2ed-ai script <aiRunId> <name> [arguments...]`; their contract is fixed:
 
-   | Script                                                          | Contract                                                                                                                                                                                                                                                    |
-   | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `lint.mjs`                                                      | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                      |
-   | `generateTestStubs.mjs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios |
-   | `fastLint.mjs [files...]`                                       | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                |
-   | `fullLint.mjs`                                                  | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                               |
-   | `runLocalDevStand.mjs <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                              |
+   | Script                                                          | Contract                                                                                                                                                                                                                                                      |
+   | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `lint.mjs`                                                      | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                        |
+   | `generateTestStubs.mjs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios   |
+   | `fastLint.mjs [files...]`                                       | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                  |
+   | `fullLint.mjs`                                                  | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                                 |
+   | `runLocalDevStand.mjs <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                                |
+   | `processJournal.mjs <aiRunId>`                                  | processes the [journal](#journal) of the run (the directory `autotests/reports/ai/<aiRunId>`), for example sends it to a storage, or does nothing; exit code 0 on success; run by `e2ed` itself, many times during a run, so it handles only what has changed |
 
    With `--scenario-indexes`, `generateTestStubs.mjs` handles only the listed scenarios: indexes of scenarios in the
    spec from 0, in the order of the file (as `indexInFeature` of the code report), separated by commas and/or spaces,

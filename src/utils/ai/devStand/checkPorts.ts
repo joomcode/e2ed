@@ -23,13 +23,13 @@ const checkOwner = async (
   const description = `dev stand of run ${info.aiRunId} (status ${status}, pid ${info.pid})`;
 
   if (info.aiRunId === state.aiRunId) {
-    printLine(`already running: ${info.url} (pid ${info.pid})`);
+    printLine(state, `already running: ${info.url} (pid ${info.pid})`);
 
     return 0;
   }
 
   if (LEFT_OVER_STATUSES.includes(status)) {
-    printLine(`stopping the left over ${description}`);
+    printLine(state, `stopping the left over ${description}`);
     writeLineToLog(state.logPath, `stopping the left over ${description}`);
 
     const isStopped = await stopLeftOverDevStand(info, options.ports);
@@ -40,6 +40,7 @@ const checkOwner = async (
   if (info.url === options.url && info.description === options.description) {
     writeDevStandInfo(state.runDirectory, info);
     printLine(
+      state,
       `already running: ${getDevStandAddress(info)}, the ${description}; log: ${info.logPath}`,
     );
 
@@ -74,7 +75,7 @@ export const checkPorts = async (state: DevStandState): Promise<number | undefin
 
   const line = `port ${busyPort} is busy: ${result}`;
 
-  printLine(line, true);
+  printLine(state, line, true);
   writeLineToLog(state.logPath, line);
 
   return 1;

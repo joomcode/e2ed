@@ -1,11 +1,36 @@
 import {spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, symlinkSync, writeFileSync} from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 
 type Options = Readonly<{env?: Readonly<Record<string, string>>; timeoutInMs?: number}>;
 
 type Result = Readonly<{exitCode: number | null; stderr: string; stdout: string}>;
+
+const processingCheckIntervalInMs = 50;
+const processingTimeoutInMs = 15_000;
+
+/**
+ * Code of the project script `processJournal.mjs`: writes its argument to the file `journal-runs.txt`,
+ * and fails, if there is the file `fail-journal`.
+ */
+const processJournalCode = `import {appendFileSync, existsSync} from 'node:fs';
+
+appendFileSync('journal-runs.txt', process.argv[2] + '\\n');
+
+if (existsSync('fail-journal')) {
+  console.error('no access');
+  process.exitCode = 3;
+}
+`;
 
 /**
  * Absolute path to the directory of installed `e2ed`.
@@ -14,7 +39,7 @@ export const e2edDirectory: string = dirname(require.resolve('e2ed/package.json'
 
 /**
  * Creates temporary project for AI pipeline tests: with `autotests` directory, spec
- * `autotests/specs/feature/main.feature` and `e2ed` in `node_modules` (symlink to installed `e2ed`).
+ * `autotests/specs/feature/main.feature`, script `processJournal.mjs` and `e2ed` in `node_modules` (symlink to installed `e2ed`).
  */
 export const createAiProject = (): string => {
   const projectDirectory = mkdtempSync(join(tmpdir(), 'e2ed-ai-'));
@@ -22,13 +47,42 @@ export const createAiProject = (): string => {
   mkdirSync(join(projectDirectory, 'node_modules'));
   symlinkSync(e2edDirectory, join(projectDirectory, 'node_modules', 'e2ed'), 'junction');
 
-  for (const directory of ['ai', 'docs/nested', 'specs/feature']) {
+  for (const directory of ['ai', 'docs/nested', 'scripts', 'specs/feature']) {
     mkdirSync(join(projectDirectory, 'autotests', directory), {recursive: true});
   }
 
   writeFileSync(join(projectDirectory, 'autotests/specs/feature/main.feature'), 'Feature: Main\n');
+  writeFileSync(join(projectDirectory, 'autotests/scripts/processJournal.mjs'), processJournalCode);
 
   return projectDirectory;
+};
+
+/**
+ * Reads events of the journal of AI pipeline run.
+ */
+export const readJournal = (runDirectory: string): readonly Readonly<Record<string, unknown>>[] =>
+  readFileSync(join(runDirectory, 'events.jsonl'), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as Readonly<Record<string, unknown>>);
+
+/**
+ * Removes temporary project (its background processes may still write to it).
+ */
+export const removeAiProject = (projectDirectory: string): void =>
+  rmSync(projectDirectory, {force: true, maxRetries: 5, recursive: true});
+
+/**
+ * Waits for the end of the background processing of the journal of AI pipeline run.
+ */
+export const waitForJournalProcessing = async (runDirectory: string): Promise<void> => {
+  const endTimeInMs = Date.now() + processingTimeoutInMs;
+
+  while (existsSync(join(runDirectory, 'journalProcessing.lock')) && Date.now() < endTimeInMs) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, processingCheckIntervalInMs);
+    });
+  }
 };
 
 /**
