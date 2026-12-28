@@ -12,7 +12,8 @@ type Return = Readonly<{
   path: string;
 }>;
 
-const commentsRegExp = /<!--[\s\S]*?-->/g;
+const commentEnd = '-->';
+const commentStart = '<!--';
 
 const localMainDocumentText = `<!--
 Local additions of the developer to the main document "${MAIN_AI_DOCUMENT_NAME}" of AI pipeline (playbook).
@@ -24,6 +25,16 @@ Write additions as explicit deltas: "instead of X do Y", "additionally do Z".
 `;
 
 /**
+ * Returns `true`, if there is nothing in the text except comments (`<!-- … -->`) and spaces.
+ */
+const getIsOnlyComments = (text: string): boolean => {
+  const parts = text.split(commentEnd).map((part) => part.trim());
+  const textAfterComments = parts.pop();
+
+  return textAfterComments === '' && parts.every((part) => part.startsWith(commentStart));
+};
+
+/**
  * Creates local additions to the main AI pipeline document (`autotests/ai/e2ed-ai.local.md`), if there is none.
  * @internal
  */
@@ -32,9 +43,7 @@ export const createLocalMainDocument = (projectDirectory: string): Return => {
   const path = join(additionsDirectory, `${MAIN_AI_DOCUMENT_NAME}.local.md`);
 
   if (existsSync(path)) {
-    const text = readFileSync(path, 'utf8');
-
-    return {isEmpty: text.replace(commentsRegExp, '').trim() === '', path};
+    return {isEmpty: getIsOnlyComments(readFileSync(path, 'utf8')), path};
   }
 
   mkdirSync(additionsDirectory, {recursive: true});
