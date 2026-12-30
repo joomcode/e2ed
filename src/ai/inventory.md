@@ -5,7 +5,7 @@ You make it twice: in phase 2 for the setup parts of the tests (with the static 
 and in phase 8 for the action parts (with the facts from exploring the pages). Its result is the plan of additions
 that the implementer briefs are built from, so a mistake here becomes a mistake in the code.
 
-You write nothing during the inventory: proposed signatures are expected, implementations are not.
+You write no code during the inventory: proposed signatures are expected, implementations are not.
 
 ## Before you search
 

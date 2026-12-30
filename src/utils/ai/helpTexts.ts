@@ -53,7 +53,7 @@ e2ed-ai state <aiRunId> delete <key>
   Changes one field of the state. The state is changed only by this command.
   Value is parsed as JSON if it is valid JSON, otherwise it is a string ("phase" and "status" are always strings).
   With "--file <path>" instead of the value, the value is the content of this file: use it for JSON and for any text
-  with quotes or line breaks (some shells spoil quotes in arguments). "append" adds value to array field (creates it, if absent).
+  (the shell changes quotes, backticks, "$" and backslashes in arguments). "append" adds value to array field (creates it, if absent).
   "status" is one of: finished, running, stopped, waitingForAnswer.
   "set status finished" and "set status stopped" end the run of the pipeline: the command waits (up to 100 seconds) until
   the project script "processJournal.mjs" has processed the whole journal of the run, and fails (exit code 1), if it is

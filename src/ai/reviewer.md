@@ -13,7 +13,8 @@ main goal of the pipeline.
 All commands below are run from the project directory: the second line of your task. Paths are relative to it. Only
 the command that printed this document was run from the directory of the spec. The third line of your task is `aiRunId`,
 the identifier of the pipeline run: if you need a project script (`lint`), run it by
-`node -e "require('e2ed/bin/ai')" -- script <aiRunId> lint`.
+`node -e "require('e2ed/bin/ai')" -- script <aiRunId> lint`. A line `[journal] …` in the output of this command is not
+about your work: it is for the orchestrator, ignore it.
 
 ## Constraints
 

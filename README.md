@@ -598,7 +598,7 @@ Ground rules of the pipeline:
 
 - Claude Code or Codex (the CLI, the desktop application or an IDE extension). Codex needs more rights than its sandbox
   gives by default (see [Rights in Codex](#rights-in-codex)).
-- `e2ed` 0.23.2 or later in the project (with `runDevStand`), with the browsers of Playwright
+- `e2ed` in the project, of the same version as this README or later, with the browsers of Playwright
   (`npx e2ed-install-browsers`); the tests run locally, not in docker.
 - A project connected to the pipeline (see [Connecting a project](#connecting-a-project)): the pack
   `autotests/packs/ai.ts` and six project scripts.

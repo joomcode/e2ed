@@ -94,7 +94,9 @@ Tests are run only by `e2ed-ai test` (the pack `autotests/packs/ai.ts`), never b
 the lite report and the HTML report (`liteReportFileName` and `reportFileName`): `e2ed-ai test` reads from them
 the summary of the run, its errors and warnings.
 
-Options for this computer. The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
+### Options for this computer
+
+The script `runLocalDevStand.mjs` and the pack `ai.ts` may read environment variables
 `E2ED_AI_*`, passed by `--env`: `e2ed-ai script <aiRunId> --env E2ED_AI_…=<value> runLocalDevStand <aiRunId>` and
 `e2ed-ai test <aiRunId> --env E2ED_AI_…=<value> <test files...>`. The port of the dev stand `E2ED_AI_DEV_STAND_PORT` is
 described in the document `dev-stand`; the options of the project are listed in the project additions: of the script in
@@ -147,13 +149,16 @@ endpoint) and dispatch again with a corrected brief; never let it improvise a su
 
 ## State of the run
 
-Each run of the pipeline has an identifier `aiRunId` and a directory `autotests/reports/ai/<aiRunId>/`: all
-artifacts of the run are there (test runs with their reports, screenshots and traces, dev stand log, inventory and
-explore notes, browser snapshots; the document `test-runs`, "Artifacts of a tests run"). Its state
-is in `state.json` of this directory and is changed only by `e2ed-ai state` (see `e2ed-ai help state`). Pass a short
-value without quotes in the argument (`set phase F5`). For JSON, and for a text with quotes or line breaks, write the
-value to a file in the directory `<runDirectory>/values/` (a new file for each value) and pass the path:
-`e2ed-ai state <aiRunId> append questions --file <path>`: some shells spoil quotes in arguments.
+Each run of the pipeline has an identifier `aiRunId` and a directory `autotests/reports/ai/<aiRunId>/`: all artifacts of
+the run are there (test runs with their reports, screenshots and traces, dev stand log, inventory and explore notes,
+browser snapshots; the document `test-runs`, "Artifacts of a tests run"). Its state is in `state.json` of this directory
+and is changed only by `e2ed-ai state` (see `e2ed-ai help state`). Only one word, a number or a path is passed in the
+argument itself (`set phase F5`). Any other value (JSON and every text: observations, questions, notes) is passed by a
+file: write it to a new file in the directory `<runDirectory>/values/` (by your tool for writing files, not by a shell
+command) and pass the path: `e2ed-ai state <aiRunId> append questions --file <path>`. The reason: the shell that runs
+your command changes its arguments before `e2ed-ai` gets them. For example, in a text in double quotes bash runs
+everything in backticks as a command and replaces `$…`, so names of methods disappear from the text, and there may be no
+error.
 
 Keep the state complete enough to continue the run from it alone, after a context compaction or in a new session:
 
@@ -186,7 +191,7 @@ The journal `events.jsonl` in the run directory shows later how the run went, so
 writes it itself: every command `e2ed-ai` with its result and duration, every change of the state, test runs, lines of
 the dev stand. You add only what the code cannot see, your own observations:
 
-`e2ed-ai state <aiRunId> append observations "<text>"` (with `--file` for a text with quotes or line breaks).
+`e2ed-ai state <aiRunId> append observations --file <path>` (the text is always in a file, see "State of the run").
 
 Write an observation at once, in one or two full sentences that are clear without the context, when:
 
@@ -273,10 +278,15 @@ in the report; this is the only case when you end it early yourself.
 
 ### F0. Start
 
+Steps 1–3 may need the human (the journal cannot be processed, there are changes in the working copy, the first run in
+the project). Do the checks of all three steps first, then stop once and ask everything in one message.
+
 1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a new
    run instead of continuing the unfinished one). If `journalProcessing.isSucceeded` is `false`, fix the cause and run
-   the command again, without `--new` ("Journal"); if you cannot fix it, stop and ask. The repeated command continues the
-   same run (`isResumed` is `true`).
+   the command again, without `--new` ("Journal"); if you cannot fix it, stop and ask. The repeated command continues
+   the same run (`isResumed` is `true`). If the command fails and prints no JSON (for example, there is no spec at this
+   path or the project has no script `processJournal.mjs`), there is no run and no state yet: correct the command, if
+   the mistake is in it, otherwise tell the human the error and what to fix, and end your turn.
 
    If `isResumed` is `true`, read the state. If its `status` is `waitingForAnswer`, first get the answer to the last
    question of `questions`: ask it again, unless the human has already answered it. If its `phase` is F0 or is not set

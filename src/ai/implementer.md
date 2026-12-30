@@ -82,8 +82,11 @@ Run the fast checks of the project for the files you created or changed:
 node -e "require('e2ed/bin/ai')" -- script <aiRunId> fastLint <changed files...>
 ```
 
-Fix what it reports about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the e2ed
-tests: the orchestrator owns test runs. Do not run `fullLint.mjs` or other full checks: the orchestrator runs them
+A line `[journal] …` in the output of a command `e2ed-ai` is not about your work: it is for the orchestrator. Do not
+investigate or fix it; whether a check passed is shown by the output of the check itself and by the exit code.
+
+Fix what the checks report about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the
+e2ed tests: the orchestrator owns test runs. Do not run `fullLint.mjs` or other full checks: the orchestrator runs them
 once at the end.
 
 Before returning, look at the diff of every test file you changed and make sure that the test name, the test
