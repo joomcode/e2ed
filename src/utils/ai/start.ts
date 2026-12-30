@@ -7,6 +7,7 @@ import {findUnfinishedAiRun} from './findUnfinishedAiRun';
 import {getProjectDirectory} from './getProjectDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
 import {addJournalEvent, addJournalEventAndWait, assertProcessJournalScript} from './journal';
+import {writeStartSnapshot} from './snapshot';
 
 import type {AiJournalEventData, AiState} from '../../types/internal';
 
@@ -18,10 +19,12 @@ const newFlag = '--new';
 const getStartEvent = (
   {e2edVersion, playwrightVersion, specPath, status}: AiState,
   isResumed: boolean,
+  snapshotPath?: string,
 ): AiJournalEventData => ({
   e2edVersion,
   event: isResumed ? 'runContinued' : 'runStarted',
   playwrightVersion,
+  snapshotPath,
   specPath,
   status,
 });
@@ -72,9 +75,16 @@ export const start = async (args: readonly string[]): Promise<number> => {
   const localMainDocument = createLocalMainDocument(projectDirectory);
   const {runDirectory, state} = unfinishedRun ?? createAiRun(projectDirectory, specPath);
   const isResumed = unfinishedRun !== undefined;
+  const snapshotPath = writeStartSnapshot({
+    absoluteSpecPath,
+    isResumed,
+    projectDirectory,
+    runDirectory,
+    state,
+  });
   const journalProcessing = await addJournalEventAndWait(
     runDirectory,
-    getStartEvent(state, isResumed),
+    getStartEvent(state, isResumed, snapshotPath),
   );
 
   printJson({

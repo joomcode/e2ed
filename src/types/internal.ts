@@ -16,6 +16,8 @@ export type {
 } from './ai';
 /** @internal */
 export type {AiJournalProcessingResult, ResponseInTimeline} from './ai';
+/** @internal */
+export type {AiRunEnvironment, AiRunGitEnvironment} from './aiRunEnvironment';
 export type {
   ApiStatistics,
   PageName,

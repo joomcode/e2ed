@@ -25,6 +25,14 @@ export type AiJournalEventCommonFields = Readonly<{
  */
 export type AiJournalEventData =
   | Readonly<{
+      /**
+       * What was not collected for the journal (like `result.patch`).
+       */
+      data: string;
+      error: string;
+      event: 'dataNotCollected';
+    }>
+  | Readonly<{
       action: string;
       event: 'stateChanged';
       field: string;
@@ -46,6 +54,10 @@ export type AiJournalEventData =
       e2edVersion: string;
       event: 'runContinued' | 'runStarted';
       playwrightVersion: string;
+      /**
+       * Path to the snapshot of the start (`starts/<number>`), relative to the directory of the run.
+       */
+      snapshotPath?: string | undefined;
       specPath?: string | undefined;
       status: AiRunStatus;
     }>

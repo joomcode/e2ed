@@ -697,6 +697,14 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 - `journalProcessing.json` and `journalProcessing.log`: the result and the output of the last run of the project script
   `processJournal.mjs`;
 - `report.md`: the final report of the pipeline;
+- `starts/<number>/`: the conditions of each start of the run (usually there is only one; a run continued later has
+  more): `environment.json` (the commit and the branch, versions, the computer, the agent, the variables `E2ED_…`), the
+  spec, all documents of the pipeline with their additions, and `changes.patch`, if the project already had uncommitted
+  changes;
+- `result.patch`: all changes of the project made by now, with new files and images (for `git apply`); it is rewritten
+  when the phase or the status of the run changes;
+- `patches/<number>-<phase>.patch`: the same changes by the end of each phase in which they changed, without the content
+  of images: they show, for example, what was changed after the review;
 - `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;
 - `tests-<number>/`: each test run: the full output of `e2ed`, the HTML report, the lite report, the pack logs,
   screenshots, and the Playwright trace and error context of each failed test;
@@ -718,6 +726,7 @@ file `events.jsonl` in the run directory: one JSON object per line, append only.
 | `stateChanged`                                          | a change of one field of the state: `action`, `field`, `value` (for `append`, the added item), for `phase` and `status` also `previousValue`; `observations` are the notes of the orchestrator about the work of the pipeline |
 | `testsRunStarted`, `testsRunEnded`                      | one run of `e2ed`: test files, mode, variables; at the end, the result, the duration, the time to the start of the first test and the summary with errors                                                                     |
 | `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                       |
+| `dataNotCollected`                                      | a part of the data for the journal was not saved (`data`, `error`), for example a patch, when there is no `git`                                                                                                               |
 | `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                         |
 
 The types `AiJournalEvent` (a line of `events.jsonl`) and `AiState` (the content of `state.json`) are exported from
@@ -743,7 +752,10 @@ The base pipeline sends nothing anywhere by itself: its commands work with local
 browsers of the tests (the agents send what they read to the model, as any work in Claude Code or Codex).
 Requests to external systems are made only by the project: its scripts (for example, `generateTestStubs.mjs` may create
 cases in a test management system, and `processJournal.mjs` may send the run directory to a storage), its pack and its
-dev stand (for example, the backend of the application). The run directory is not committed.
+dev stand (for example, the backend of the application). The run directory is not committed. If `processJournal.mjs`
+sends it somewhere, remember what is in it: the changes and the documents of the project with the local additions, paths
+on this computer and the output of the tests; of the environment, only the variables `E2ED_…` (values that look like
+secrets by the names of the variables are hidden) and the version and the effort of the agent.
 
 ### Connecting a project
 
@@ -962,12 +974,11 @@ A variable acts only on the command to which it is passed. In a usual run of the
 ### Troubleshooting
 
 - **There is no skill `e2ed-ai` in Claude Code or Codex**: install the pipeline (`npx e2ed-install-ai`) with the same
-  `CLAUDE_CONFIG_DIR` and `CODEX_HOME` that they use (if these variables are set), and start a new session. For Codex,
-  `e2ed` must be newer than 0.23.3.
+  `CLAUDE_CONFIG_DIR` and `CODEX_HOME` that they use (if these variables are set), and start a new session.
 - **In Codex, the dev stand or the browser does not start, or there is no network**: the commands run in the sandbox (see
   [Rights in Codex](#rights-in-codex)).
 - **The skill reports that the module `e2ed/bin/ai` is not found or not exported**: `e2ed` is not installed in the
-  project of the spec, or it is older than 0.22.1, or the project uses Yarn Plug'n'Play: install or update `e2ed`.
+  project of the spec, or its version is too old, or the project uses Yarn Plug'n'Play: install or update `e2ed`.
 - **A test run fails with `Executable doesn't exist at …`**: the browsers of Playwright are not installed:
   `npx e2ed-install-browsers`.
 - **The dev stand does not start** (`[devStand] not ready: …`): read `devStand.log` in the run directory; usually the

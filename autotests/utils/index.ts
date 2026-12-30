@@ -4,6 +4,7 @@ export {
   readJournal,
   removeAiProject,
   runAi,
+  runGit,
   runNode,
   waitForJournalProcessing,
 } from './ai';

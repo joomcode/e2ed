@@ -1,4 +1,4 @@
-import {spawnSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -41,8 +41,8 @@ export const e2edDirectory: string = dirname(require.resolve('e2ed/package.json'
  * Creates temporary project for AI pipeline tests: with `autotests` directory, spec
  * `autotests/specs/feature/main.feature`, script `processJournal.mjs` and `e2ed` in `node_modules` (symlink to installed `e2ed`).
  */
-export const createAiProject = (): string => {
-  const projectDirectory = mkdtempSync(join(tmpdir(), 'e2ed-ai-'));
+export const createAiProject = (parentDirectory: string = tmpdir()): string => {
+  const projectDirectory = mkdtempSync(join(parentDirectory, 'e2ed-ai-'));
 
   mkdirSync(join(projectDirectory, 'node_modules'));
   symlinkSync(e2edDirectory, join(projectDirectory, 'node_modules', 'e2ed'), 'junction');
@@ -103,6 +103,15 @@ export const runNode = (
 
   return {exitCode: status, stderr, stdout};
 };
+
+/**
+ * Runs git command in the specified directory; returns its output.
+ */
+export const runGit = (cwd: string, ...args: readonly string[]): string =>
+  execFileSync('git', ['-c', 'user.name=e2ed', '-c', 'user.email=e2ed@example.com', ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
 
 /**
  * Runs `e2ed-ai` in the specified directory exactly as AI pipeline runs it.

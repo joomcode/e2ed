@@ -4,7 +4,13 @@ import {getProjectDirectory} from './getProjectDirectory';
 import {getStateChangeEvent} from './getStateChangeEvent';
 import {getStateValue} from './getStateValue';
 import {readAiState} from './readAiState';
+import {writeResultPatches} from './snapshot';
 import {updateAiState} from './updateAiState';
+
+/**
+ * Fields of the state, a change of which is the end of a part of the work: the changes of the project are saved then.
+ */
+const fieldsWithPatches: readonly string[] = ['phase', 'status'];
 
 /**
  * Subcommand `e2ed-ai state <aiRunId> [set|append|delete <key> [<value> | --file <path>]]`:
@@ -21,7 +27,8 @@ export const state = (args: readonly string[]): number => {
     );
   }
 
-  const runDirectory = getAiRunDirectory(getProjectDirectory(process.cwd()), aiRunId);
+  const projectDirectory = getProjectDirectory(process.cwd());
+  const runDirectory = getAiRunDirectory(projectDirectory, aiRunId);
 
   if (action === undefined || key === undefined) {
     process.stdout.write(`${JSON.stringify(readAiState(runDirectory), null, 2)}\n`);
@@ -29,11 +36,17 @@ export const state = (args: readonly string[]): number => {
     return 0;
   }
 
-  updateAiState(
-    runDirectory,
-    getAiStateChange({action, key, value}),
-    getStateChangeEvent(action, key),
-  );
+  const getNewState = getAiStateChange({action, key, value});
+
+  if (fieldsWithPatches.includes(key)) {
+    const previousState = readAiState(runDirectory);
+
+    if (previousState.specPath !== undefined) {
+      writeResultPatches({projectDirectory, runDirectory, state: previousState});
+    }
+  }
+
+  updateAiState(runDirectory, getNewState, getStateChangeEvent(action, key));
 
   process.stdout.write(`State is changed: ${action} "${key}"\n`);
 

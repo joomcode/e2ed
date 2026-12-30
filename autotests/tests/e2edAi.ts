@@ -4,12 +4,15 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {basename, join} from 'node:path';
 
 import {test} from 'autotests';
 import {
@@ -17,6 +20,7 @@ import {
   readJournal,
   removeAiProject,
   runAi,
+  runGit,
   runNode,
   waitForJournalProcessing,
 } from 'autotests/utils';
@@ -161,6 +165,124 @@ const responseOfSecondTest = createLogEvent({
   },
   time: '10:00:00.000',
 });
+
+/**
+ * Asserts the data that AI pipeline run saves from git: snapshot of the start and patches with changes of the project.
+ */
+// eslint-disable-next-line max-statements
+const assertGitData = async (): Promise<void> => {
+  const parentDirectory = mkdtempSync(join(tmpdir(), 'e2ed-ai-git-'));
+  const repositoryDirectory = join(parentDirectory, 'repository');
+
+  mkdirSync(repositoryDirectory);
+
+  try {
+    const projectDirectory = createAiProject(repositoryDirectory);
+    const specPath = join(projectDirectory, 'autotests/specs/feature/main.feature');
+    const image = Buffer.from('\0\u0001\0');
+
+    writeFileSync(
+      join(repositoryDirectory, '.gitignore'),
+      'node_modules\n*.local.md\njournal-runs.txt\n',
+    );
+    runGit(repositoryDirectory, 'init', '--quiet');
+    runGit(repositoryDirectory, 'add', '.');
+    runGit(repositoryDirectory, 'commit', '--quiet', '--message=Initial');
+    writeFileSync(join(repositoryDirectory, 'outside.txt'), '');
+
+    const indexPath = join(repositoryDirectory, '.git/index');
+    const index = readFileSync(indexPath);
+
+    const {aiRunId, runDirectory} = JSON.parse(
+      runNode(projectDirectory, ['-e', "require('e2ed/bin/ai')", '--', 'start', specPath], {
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        env: {E2ED_AI_CONCURRENCY: '1', E2ED_TEST_TOKEN: 'secret'},
+      }).stdout,
+    ) as Readonly<{aiRunId: string; runDirectory: string}>;
+    const environmentText = readFileSync(join(runDirectory, 'starts/01/environment.json'), 'utf8');
+    const {e2edVariables, git} = JSON.parse(environmentText) as Readonly<{
+      e2edVariables: Readonly<Record<string, string>>;
+      git: Readonly<{changedFilesOutsideProject: readonly string[]; commit: string}>;
+    }>;
+
+    await expect(
+      [
+        readdirSync(join(runDirectory, 'starts/01')).sort(),
+        git.commit,
+        git.changedFilesOutsideProject,
+        e2edVariables['E2ED_AI_CONCURRENCY'],
+        e2edVariables['E2ED_TEST_TOKEN'],
+        environmentText.includes('secret'),
+        readFileSync(join(runDirectory, 'starts/01/spec.feature'), 'utf8'),
+        readFileSync(join(runDirectory, 'starts/01/documents/reviewer.md'), 'utf8') ===
+          runAi(projectDirectory, 'doc', 'reviewer').stdout,
+        readJournal(runDirectory)[0]?.['snapshotPath'],
+      ],
+      'start saves the environment without secrets, the spec and the documents',
+    ).eql([
+      ['documents', 'environment.json', 'spec.feature'],
+      runGit(repositoryDirectory, 'rev-parse', 'HEAD').trim(),
+      ['outside.txt'],
+      '1',
+      '<hidden>',
+      false,
+      'Feature: Main\n',
+      true,
+      'starts/01',
+    ]);
+
+    runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F0');
+    appendFileSync(specPath, '  Scenario: First\n');
+    writeFileSync(join(projectDirectory, 'autotests/новый тест.ts'), 'export {};\n');
+    writeFileSync(join(projectDirectory, 'autotests/image.png'), image);
+    runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F1');
+    runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F2');
+    runAi(projectDirectory, 'start', specPath);
+    appendFileSync(specPath, '  Scenario: Second\n');
+    runAi(projectDirectory, 'state', aiRunId, 'set', 'status', 'finished');
+
+    const phasePatch = readFileSync(join(runDirectory, 'patches/01-F0.patch'), 'utf8');
+
+    await expect(
+      [
+        readdirSync(join(runDirectory, 'patches')).sort(),
+        readdirSync(join(runDirectory, 'starts/02')).sort(),
+        phasePatch.includes('+  Scenario: First'),
+        phasePatch.includes('Scenario: Second'),
+        phasePatch.includes('GIT binary patch'),
+        phasePatch.includes('outside.txt') || phasePatch.includes('reports'),
+        readFileSync(indexPath).equals(index),
+      ],
+      'patch of a phase is saved, if something has changed, without the content of binary files',
+    ).eql([
+      ['01-F0.patch', '02-F2.patch'],
+      ['changes.patch', 'documents', 'environment.json', 'spec.feature'],
+      true,
+      false,
+      false,
+      false,
+      true,
+    ]);
+
+    runGit(parentDirectory, 'clone', '--quiet', repositoryDirectory, 'copy');
+
+    const copyDirectory = join(parentDirectory, 'copy');
+    const projectCopyDirectory = join(copyDirectory, basename(projectDirectory));
+
+    runGit(copyDirectory, 'apply', join(runDirectory, 'result.patch'));
+
+    await expect(
+      [
+        readFileSync(join(projectCopyDirectory, 'autotests/specs/feature/main.feature'), 'utf8'),
+        readFileSync(join(projectCopyDirectory, 'autotests/новый тест.ts'), 'utf8'),
+        readFileSync(join(projectCopyDirectory, 'autotests/image.png')).equals(image),
+      ],
+      'result.patch has all changes of the project and is applied by git',
+    ).eql(['Feature: Main\n  Scenario: First\n  Scenario: Second\n', 'export {};\n', true]);
+  } finally {
+    removeAiProject(parentDirectory);
+  }
+};
 
 // eslint-disable-next-line max-lines-per-function, max-statements
 test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_000}, async () => {
@@ -460,6 +582,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
 
     await expect(
       readJournal(start.runDirectory)
+        .filter(({event}) => event !== 'dataNotCollected')
         .slice(0, firstEventsCount)
         .map(({command, event, field, phase, value}) => [event, command ?? field, phase, value]),
       'journal has events of the start of the run, of commands and of changes of the state',
@@ -487,6 +610,30 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
       ],
       'journal has values from files, exit codes and errors of commands',
     ).eql([{question: 'It\'s "ok"?'}, scriptExitCode, 1, true]);
+
+    await expect(
+      [
+        [
+          ...new Set(
+            journal.flatMap(({data, event}) => (event === 'dataNotCollected' ? data : [])),
+          ),
+        ],
+        readdirSync(join(start.runDirectory, 'starts/03')).sort(),
+      ],
+      'data that cannot be collected (without git repository, a document with a wrong include) is written to the journal',
+    ).eql([
+      [
+        'starts/01: state of git',
+        'starts/01/documents/reviewer.md',
+        'starts/02: state of git',
+        'starts/02/documents/reviewer.md',
+        'starts/03: state of git',
+        'starts/03/documents/reviewer.md',
+        'result.patch',
+        'patches',
+      ],
+      ['documents', 'environment.json', 'spec.feature'],
+    ]);
 
     const runsPath = join(projectDirectory, 'journal-runs.txt');
     const processJournalRuns = readFileSync(runsPath, 'utf8').trim().split('\n');
@@ -702,6 +849,8 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
       readFileSync(join(start.runDirectory, 'state.json'), 'utf8'),
       'state is saved to state.json',
     ).contains('"status": "finished"');
+
+    await assertGitData();
   } finally {
     removeAiProject(projectDirectory);
   }
