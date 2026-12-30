@@ -1,14 +1,17 @@
 /* eslint-disable max-lines */
 
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
+export type {NonSelectorMatchers, SelectorMatchers} from '../utils/expect';
+// eslint-disable-next-line import/no-internal-modules -- the type of options of public function `request`
+export type {Options as RequestOptions} from '../utils/request/types';
 export type {Trigger} from './actions';
 export type {
+  AiJournalEvent,
   AiRunId,
   AiRunStatus,
   AiState,
   AiStateManagedFields,
   AiTestsRun,
-  ResponseInTimeline,
   ResponseInTimelineSource,
   ResponsesTimelineOptions,
 } from './ai';
@@ -116,6 +119,7 @@ export type {
   WebSocketRouteClassType,
   WebSocketRouteClassTypeWithGetParamsFromUrl,
 } from './routes';
+export type {RunLabel, RunLabelObject} from './runLabel';
 export type {CreateSelector, CreateSelectorFunctionOptions, Selector} from './selectors';
 export type {StackFrame} from './stackTrace';
 export type {PackageInfo, StartInfo} from './startInfo';
@@ -142,7 +146,12 @@ export type {
   IsIncludeUndefined,
   Void,
 } from './undefined';
-export type {CreatePackSpecificTypes, GetSteps, GetTestIdentifierKey} from './userland';
+export type {
+  CreatePackSpecificTypes,
+  GetSteps,
+  GetTestIdentifierKey,
+  UserlandHooks,
+} from './userland';
 export type {
   Any,
   GetParamsType,

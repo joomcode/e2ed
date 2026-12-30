@@ -5,7 +5,7 @@ import {readAiState} from '../readAiState';
 
 import {JOURNAL_FILE_NAME} from './constants';
 
-import type {AiJournalEvent, AiState} from '../../../types/internal';
+import type {AiJournalEventData, AiState} from '../../../types/internal';
 
 /**
  * Writes event to the journal of AI pipeline run (with the time and the current phase of the run);
@@ -14,7 +14,7 @@ import type {AiJournalEvent, AiState} from '../../../types/internal';
  */
 export const writeJournalEvent = (
   runDirectory: string,
-  {event, ...data}: AiJournalEvent,
+  {event, ...data}: AiJournalEventData,
 ): AiState => {
   const state = readAiState(runDirectory);
   // eslint-disable-next-line sort-keys -- the common fields are the first ones in each line of the journal

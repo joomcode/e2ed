@@ -1,9 +1,29 @@
 import type {Brand} from './brand';
 
 /**
- * Event of the journal of AI pipeline run (`events.jsonl` in the directory of the run), without the common fields.
+ * Event of the journal of AI pipeline run: a line of the file `events.jsonl` in the directory of the run
+ * (fields with value `undefined` are absent in the file).
  */
-export type AiJournalEvent =
+export type AiJournalEvent = AiJournalEventCommonFields & AiJournalEventData;
+
+/**
+ * Common fields of all events of the journal of AI pipeline run.
+ */
+export type AiJournalEventCommonFields = Readonly<{
+  /**
+   * Current phase of the pipeline (like `F5`), if it is set.
+   */
+  phase?: string | undefined;
+  /**
+   * Time of the event (ISO, UTC).
+   */
+  time: string;
+}>;
+
+/**
+ * Own data of event of the journal of AI pipeline run; the field `event` is the name of the event.
+ */
+export type AiJournalEventData =
   | Readonly<{
       action: string;
       event: 'stateChanged';
@@ -18,7 +38,7 @@ export type AiJournalEvent =
       args: readonly string[];
       command: string;
       durationInMs: number;
-      error: string | undefined;
+      error?: string | undefined;
       event: 'commandEnded';
       exitCode: number;
     }>
@@ -26,7 +46,7 @@ export type AiJournalEvent =
       e2edVersion: string;
       event: 'runContinued' | 'runStarted';
       playwrightVersion: string;
-      specPath: string | undefined;
+      specPath?: string | undefined;
       status: AiRunStatus;
     }>
   | Readonly<{
@@ -38,8 +58,8 @@ export type AiJournalEvent =
       event: 'testsRunStarted';
       isExplore: boolean;
       number: number;
-      origin: string | undefined;
-      stopBeforeStep: string | undefined;
+      origin?: string | undefined;
+      stopBeforeStep?: string | undefined;
       testFileGlobs: readonly string[];
     }>
   | Readonly<{args: readonly string[]; command: string; event: 'commandStarted'}>
@@ -55,7 +75,7 @@ export type AiJournalEvent =
         /**
          * Time from the start of e2ed to the start of the first test (absent, if there were no tests).
          */
-        timeToFirstTestInMs: number | undefined;
+        timeToFirstTestInMs?: number | undefined;
       }>);
 
 /**
@@ -71,6 +91,7 @@ export type AiRunStatus = 'finished' | 'running' | 'stopped' | 'waitingForAnswer
 /**
  * Result of the last processing of the journal of AI pipeline run by the project script `processJournal.mjs`
  * (`journalProcessing.json` in the directory of the run).
+ * @internal
  */
 export type AiJournalProcessingResult = Readonly<{
   /**
@@ -128,6 +149,7 @@ export type AiTestsRun = Readonly<{
  * Source `test`: requests of the test itself (`request`) and responses awaited by the test (`waitForResponse`);
  * source `page`: responses of the page, logged by project mappers (`mapBackendResponseToLog`,
  * `mapBackendResponseErrorToLog`).
+ * @internal
  */
 export type ResponseInTimeline = Readonly<{
   attempt: string;

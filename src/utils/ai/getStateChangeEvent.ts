@@ -1,4 +1,4 @@
-import type {AiJournalEvent, AiState} from '../../types/internal';
+import type {AiJournalEventData, AiState} from '../../types/internal';
 
 const fieldsWithPreviousValue: readonly string[] = ['phase', 'status'];
 
@@ -9,7 +9,7 @@ const fieldsWithPreviousValue: readonly string[] = ['phase', 'status'];
  */
 export const getStateChangeEvent =
   (action: string, field: string) =>
-  (newState: AiState, previousState: AiState): AiJournalEvent => {
+  (newState: AiState, previousState: AiState): AiJournalEventData => {
     const newValue = newState[field];
 
     return {

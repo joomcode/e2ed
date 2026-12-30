@@ -720,6 +720,9 @@ file `events.jsonl` in the run directory: one JSON object per line, append only.
 | `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                       |
 | `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                         |
 
+The types `AiJournalEvent` (a line of `events.jsonl`) and `AiState` (the content of `state.json`) are exported from
+`e2ed/types`: for example, in the project script, `@type {import('e2ed/types').AiJournalEvent}`.
+
 A run outside the pipeline has the same journal. `e2ed` only writes the journal to the run directory. What to do with it
 is decided by the project, in its script `autotests/scripts/processJournal.mjs <aiRunId>`: for example, it may copy the
 run directory to a storage of the company, or do nothing. `e2ed` runs it in the background after new events of a run of

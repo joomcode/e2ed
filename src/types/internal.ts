@@ -4,16 +4,18 @@ export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} f
 export type {Trigger, WithStabilizationInterval} from './actions';
 export type {
   AiJournalEvent,
-  AiJournalProcessingResult,
+  AiJournalEventCommonFields,
+  AiJournalEventData,
   AiRunId,
   AiRunStatus,
   AiState,
   AiStateManagedFields,
   AiTestsRun,
-  ResponseInTimeline,
   ResponseInTimelineSource,
   ResponsesTimelineOptions,
 } from './ai';
+/** @internal */
+export type {AiJournalProcessingResult, ResponseInTimeline} from './ai';
 export type {
   ApiStatistics,
   PageName,

@@ -1,7 +1,7 @@
 import {startJournalProcessing} from './startJournalProcessing';
 import {writeJournalEvent} from './writeJournalEvent';
 
-import type {AiJournalEvent} from '../../../types/internal';
+import type {AiJournalEventData} from '../../../types/internal';
 
 /**
  * Adds event to the journal of AI pipeline run and starts the processing of the journal by the project script
@@ -9,7 +9,7 @@ import type {AiJournalEvent} from '../../../types/internal';
  * Never throws: a failure of the journal does not affect the work itself.
  * @internal
  */
-export const addJournalEvent = (runDirectory: string, event: AiJournalEvent): void => {
+export const addJournalEvent = (runDirectory: string, event: AiJournalEventData): void => {
   try {
     const {specPath} = writeJournalEvent(runDirectory, event);
 
