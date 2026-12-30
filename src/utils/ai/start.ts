@@ -6,27 +6,25 @@ import {createLocalMainDocument} from './createLocalMainDocument';
 import {findUnfinishedAiRun} from './findUnfinishedAiRun';
 import {getProjectDirectory} from './getProjectDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
-import {addJournalEvent, assertProcessJournalScript} from './journal';
+import {addJournalEvent, addJournalEventAndWait, assertProcessJournalScript} from './journal';
 
-import type {AiState} from '../../types/internal';
+import type {AiJournalEventData, AiState} from '../../types/internal';
 
 const newFlag = '--new';
 
 /**
- * Adds event about the start (or the continuation) of the run to its journal.
+ * Get event of the journal about the start (or the continuation) of the run.
  */
-const addStartEvent = (
-  runDirectory: string,
+const getStartEvent = (
   {e2edVersion, playwrightVersion, specPath, status}: AiState,
   isResumed: boolean,
-): void =>
-  addJournalEvent(runDirectory, {
-    e2edVersion,
-    event: isResumed ? 'runContinued' : 'runStarted',
-    playwrightVersion,
-    specPath,
-    status,
-  });
+): AiJournalEventData => ({
+  e2edVersion,
+  event: isResumed ? 'runContinued' : 'runStarted',
+  playwrightVersion,
+  specPath,
+  status,
+});
 
 const printJson = (value: object): void => {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -34,10 +32,11 @@ const printJson = (value: object): void => {
 
 /**
  * Subcommand `e2ed-ai start [<spec> [--new]]`: continues the unfinished AI pipeline run for the spec
- * or starts a new one; without spec, starts a new run outside the pipeline. Prints JSON with data of the run.
+ * or starts a new one, and waits until the project script has processed its journal;
+ * without spec, starts a new run outside the pipeline. Prints JSON with data of the run.
  * @internal
  */
-export const start = (args: readonly string[]): number => {
+export const start = async (args: readonly string[]): Promise<number> => {
   const isNew = args.includes(newFlag);
   const [specArg, ...restArgs] = args.filter((arg) => arg !== newFlag);
 
@@ -51,7 +50,7 @@ export const start = (args: readonly string[]): number => {
     const projectDirectory = getProjectDirectory(process.cwd());
     const {runDirectory, state} = createAiRun(projectDirectory);
 
-    addStartEvent(runDirectory, state, false);
+    addJournalEvent(runDirectory, getStartEvent(state, false));
 
     printJson({aiRunId: state.aiRunId, projectDirectory, runDirectory, state});
 
@@ -72,13 +71,17 @@ export const start = (args: readonly string[]): number => {
   const unfinishedRun = isNew ? undefined : findUnfinishedAiRun(projectDirectory, specPath);
   const localMainDocument = createLocalMainDocument(projectDirectory);
   const {runDirectory, state} = unfinishedRun ?? createAiRun(projectDirectory, specPath);
-
-  addStartEvent(runDirectory, state, unfinishedRun !== undefined);
+  const isResumed = unfinishedRun !== undefined;
+  const journalProcessing = await addJournalEventAndWait(
+    runDirectory,
+    getStartEvent(state, isResumed),
+  );
 
   printJson({
     aiRunId: state.aiRunId,
     isFirstRunInProject: localMainDocument.isEmpty,
-    isResumed: unfinishedRun !== undefined,
+    isResumed,
+    journalProcessing,
     localMainDocumentPath: getProjectRelativePath(projectDirectory, localMainDocument.path),
     projectDirectory,
     runDirectory,

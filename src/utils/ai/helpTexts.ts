@@ -40,8 +40,11 @@ e2ed-ai start <path to .feature file> [--new]
   (with status "running" or "waitingForAnswer"); with "--new" always starts a new run.
   Creates empty local additions "autotests/ai/e2ed-ai.local.md" on the first run in the project
   (a run counts as the first one, until there are answers of the developer in this file).
-  Prints JSON: aiRunId, isFirstRunInProject, isResumed, localMainDocumentPath, projectDirectory,
-  runDirectory ("autotests/reports/ai/<aiRunId>", all artifacts of the run are there), specPath, state.`,
+  Waits (up to 100 seconds) until the project script "processJournal.mjs" has processed the journal of the run.
+  Prints JSON: aiRunId, isFirstRunInProject, isResumed, journalProcessing (the result of this script: endReason,
+  isSucceeded, outputPath), localMainDocumentPath, projectDirectory,
+  runDirectory ("autotests/reports/ai/<aiRunId>", all artifacts of the run are there), specPath, state.
+  To run "processJournal.mjs" again after a failure, run the same command again (without "--new").`,
   state: `e2ed-ai state <aiRunId>
   Prints state of AI pipeline run ("state.json" in the run directory).
 e2ed-ai state <aiRunId> set <key> <value>
@@ -52,6 +55,9 @@ e2ed-ai state <aiRunId> delete <key>
   With "--file <path>" instead of the value, the value is the content of this file: use it for JSON and for any text
   with quotes or line breaks (some shells spoil quotes in arguments). "append" adds value to array field (creates it, if absent).
   "status" is one of: finished, running, stopped, waitingForAnswer.
+  "set status finished" and "set status stopped" end the run of the pipeline: the command waits (up to 100 seconds) until
+  the project script "processJournal.mjs" has processed the whole journal of the run, and fails (exit code 1), if it is
+  not processed, although the status is set; to run the script again, run the same command again.
   Fields aiRunId, createdAt, e2edVersion, playwrightVersion, specPath, testsRuns, updatedAt are managed by e2ed-ai.`,
   test: `e2ed-ai test <aiRunId> [--env <NAME>=<value>]... [--explore [--stop-before-step '<step name>']] <test files or globs...>
   Runs tests by the pack "autotests/packs/ai.ts" (test files are relative to the current directory)

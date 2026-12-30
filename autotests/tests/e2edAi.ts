@@ -163,7 +163,7 @@ const responseOfSecondTest = createLogEvent({
 });
 
 // eslint-disable-next-line max-lines-per-function, max-statements
-test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
+test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_000}, async () => {
   const projectDirectory = createAiProject();
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
 
@@ -313,6 +313,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       aiRunId: string;
       isFirstRunInProject: boolean;
       isResumed: boolean;
+      journalProcessing: Readonly<{endReason: string; isSucceeded: boolean; outputPath: string}>;
       runDirectory: string;
       specPath: string;
       state: Readonly<{playwrightVersion: string; status: string}>;
@@ -328,6 +329,18 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
         existsSync(join(start.runDirectory, 'state.json')),
       'start creates local additions and state of the run',
     ).ok();
+
+    await expect(
+      [start.journalProcessing, existsSync(join(start.runDirectory, 'journalProcessing.lock'))],
+      'start waits until the project script has processed the journal',
+    ).eql([
+      {
+        endReason: 'exit code 0',
+        isSucceeded: true,
+        outputPath: join(start.runDirectory, 'journalProcessing.log'),
+      },
+      false,
+    ]);
 
     await expect(
       [
@@ -425,7 +438,25 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       /no project script "absent"[\s\S]*: print, processJournal\n[\s\S]*but got "A"[\s\S]*Usage: e2ed-ai script[\s\S]*but got "=1"/,
     );
 
-    runAi(specDirectory, 'state', aiRunId, 'set', 'status', 'finished');
+    const finish = runAi(specDirectory, 'state', aiRunId, 'set', 'status', 'finished');
+    const processingResult = JSON.parse(
+      readFileSync(join(start.runDirectory, 'journalProcessing.json'), 'utf8'),
+    ) as Readonly<{startedAt: string}>;
+
+    await expect(
+      [
+        finish.exitCode,
+        finish.stdout.split('\n')[1],
+        existsSync(join(start.runDirectory, 'journalProcessing.lock')),
+        processingResult.startedAt > String(readJournal(start.runDirectory).at(-1)?.['time']),
+      ],
+      'the end of the run waits until the project script has processed the whole journal',
+    ).eql([0, 'The journal of the run is processed by processJournal.mjs', false, true]);
+
+    await expect(
+      runAi(specDirectory, 'state', outsideRun.aiRunId, 'set', 'status', 'finished').stdout,
+      'the end of the run outside the pipeline does not process the journal',
+    ).eql('State is changed: set "status"\n');
 
     await expect(
       readJournal(start.runDirectory)
@@ -456,8 +487,6 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       ],
       'journal has values from files, exit codes and errors of commands',
     ).eql([{question: 'It\'s "ok"?'}, scriptExitCode, 1, true]);
-
-    await waitForJournalProcessing(start.runDirectory);
 
     const runsPath = join(projectDirectory, 'journal-runs.txt');
     const processJournalRuns = readFileSync(runsPath, 'utf8').trim().split('\n');
@@ -508,6 +537,32 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}}, async () => {
       newRun.aiRunId !== aiRunId && !newRun.isResumed,
       'start creates new run, if previous run is finished',
     ).ok();
+
+    writeFileSync(join(projectDirectory, 'fail-journal'), '');
+
+    const failedStart = JSON.parse(
+      runAi(specDirectory, 'start', 'main.feature').stdout,
+    ) as typeof start;
+    const failedStop = runAi(specDirectory, 'state', newRun.aiRunId, 'set', 'status', 'stopped');
+
+    unlinkSync(join(projectDirectory, 'fail-journal'));
+
+    const stop = runAi(specDirectory, 'state', newRun.aiRunId, 'set', 'status', 'stopped');
+
+    await expect(
+      [
+        failedStart.aiRunId === newRun.aiRunId,
+        failedStart.journalProcessing.isSucceeded,
+        failedStart.journalProcessing.endReason,
+        failedStop.exitCode,
+        /^\[journal\] The status is set, but .* \(exit code 3\); its output: /.test(
+          failedStop.stderr,
+        ),
+        stop.exitCode,
+        stop.stderr,
+      ],
+      'start and the end of the run report the failure of the project script, the repeated command runs it again',
+    ).eql([true, false, 'exit code 3', 1, true, 0, '']);
 
     unlinkSync(join(scriptsDirectory, 'processJournal.mjs'));
 

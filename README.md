@@ -576,12 +576,12 @@ parentheses):
    stand is stopped, and the human gets a report.
 
 The pipeline stops only to ask a human, when nobody else can answer: on the first run in the project (where the useful
-local resources are), when the project has uncommitted changes at the start of the run, when the dev stand cannot start
-(for example, its port is busy), when the spec is invalid, contradicts the application or there is no way to create the
-test data, when exploring shows that the scenario cannot work at all (the page or the feature does not exist), when a
-needed piece of code is impossible, when it is stuck or its budget of test runs is spent. The human answers how to go on
-(fixes the spec or the environment, gives a hint or more test runs, excludes some scenarios from the run) or ends the
-run.
+local resources are), when the [journal](#journal) of the run cannot be processed, when the project has uncommitted
+changes at the start of the run, when the dev stand cannot start (for example, its port is busy), when the spec is
+invalid, contradicts the application or there is no way to create the test data, when exploring shows that the scenario
+cannot work at all (the page or the feature does not exist), when a needed piece of code is impossible, when it is stuck
+or its budget of test runs is spent. The human answers how to go on (fixes the spec or the environment, gives a hint or
+more test runs, excludes some scenarios from the run) or ends the run.
 
 Ground rules of the pipeline:
 
@@ -726,9 +726,16 @@ The types `AiJournalEvent` (a line of `events.jsonl`) and `AiState` (the content
 A run outside the pipeline has the same journal. `e2ed` only writes the journal to the run directory. What to do with it
 is decided by the project, in its script `autotests/scripts/processJournal.mjs <aiRunId>`: for example, it may copy the
 run directory to a storage of the company, or do nothing. `e2ed` runs it in the background after new events of a run of
-the pipeline (not outside it): one run for several events, never two at once, at most 5 minutes each. The pipeline does
-not wait for it; if it fails, the commands `e2ed-ai` print a line `[journal] …` to stderr, and it is run again after the
-next event.
+the pipeline (not outside it): one run for several events, never two at once, at most 5 minutes each. If it fails, the
+commands `e2ed-ai` print a line `[journal] …` to stderr, and it is run again after the next event.
+
+The pipeline waits for this script twice, at the start of a run (`e2ed-ai start <spec>`) and at its end
+(`e2ed-ai state <aiRunId> set status finished` or `stopped`), so that the journal of every run is processed in full.
+Each of these commands waits up to 100 seconds; a longer script goes on in the background, and the repeated command waits
+for it again. If the script fails and the pipeline cannot remove the cause (for example, there is no access to the
+storage), it asks a human: at the start, before any work; at the end, together with the report. So the script must do all
+its work before it exits, exit with a nonzero code if a part of the work is not done, and say in its output what is
+wrong; what to do then is described in the project additions to the document `e2ed-ai`.
 
 ### Data and privacy
 
@@ -760,14 +767,14 @@ dev stand (for example, the backend of the application). The run directory is no
 2. **Project scripts** in `autotests/scripts/`, run by Node from the project directory (the directory with
    `autotests`), in the pipeline always by `e2ed-ai script <aiRunId> <name> [arguments...]`; their contract is fixed:
 
-   | Script                                                          | Contract                                                                                                                                                                                                                                                      |
-   | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `lint.mjs`                                                      | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                        |
-   | `generateTestStubs.mjs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios   |
-   | `fastLint.mjs [files...]`                                       | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                  |
-   | `fullLint.mjs`                                                  | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                                 |
-   | `runLocalDevStand.mjs <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                                |
-   | `processJournal.mjs <aiRunId>`                                  | processes the [journal](#journal) of the run (the directory `autotests/reports/ai/<aiRunId>`), for example sends it to a storage, or does nothing; exit code 0 on success; run by `e2ed` itself, many times during a run, so it handles only what has changed |
+   | Script                                                          | Contract                                                                                                                                                                                                                                                                                          |
+   | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `lint.mjs`                                                      | checks all specs and tests and their links (test identifiers, names, steps), for example by `getCodeReport` from `e2ed/utils/parse`; prints `[OK]` or `[FAIL]` with one error per line                                                                                                            |
+   | `generateTestStubs.mjs [--scenario-indexes "<indexes>"] <spec>` | creates test identifiers and test stub files (`generateTestStub` from `e2ed/generators`) for scenarios without identifier tags, adds the tags to the spec; prints JSON `{"tests": [{"isNew", "scenario", "testIdentifier", "testPath"}]}` for all scenarios                                       |
+   | `fastLint.mjs [files...]`                                       | fast checks of the files (by default, of the changed files): linters with safe fixes, the type check, `lint.mjs`; exit code 0 without errors                                                                                                                                                      |
+   | `fullLint.mjs`                                                  | all checks of the project as in CI (once at the end of a run)                                                                                                                                                                                                                                     |
+   | `runLocalDevStand.mjs <aiRunId>`                                | starts the dev stand of the application for tests by `runDevStand` from `e2ed/utils/ai/devStand` and works until it is stopped                                                                                                                                                                    |
+   | `processJournal.mjs <aiRunId>`                                  | processes the [journal](#journal) of the run (the directory `autotests/reports/ai/<aiRunId>`), for example sends it to a storage, or does nothing; works until everything is processed, exit code 0 only then; run by `e2ed` itself, many times during a run, so it handles only what has changed |
 
    With `--scenario-indexes`, `generateTestStubs.mjs` handles only the listed scenarios: indexes of scenarios in the
    spec from 0, in the order of the file (as `indexInFeature` of the code report), separated by commas and/or spaces,

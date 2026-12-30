@@ -1,4 +1,4 @@
-import {readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {isProcessAlive} from '../isProcessAlive';
@@ -39,6 +39,13 @@ const getIsLeftOver = (lockPath: string): boolean => {
     return false;
   }
 };
+
+/**
+ * Returns `true`, if the journal is being processed now.
+ * @internal
+ */
+export const getIsJournalLocked = (runDirectory: string): boolean =>
+  existsSync(join(runDirectory, JOURNAL_LOCK_FILE_NAME));
 
 /**
  * Takes the lock of the processing of the journal; returns `false`, if another process holds it.

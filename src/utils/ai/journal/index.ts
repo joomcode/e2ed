@@ -1,6 +1,8 @@
 /** @internal */
 export {addJournalEvent} from './addJournalEvent';
 /** @internal */
+export {addJournalEventAndWait} from './addJournalEventAndWait';
+/** @internal */
 export {assertProcessJournalScript} from './assertProcessJournalScript';
 /** @internal */
 export {printJournalProblem} from './printJournalProblem';

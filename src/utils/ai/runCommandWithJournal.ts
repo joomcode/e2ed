@@ -1,6 +1,10 @@
+import {UNFINISHED_AI_RUN_STATUSES} from './constants';
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getProjectDirectory} from './getProjectDirectory';
-import {addJournalEvent, printJournalProblem} from './journal';
+import {addJournalEvent, addJournalEventAndWait, printJournalProblem} from './journal';
+import {readAiState} from './readAiState';
+
+import type {AiJournalEventData} from '../../types/internal';
 
 type Options = Readonly<{
   args: readonly string[];
@@ -21,11 +25,29 @@ const getRunDirectory = ([aiRunId]: readonly string[]): string | undefined => {
 };
 
 /**
+ * Returns `true`, if the command has ended the run of the pipeline (`state <aiRunId> set status finished|stopped`).
+ */
+const getIsRunEnded = (runDirectory: string, {args, command}: Options): boolean => {
+  const [, action, key] = args;
+
+  if (command !== 'state' || action !== 'set' || key !== 'status') {
+    return false;
+  }
+
+  const {specPath, status} = readAiState(runDirectory);
+
+  return specPath !== undefined && !UNFINISHED_AI_RUN_STATUSES.includes(status);
+};
+
+/**
  * Runs the command of AI pipeline run with events about its start and end in the journal of this run.
  * Prints to stderr a line about the last processing of the journal, if it failed.
+ * The command that ends the run of the pipeline waits until the project script has processed the whole journal,
+ * and fails (with exit code 1), if it is not processed.
  * @internal
  */
-export const runCommandWithJournal = async ({args, command, run}: Options): Promise<number> => {
+export const runCommandWithJournal = async (options: Options): Promise<number> => {
+  const {args, command, run} = options;
   const runDirectory = getRunDirectory(args);
 
   if (runDirectory === undefined) {
@@ -33,28 +55,50 @@ export const runCommandWithJournal = async ({args, command, run}: Options): Prom
   }
 
   const startTimeInMs = Date.now();
-  let error: string | undefined;
-  let exitCode = 1;
+  const getEndEvent = (exitCode: number, error?: string): AiJournalEventData => ({
+    args,
+    command,
+    durationInMs: Date.now() - startTimeInMs,
+    error,
+    event: 'commandEnded',
+    exitCode,
+  });
 
   addJournalEvent(runDirectory, {args, command, event: 'commandStarted'});
 
   try {
-    exitCode = await run(args);
+    const exitCode = await run(args);
 
-    return exitCode;
-  } catch (cause) {
-    error = cause instanceof Error ? cause.message : String(cause);
+    if (!getIsRunEnded(runDirectory, options)) {
+      addJournalEvent(runDirectory, getEndEvent(exitCode));
+      printJournalProblem(runDirectory);
 
-    throw cause;
-  } finally {
-    addJournalEvent(runDirectory, {
-      args,
-      command,
-      durationInMs: Date.now() - startTimeInMs,
-      error,
-      event: 'commandEnded',
-      exitCode,
-    });
+      return exitCode;
+    }
+  } catch (error) {
+    addJournalEvent(
+      runDirectory,
+      getEndEvent(1, error instanceof Error ? error.message : String(error)),
+    );
     printJournalProblem(runDirectory);
+
+    throw error;
   }
+
+  const {endReason, isSucceeded, outputPath} = await addJournalEventAndWait(
+    runDirectory,
+    getEndEvent(0),
+  );
+
+  if (isSucceeded) {
+    process.stdout.write('The journal of the run is processed by processJournal.mjs\n');
+
+    return 0;
+  }
+
+  process.stderr.write(
+    `[journal] The status is set, but the journal of the run is not processed by processJournal.mjs (${endReason}); its output: "${outputPath}" (see "Journal" in the document "e2ed-ai")\n`,
+  );
+
+  return 1;
 };

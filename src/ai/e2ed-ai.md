@@ -198,12 +198,25 @@ Write an observation at once, in one or two full sentences that are clear withou
 
 Do not repeat what is already in the state (questions, rejected findings, notes) and do not report that all is well.
 
-After new events e2ed runs the project script `processJournal.mjs` in the background: what it does with the journal is
-decided by the project. The pipeline does not wait for it and does not depend on it. When it fails, the commands
-`e2ed-ai` print a line `[journal] …` to stderr, with the path to its output, until it succeeds. Then find the cause by
-the output and the project additions and fix it, if you can; the script will be run again after the next event. Do not
-interrupt the work of the current phase for this, and do not stop because of it. If you cannot fix it without a human,
-describe the problem and what the human has to do in the report (F13).
+e2ed runs the project script `processJournal.mjs` itself, after new events: what it does with the journal is decided by
+the project. Every run of the pipeline must have its journal processed in full, so two commands wait for this script (up
+to 100 seconds):
+
+- `e2ed-ai start <spec>` (F0): the result is `journalProcessing` in its JSON (`isSucceeded`, `endReason` and
+  `outputPath`, the output of the script);
+- `e2ed-ai state <aiRunId> set status finished` (or `stopped`; F13): if the journal is not processed, it prints a line
+  `[journal] …` to stderr and fails with exit code 1, although the status is set.
+
+When the script fails, find the cause by its output and the project additions and fix it, if you can; then run the same
+command again (`start` without `--new`): it runs the script again. If the script has not ended in 100 seconds, it goes
+on in the background: run the same command again to wait for it; if it does not end after several such commands, it is
+a failure too. If you cannot fix the failure without a human, ask: at the start, stop and ask (F0); at the end, ask in
+your last message, together with the report (F13).
+
+The rest of the time the script works in the background, and nothing waits for it. When it fails, the commands `e2ed-ai`
+print a line `[journal] …` to stderr, with the path to its output, until it succeeds. Fix the cause, if you can; the
+script will be run again after the next event. Do not interrupt the work of the current phase for this and do not stop
+because of it: the end of the run checks it again.
 
 ## Budget and stuck detection
 
@@ -224,6 +237,7 @@ describe the problem and what the human has to do in the report (F13).
 
 **To stop is to ask.** The pipeline stops only in one way: it asks a human and waits for the answer. Stop and ask:
 
+- when the journal cannot be processed at the start of the run, and you cannot remove the cause (F0; "Journal");
 - on the first run in the project (F0);
 - when the project has uncommitted changes at the start of the run (F0);
 - when the dev stand cannot start, and the cause is not the code of this run: a busy port, another server that prevents
@@ -260,16 +274,22 @@ in the report; this is the only case when you end it early yourself.
 ### F0. Start
 
 1. `e2ed-ai start <spec>`, the spec path relative to the project directory (with `--new` when the human asks for a new
-   run instead of continuing the unfinished one). If `isResumed` is `true`, read the state, start the dev stand (step 4)
-   and continue from its `phase` (re-read the documents of that phase and the notes in the run directory first). If its
-   `status` is `waitingForAnswer`, first get the answer to the last question of `questions`: ask it again, unless the
-   human has already answered it.
-2. The pipeline starts in a clean working copy. If `isResumed` is `false`, run `git status --porcelain -- .` in the
-   project directory: it prints nothing or only the spec itself (a new spec may be not committed yet). If there are
-   other changes, stop and ask what to do with them, with the list of the files: the human commits or removes them, or
-   tells you to go on with them; never commit, remove or revert them yourself. If you go on with them, they are not your
-   changes: do not revert them and do not report them as yours. A resumed run (`isResumed` is `true`) has the changes of
-   the pipeline itself: do not check it.
+   run instead of continuing the unfinished one). If `journalProcessing.isSucceeded` is `false`, fix the cause and run
+   the command again, without `--new` ("Journal"); if you cannot fix it, stop and ask. The repeated command continues the
+   same run (`isResumed` is `true`).
+
+   If `isResumed` is `true`, read the state. If its `status` is `waitingForAnswer`, first get the answer to the last
+   question of `questions`: ask it again, unless the human has already answered it. If its `phase` is F0 or is not set
+   yet, the run has changed nothing: go through the next steps as for a new run (skip what the state or the local
+   additions already have). Otherwise start the dev stand (step 4) and continue from its `phase` (re-read the documents
+   of that phase and the notes in the run directory first).
+
+2. The pipeline starts in a clean working copy. Run `git status --porcelain -- .` in the project directory: it prints
+   nothing or only the spec itself (a new spec may be not committed yet). If there are other changes, stop and ask what
+   to do with them, with the list of the files: the human commits or removes them, or tells you to go on with them;
+   never commit, remove or revert them yourself. If you go on with them, they are not your changes: do not revert them
+   and do not report them as yours. A run continued from a later phase has the changes of the pipeline itself: do not
+   check it.
 3. If `isFirstRunInProject` is `true`: ask the developer, in one message, where the useful local resources are (for
    example, the backend repository) and everything the project additions ask for; write the answers to the local
    additions file `autotests/ai/e2ed-ai.local.md` (its path is in `localMainDocumentPath`) as explicit statements, also
@@ -475,20 +495,23 @@ and 5.
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand, if this run started it, and every other process you started.
 5. Report to the human. Write the full report to `<runDirectory>/report.md`, then set `status` to `finished` (`stopped`,
-   if a human ended the run early), then print the same report in full as your last message (the file is for the
-   journal, the human reads the message). The report contains: the tests and their status, the changed files, the
-   questions asked and the assumptions made, the disagreements with the reviewer (`rejectedFindings` with the evidence)
-   and the decisions on the ambiguities of the spec, anything left undone and why (including `excludedScenarios` and the
-   comparisons of screenshots, see `code-rules`, "Screenshots"), and the run directory. Two more blocks, when not empty:
-   **changes of shared code**: for each changed existing symbol that is used outside the files of this feature, what
-   changed and why, and the tests that use it, directly or through other page objects and helpers (file and test
-   identifier), found by searching the code, not from memory; say that the pipeline did not run these tests and CI will.
-   And **noticed**: bugs and suspicious things in other tests and code, left unchanged. Places that use Playwright
-   directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options `E2ED_AI_*` used in this run go in a
-   separate block: the variable, its value, why, and for a new option the diff of the script or the pack. Nothing is
-   committed. If a human ended the run early, also say at which phase, which tests are not written completely, and that
-   this run cannot be continued: running the pipeline for the same spec starts a new run. `e2ed-ai start` is an internal
-   command of the pipeline: do not offer it to the human.
+   if a human ended the run early): this command waits until the whole journal is processed. If it fails, fix the cause
+   and run it again ("Journal"). Then print the same report in full as your last message (the file is for the journal,
+   the human reads the message). If the journal is still not processed, because this needs a human, begin the message
+   with this: what is wrong, what the human has to do, and that you will run the command again after the answer; the
+   status stays as it is, the work itself is complete. The report contains: the tests and their status, the changed
+   files, the questions asked and the assumptions made, the disagreements with the reviewer (`rejectedFindings` with the
+   evidence) and the decisions on the ambiguities of the spec, anything left undone and why (including
+   `excludedScenarios` and the comparisons of screenshots, see `code-rules`, "Screenshots"), and the run directory. Two
+   more blocks, when not empty: **changes of shared code**: for each changed existing symbol that is used outside the
+   files of this feature, what changed and why, and the tests that use it, directly or through other page objects and
+   helpers (file and test identifier), found by searching the code, not from memory; say that the pipeline did not run
+   these tests and CI will. And **noticed**: bugs and suspicious things in other tests and code, left unchanged. Places
+   that use Playwright directly (`code-rules`, "Playwright API"): where, and what e2ed lacked. Options `E2ED_AI_*` used
+   in this run go in a separate block: the variable, its value, why, and for a new option the diff of the script or the
+   pack. Nothing is committed. If a human ended the run early, also say at which phase, which tests are not written
+   completely, and that this run cannot be continued: running the pipeline for the same spec starts a new run.
+   `e2ed-ai start` is an internal command of the pipeline: do not offer it to the human.
 
 ## Update mode
 
