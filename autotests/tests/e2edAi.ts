@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -169,7 +170,7 @@ const responseOfSecondTest = createLogEvent({
 /**
  * Asserts the data that AI pipeline run saves from git: snapshot of the start and patches with changes of the project.
  */
-// eslint-disable-next-line max-statements
+// eslint-disable-next-line max-lines-per-function, max-statements
 const assertGitData = async (): Promise<void> => {
   const parentDirectory = mkdtempSync(join(tmpdir(), 'e2ed-ai-git-'));
   const repositoryDirectory = join(parentDirectory, 'repository');
@@ -177,7 +178,12 @@ const assertGitData = async (): Promise<void> => {
   mkdirSync(repositoryDirectory);
 
   try {
-    const projectDirectory = createAiProject(repositoryDirectory);
+    // the path to the project goes through a symbolic link (like the temporary directory on macOS)
+    const linkDirectory = join(parentDirectory, 'link');
+
+    symlinkSync(repositoryDirectory, linkDirectory, 'junction');
+
+    const projectDirectory = createAiProject(linkDirectory);
     const specPath = join(projectDirectory, 'autotests/specs/feature/main.feature');
     const image = Buffer.from('\0\u0001\0');
 
@@ -238,6 +244,12 @@ const assertGitData = async (): Promise<void> => {
     runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F1');
     runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F2');
     runAi(projectDirectory, 'start', specPath);
+
+    const isIndexSame = readFileSync(indexPath).equals(index);
+
+    // a human commits the changes during the run
+    runGit(repositoryDirectory, 'add', basename(projectDirectory));
+    runGit(repositoryDirectory, 'commit', '--quiet', '--message=Intermediate');
     appendFileSync(specPath, '  Scenario: Second\n');
     runAi(projectDirectory, 'state', aiRunId, 'set', 'status', 'finished');
 
@@ -251,7 +263,7 @@ const assertGitData = async (): Promise<void> => {
         phasePatch.includes('Scenario: Second'),
         phasePatch.includes('GIT binary patch'),
         phasePatch.includes('outside.txt') || phasePatch.includes('reports'),
-        readFileSync(indexPath).equals(index),
+        isIndexSame,
       ],
       'patch of a phase is saved, if something has changed, without the content of binary files',
     ).eql([
@@ -269,6 +281,7 @@ const assertGitData = async (): Promise<void> => {
     const copyDirectory = join(parentDirectory, 'copy');
     const projectCopyDirectory = join(copyDirectory, basename(projectDirectory));
 
+    runGit(copyDirectory, 'checkout', '--quiet', git.commit);
     runGit(copyDirectory, 'apply', join(runDirectory, 'result.patch'));
 
     await expect(
@@ -277,8 +290,31 @@ const assertGitData = async (): Promise<void> => {
         readFileSync(join(projectCopyDirectory, 'autotests/новый тест.ts'), 'utf8'),
         readFileSync(join(projectCopyDirectory, 'autotests/image.png')).equals(image),
       ],
-      'result.patch has all changes of the project and is applied by git',
+      'result.patch has all changes since the start, with the committed ones, and is applied by git',
     ).eql(['Feature: Main\n  Scenario: First\n  Scenario: Second\n', 'export {};\n', true]);
+
+    const hasNotCollectedData = readJournal(runDirectory).some(
+      ({event}) => event === 'dataNotCollected',
+    );
+
+    runGit(repositoryDirectory, 'checkout', '--quiet', '--orphan', 'rewritten');
+    runGit(repositoryDirectory, 'commit', '--quiet', '--message=Rewritten');
+    runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F3');
+
+    const {data, error} =
+      readJournal(runDirectory).find(({event}) => event === 'dataNotCollected') ?? {};
+    const resultPatch = readFileSync(join(runDirectory, 'result.patch'), 'utf8');
+
+    await expect(
+      [
+        hasNotCollectedData,
+        data,
+        String(error).includes(`${git.commit} is not in the history of HEAD`),
+        resultPatch.includes('+  Scenario: Second'),
+        resultPatch.includes('+  Scenario: First'),
+      ],
+      'if the commit of the start is not in the history, only not committed changes are saved',
+    ).eql([false, 'commit of the start for patches (HEAD is used)', true, true, false]);
   } finally {
     removeAiProject(parentDirectory);
   }
@@ -629,6 +665,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
         'starts/02/documents/reviewer.md',
         'starts/03: state of git',
         'starts/03/documents/reviewer.md',
+        'commit of the start for patches (HEAD is used)',
         'result.patch',
         'patches',
       ],

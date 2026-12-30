@@ -701,8 +701,11 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
   more): `environment.json` (the commit and the branch, versions, the computer, the agent, the variables `E2ED_…`), the
   spec, all documents of the pipeline with their additions, and `changes.patch`, if the project already had uncommitted
   changes;
-- `result.patch`: all changes of the project made by now, with new files and images (for `git apply`); it is rewritten
-  when the phase or the status of the run changes;
+- `result.patch`: all changes of the project made since the first start of the run, also the ones that a human has
+  committed during the run, with new files and images (for `git apply` to the commit of the first start); it is rewritten
+  when the phase or the status of the run changes. If that commit is not in the history of the branch any more (for
+  example, after a rebase), only the changes that are not committed are saved, and the journal has the event
+  `dataNotCollected`;
 - `patches/<number>-<phase>.patch`: the same changes by the end of each phase in which they changed, without the content
   of images: they show, for example, what was changed after the review;
 - `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;

@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {writeChangesPatch} from '../git';
 
 import {collectData} from './collectData';
+import {getBaseCommit} from './getBaseCommit';
 
 import type {AiState} from '../../../types/internal';
 
@@ -15,13 +16,16 @@ const patchExtension = '.patch';
 
 /**
  * Writes the changes that AI pipeline run has made in the project by now (at the end of a phase or at a change
- * of the status): `result.patch` with all of them (rewritten each time) and, if the changes differ
+ * of the status), relative to the commit of its first start: `result.patch` with all of them (rewritten each time) and, if the changes differ
  * from the previous ones, `patches/<number>-<phase>.patch` (without the content of binary files).
  * @internal
  */
 export const writeResultPatches = ({projectDirectory, runDirectory, state}: Options): void => {
+  const baseCommit = getBaseCommit(projectDirectory, runDirectory);
+
   collectData(runDirectory, 'result.patch', () =>
     writeChangesPatch({
+      baseCommit,
       isBinary: true,
       patchPath: join(runDirectory, 'result.patch'),
       projectDirectory,
@@ -32,7 +36,12 @@ export const writeResultPatches = ({projectDirectory, runDirectory, state}: Opti
     const patchesDirectory = join(runDirectory, 'patches');
     const newPatchPath = join(runDirectory, 'newPhase.patch');
 
-    writeChangesPatch({isBinary: false, patchPath: newPatchPath, projectDirectory});
+    writeChangesPatch({
+      baseCommit,
+      isBinary: false,
+      patchPath: newPatchPath,
+      projectDirectory,
+    });
     mkdirSync(patchesDirectory, {recursive: true});
 
     const patchNames = readdirSync(patchesDirectory).sort();

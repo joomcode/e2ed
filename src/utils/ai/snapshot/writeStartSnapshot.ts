@@ -6,6 +6,7 @@ import {getAiDocumentNames} from '../getAiDocumentNames';
 import {writeChangesPatch} from '../git';
 
 import {collectData} from './collectData';
+import {ENVIRONMENT_FILE_NAME, STARTS_DIRECTORY_NAME} from './constants';
 import {getEnvironment} from './getEnvironment';
 import {getGitEnvironment} from './getGitEnvironment';
 
@@ -20,7 +21,6 @@ type Options = Readonly<{
 }>;
 
 const numberLength = 2;
-const startsDirectoryName = 'starts';
 
 /**
  * Writes snapshot of the conditions, in which AI pipeline run is started or continued, to the next directory
@@ -39,7 +39,7 @@ export const writeStartSnapshot = ({
   let snapshotPath: string | undefined;
 
   collectData(runDirectory, 'snapshot of the start', () => {
-    const startsDirectory = join(runDirectory, startsDirectoryName);
+    const startsDirectory = join(runDirectory, STARTS_DIRECTORY_NAME);
 
     mkdirSync(startsDirectory, {recursive: true});
 
@@ -48,7 +48,7 @@ export const writeStartSnapshot = ({
 
     mkdirSync(snapshotDirectory);
 
-    snapshotPath = `${startsDirectoryName}/${number}`;
+    snapshotPath = `${STARTS_DIRECTORY_NAME}/${number}`;
 
     let git: AiRunGitEnvironment | undefined;
 
@@ -56,9 +56,9 @@ export const writeStartSnapshot = ({
       git = getGitEnvironment(projectDirectory);
     });
 
-    collectData(runDirectory, `${snapshotPath}/environment.json`, () =>
+    collectData(runDirectory, `${snapshotPath}/${ENVIRONMENT_FILE_NAME}`, () =>
       writeFileSync(
-        join(snapshotDirectory, 'environment.json'),
+        join(snapshotDirectory, ENVIRONMENT_FILE_NAME),
         `${JSON.stringify({...getEnvironment(state, isResumed), git}, null, 2)}\n`,
       ),
     );
@@ -84,7 +84,7 @@ export const writeStartSnapshot = ({
       collectData(runDirectory, `${snapshotPath}/changes.patch`, () => {
         const patchPath = join(snapshotDirectory, 'changes.patch');
 
-        writeChangesPatch({isBinary: true, patchPath, projectDirectory});
+        writeChangesPatch({baseCommit: 'HEAD', isBinary: true, patchPath, projectDirectory});
 
         if (statSync(patchPath).size === 0) {
           rmSync(patchPath);

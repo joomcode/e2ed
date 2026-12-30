@@ -9,6 +9,10 @@ import {getRepositoryDirectory} from './getRepositoryDirectory';
 
 type Options = Readonly<{
   /**
+   * Commit, relative to which the changes are shown (committed after it and not committed ones).
+   */
+  baseCommit: string;
+  /**
    * `true`, if the patch should have the content of binary files (images and the like), not only their names.
    */
   isBinary: boolean;
@@ -27,11 +31,16 @@ const differentFilesExitCode = 1;
 const pathspecs = ['.', `:(exclude)${AUTOTESTS_DIRECTORY_NAME}/reports`];
 
 /**
- * Writes patch (for `git apply`) with all changes of the project relative to `HEAD`, with the new files.
+ * Writes patch (for `git apply`) with all changes of the project relative to the base commit, with the new files.
  * The index and the working copy are not touched; the settings of git of the user do not affect the format.
  * @internal
  */
-export const writeChangesPatch = ({isBinary, patchPath, projectDirectory}: Options): void => {
+export const writeChangesPatch = ({
+  baseCommit,
+  isBinary,
+  patchPath,
+  projectDirectory,
+}: Options): void => {
   const repositoryDirectory = getRepositoryDirectory(projectDirectory);
   const newFiles = getNewFiles(projectDirectory, pathspecs);
   const temporaryPatchPath = `${patchPath}.tmp`;
@@ -69,7 +78,7 @@ export const writeChangesPatch = ({isBinary, patchPath, projectDirectory}: Optio
   };
 
   try {
-    writeDiff(projectDirectory, ['HEAD', '--', ...pathspecs], 0);
+    writeDiff(projectDirectory, [baseCommit, '--', ...pathspecs], 0);
 
     for (const newFile of newFiles) {
       writeDiff(
