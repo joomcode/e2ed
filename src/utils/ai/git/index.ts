@@ -8,3 +8,7 @@ export {getRepositoryDirectory} from './getRepositoryDirectory';
 export {runGit} from './runGit';
 /** @internal */
 export {writeChangesPatch} from './writeChangesPatch';
+/** @internal */
+export {writeTreesPatch} from './writeTreesPatch';
+/** @internal */
+export {writeWorkingTree} from './writeWorkingTree';

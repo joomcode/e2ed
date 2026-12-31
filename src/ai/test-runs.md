@@ -110,7 +110,7 @@ The run directory itself (`<runDirectory>`) also holds `state.json`, `events.jso
 of the run, changes of its state, test runs and lines of the dev stand, with their time), `scripts/` (the full output of
 each project script run by `e2ed-ai script`), `devStand.log` and `devStand.json` (document `dev-stand`), the snapshots
 of `e2ed-ai browser` (`.playwright-cli/`) and, in the pipeline, the inventory and explore notes, the final report
-`report.md` and the data for the journal that e2ed saves itself (`starts/`, `patches/`, `result.patch`).
+`report.md` and the data for the journal that e2ed saves itself (`starts/`, `patches/`, `result.patch`, `transcripts/`).
 
 ## Reading a failure
 

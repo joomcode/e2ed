@@ -10,10 +10,12 @@ import {
   realpathSync,
   symlinkSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, join} from 'node:path';
+import {basename, dirname, join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 
 import {test} from 'autotests';
 import {
@@ -198,6 +200,7 @@ const assertGitData = async (): Promise<void> => {
 
     const indexPath = join(repositoryDirectory, '.git/index');
     const index = readFileSync(indexPath);
+    const objectsCount = runGit(repositoryDirectory, 'count-objects');
 
     const {aiRunId, runDirectory} = JSON.parse(
       runNode(projectDirectory, ['-e', "require('e2ed/bin/ai')", '--', 'start', specPath], {
@@ -245,7 +248,9 @@ const assertGitData = async (): Promise<void> => {
     runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F2');
     runAi(projectDirectory, 'start', specPath);
 
-    const isIndexSame = readFileSync(indexPath).equals(index);
+    const isRepositorySame =
+      readFileSync(indexPath).equals(index) &&
+      runGit(repositoryDirectory, 'count-objects') === objectsCount;
 
     // a human commits the changes during the run
     runGit(repositoryDirectory, 'add', basename(projectDirectory));
@@ -254,6 +259,7 @@ const assertGitData = async (): Promise<void> => {
     runAi(projectDirectory, 'state', aiRunId, 'set', 'status', 'finished');
 
     const phasePatch = readFileSync(join(runDirectory, 'patches/01-F0.patch'), 'utf8');
+    const nextPhasePatch = readFileSync(join(runDirectory, 'patches/02-F2.patch'), 'utf8');
 
     await expect(
       [
@@ -263,15 +269,19 @@ const assertGitData = async (): Promise<void> => {
         phasePatch.includes('Scenario: Second'),
         phasePatch.includes('GIT binary patch'),
         phasePatch.includes('outside.txt') || phasePatch.includes('reports'),
-        isIndexSame,
+        nextPhasePatch.includes('+  Scenario: Second'),
+        nextPhasePatch.includes('+  Scenario: First') || nextPhasePatch.includes('image.png'),
+        isRepositorySame,
       ],
-      'patch of a phase is saved, if something has changed, without the content of binary files',
+      'patch of a phase has only the changes of this phase, without the content of binary files',
     ).eql([
       ['01-F0.patch', '02-F2.patch'],
       ['changes.patch', 'documents', 'environment.json', 'spec.feature'],
       true,
       false,
       false,
+      false,
+      true,
       false,
       true,
     ]);
@@ -293,16 +303,21 @@ const assertGitData = async (): Promise<void> => {
       'result.patch has all changes since the start, with the committed ones, and is applied by git',
     ).eql(['Feature: Main\n  Scenario: First\n  Scenario: Second\n', 'export {};\n', true]);
 
-    const hasNotCollectedData = readJournal(runDirectory).some(
-      ({event}) => event === 'dataNotCollected',
-    );
+    /**
+     * Finds the event about the data from git that is not collected.
+     */
+    const findNotCollectedData = (): Readonly<Record<string, unknown>> | undefined =>
+      readJournal(runDirectory).find(
+        ({data, event}) => event === 'dataNotCollected' && data !== 'transcripts',
+      );
+
+    const hasNotCollectedData = findNotCollectedData() !== undefined;
 
     runGit(repositoryDirectory, 'checkout', '--quiet', '--orphan', 'rewritten');
     runGit(repositoryDirectory, 'commit', '--quiet', '--message=Rewritten');
     runAi(projectDirectory, 'state', aiRunId, 'set', 'phase', 'F3');
 
-    const {data, error} =
-      readJournal(runDirectory).find(({event}) => event === 'dataNotCollected') ?? {};
+    const {data, error} = findNotCollectedData() ?? {};
     const resultPatch = readFileSync(join(runDirectory, 'result.patch'), 'utf8');
 
     await expect(
@@ -317,6 +332,170 @@ const assertGitData = async (): Promise<void> => {
     ).eql([false, 'commit of the start for patches (HEAD is used)', true, true, false]);
   } finally {
     removeAiProject(parentDirectory);
+  }
+};
+
+/**
+ * Asserts the transcripts of agent sessions (of Claude Code and Codex) that AI pipeline run collects.
+ */
+// eslint-disable-next-line max-lines-per-function, max-statements
+const assertTranscripts = async (): Promise<void> => {
+  const projectDirectory = createAiProject();
+
+  try {
+    const specPath = join(projectDirectory, 'autotests/specs/feature/main.feature');
+    const claudeDirectory = join(projectDirectory, 'claude');
+    const sessionDirectory = join(claudeDirectory, 'projects/project/claude-session');
+    const mainPath = `${sessionDirectory}.jsonl`;
+    const codexPath = join(
+      projectDirectory,
+      'codex/sessions/2026/12/31/rollout-2026-12-31T10-00-00-codex-session.jsonl',
+    );
+    const hourInMs = 3_600_000;
+    const oldTime = new Date(Date.now() - 2 * hourInMs);
+    const recentTime = new Date(Date.now() - hourInMs).toISOString();
+
+    const getLines = (records: readonly object[]): string =>
+      records.map((record) => `${JSON.stringify(record)}\n`).join('');
+
+    const recordsBeforeStart = getLines([
+      {type: 'mode'},
+      {message: {content: 'Another task'}, timestamp: oldTime.toISOString(), type: 'user'},
+    ]);
+    const recordsAfterStart = getLines([
+      // line separator `\u2028` is not a separator of records
+      {message: {content: '/e2ed-ai \u2028main'}, timestamp: recentTime, type: 'user'},
+      {isMeta: true, message: {content: 'Skill'}, timestamp: recentTime, type: 'user'},
+      {
+        message: {content: [{content: 'Output', type: 'tool_result'}]},
+        timestamp: recentTime,
+        type: 'user',
+      },
+      {
+        message: {content: 'Notification'},
+        origin: {kind: 'task-notification'},
+        timestamp: recentTime,
+        type: 'user',
+      },
+      {
+        isCompactSummary: true,
+        message: {content: 'Summary'},
+        timestamp: recentTime,
+        type: 'user',
+      },
+    ]);
+    const codexRecords = getLines([
+      {payload: {id: 'codex-session'}, timestamp: recentTime, type: 'session_meta'},
+      {payload: {type: 'task_started'}, timestamp: recentTime, type: 'event_msg'},
+    ]);
+
+    for (const [path, text] of [
+      [mainPath, `${recordsBeforeStart}${recordsAfterStart}`],
+      [join(sessionDirectory, 'subagents/agent-old.jsonl'), 'old'],
+      [join(sessionDirectory, 'subagents/agent-new.jsonl'), 'new'],
+      [join(sessionDirectory, 'subagents/agent-new.meta.json'), '{}'],
+      [join(sessionDirectory, 'subagents/agent-new.prefix.json'), '{}'],
+      [join(sessionDirectory, 'tool-results/result.txt'), 'result'],
+      [codexPath, codexRecords],
+    ] as const) {
+      mkdirSync(dirname(path), {recursive: true});
+      writeFileSync(path, text);
+    }
+
+    utimesSync(join(sessionDirectory, 'subagents/agent-old.jsonl'), oldTime, oldTime);
+
+    /**
+     * Runs `e2ed-ai` by the agent with the identifier of its session in the variable.
+     */
+    const runByAgent = (variableName: string, sessionId: string, ...args: string[]): string =>
+      runNode(projectDirectory, ['-e', "require('e2ed/bin/ai')", '--', ...args], {
+        env: {
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          CLAUDE_CONFIG_DIR: claudeDirectory,
+          // eslint-disable-next-line @typescript-eslint/naming-convention
+          CODEX_HOME: join(projectDirectory, 'codex'),
+          [variableName]: sessionId,
+        },
+      }).stdout;
+
+    const claudeAgent = ['CLAUDE_CODE_SESSION_ID', 'claude-session'] as const;
+    const codexAgent = ['CODEX_THREAD_ID', 'codex-session'] as const;
+    const absentAgent = ['CLAUDE_CODE_SESSION_ID', 'absent-session'] as const;
+
+    const {aiRunId, runDirectory} = JSON.parse(
+      runByAgent(...claudeAgent, 'start', specPath),
+    ) as Readonly<{aiRunId: string; runDirectory: string}>;
+    const transcriptsDirectory = join(runDirectory, 'transcripts');
+
+    const readTranscript = (path: string): string =>
+      String(gunzipSync(readFileSync(join(transcriptsDirectory, path))));
+
+    await expect(
+      [
+        readdirSync(join(transcriptsDirectory, 'claude-session'), {
+          encoding: 'utf8',
+          recursive: true,
+        }).sort(),
+        readTranscript('claude-session/main.jsonl.gz') === recordsAfterStart,
+        readTranscript('claude-session/subagents/agent-new.jsonl.gz'),
+      ],
+      'the transcript of Claude Code is collected from the message of a human that started the run',
+    ).eql([
+      [
+        'main.jsonl.gz',
+        'subagents',
+        'subagents/agent-new.jsonl.gz',
+        'subagents/agent-new.meta.json.gz',
+        'tool-results',
+        'tool-results/result.txt.gz',
+      ].map((path) => join(path)),
+      true,
+      'new',
+    ]);
+
+    const nextRecord = getLines([{message: {content: 'Next'}, type: 'assistant'}]);
+
+    appendFileSync(mainPath, nextRecord);
+    runByAgent(...claudeAgent, 'doc', 'reviewer');
+    runByAgent(...absentAgent, 'doc', 'explore');
+    runByAgent(...claudeAgent, 'state', aiRunId, 'set', 'phase', 'F0');
+    runByAgent(...codexAgent, 'state', aiRunId, 'append', 'notes', 'text');
+    await waitForJournalProcessing(runDirectory);
+    runByAgent(...absentAgent, 'state', aiRunId, 'set', 'phase', 'F1');
+    await waitForJournalProcessing(runDirectory);
+    runByAgent(...absentAgent, 'state', aiRunId, 'set', 'phase', 'F2');
+    runByAgent(...claudeAgent, 'state', aiRunId, 'set', 'status', 'finished');
+
+    const mainTranscript = readTranscript('claude-session/main.jsonl.gz');
+
+    appendFileSync(mainPath, nextRecord);
+    runByAgent(...claudeAgent, 'doc', 'reviewer');
+    runByAgent(...claudeAgent, 'state', aiRunId);
+    await waitForJournalProcessing(runDirectory);
+
+    const journal = readJournal(runDirectory);
+
+    await expect(
+      [
+        mainTranscript === `${recordsAfterStart}${nextRecord}`,
+        readTranscript('claude-session/main.jsonl.gz') === mainTranscript,
+        readTranscript('codex-session/main.jsonl.gz') === codexRecords,
+        journal[0]?.['agentSessionId'],
+      ],
+      'transcripts of all sessions are updated until the end of the run',
+    ).eql([true, true, true, 'claude-session']);
+
+    await expect(
+      [
+        journal
+          .filter(({command, event}) => command === 'doc' && event === 'commandEnded')
+          .map(({agentSessionId, args}) => [agentSessionId, args]),
+        journal.filter(({data}) => String(data).startsWith('transcripts')).map(({data}) => data),
+      ],
+      'journal has commands without the run of its sessions, and an absent transcript is reported once',
+    ).eql([[['claude-session', ['reviewer']]], ['transcripts/absent-session']]);
+  } finally {
+    removeAiProject(projectDirectory);
   }
 };
 
@@ -656,11 +835,12 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
         ],
         readdirSync(join(start.runDirectory, 'starts/03')).sort(),
       ],
-      'data that cannot be collected (without git repository, a document with a wrong include) is written to the journal',
+      'data that cannot be collected (without git repository and agent session, a document with a wrong include) is written to the journal',
     ).eql([
       [
         'starts/01: state of git',
         'starts/01/documents/reviewer.md',
+        'transcripts',
         'starts/02: state of git',
         'starts/02/documents/reviewer.md',
         'starts/03: state of git',
@@ -888,6 +1068,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
     ).contains('"status": "finished"');
 
     await assertGitData();
+    await assertTranscripts();
   } finally {
     removeAiProject(projectDirectory);
   }

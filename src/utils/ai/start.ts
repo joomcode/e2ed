@@ -71,7 +71,9 @@ export const start = async (args: readonly string[]): Promise<number> => {
   assertProcessJournalScript(projectDirectory);
 
   const specPath = getProjectRelativePath(projectDirectory, absoluteSpecPath);
-  const unfinishedRun = isNew ? undefined : findUnfinishedAiRun(projectDirectory, specPath);
+  const unfinishedRun = isNew
+    ? undefined
+    : findUnfinishedAiRun(projectDirectory, ({state: {specPath: path}}) => path === specPath);
   const localMainDocument = createLocalMainDocument(projectDirectory);
   const {runDirectory, state} = unfinishedRun ?? createAiRun(projectDirectory, specPath);
   const isResumed = unfinishedRun !== undefined;

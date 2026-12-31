@@ -16,7 +16,7 @@ export const getGitEnvironment = (projectDirectory: string): AiRunGitEnvironment
     changedFilesOutsideProject:
       projectPrefix === ''
         ? []
-        : getChangedFiles(getRepositoryDirectory(projectDirectory)).filter(
+        : getChangedFiles(getRepositoryDirectory(projectDirectory), ['.']).filter(
             (path) => !path.startsWith(projectPrefix),
           ),
     commit: runGit(projectDirectory, ['rev-parse', 'HEAD']).trimEnd(),

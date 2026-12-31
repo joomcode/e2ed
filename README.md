@@ -706,8 +706,12 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
   when the phase or the status of the run changes. If that commit is not in the history of the branch any more (for
   example, after a rebase), only the changes that are not committed are saved, and the journal has the event
   `dataNotCollected`;
-- `patches/<number>-<phase>.patch`: the same changes by the end of each phase in which they changed, without the content
-  of images: they show, for example, what was changed after the review;
+- `patches/<number>-<phase>.patch`: the changes made during one phase only (since the end of the previous one), without
+  the content of images: they show, for example, what was changed after the review. A phase without changes has no patch;
+- `patchesData/`: data of `git` that `e2ed` needs for the next patch (they are not needed to read the journal);
+- `transcripts/<session>/`: the transcripts of the agent that worked on the run, compressed by gzip (see
+  [Journal](#journal)): `main.jsonl.gz` and, in Claude Code, `subagents/` (the implementers and the reviewers) and
+  `tool-results/` (big results of tools); `transcripts/collected.json` describes the collected files;
 - `devStand.log` and `devStand.json`: the output of the dev stand, its address and processes;
 - `tests-<number>/`: each test run: the full output of `e2ed`, the HTML report, the lite report, the pack logs,
   screenshots, and the Playwright trace and error context of each failed test;
@@ -720,26 +724,37 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 
 The journal shows how a run went: by the journals of real runs the pipeline and its instructions are improved. It is the
 file `events.jsonl` in the run directory: one JSON object per line, append only. Each event has `time` (ISO, UTC),
-`event` (its name), `phase` (the phase of the pipeline, if it is set) and its own data:
+`event` (its name), `phase` (the phase of the pipeline, if it is set), `agentSessionId` (the session of Claude Code or
+Codex that ran the command, if any) and its own data:
 
 | Event                                                   | What it means                                                                                                                                                                                                                 |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runStarted`, `runContinued`                            | `e2ed-ai start`: a new run, or the continuation of an unfinished one                                                                                                                                                          |
-| `commandStarted`, `commandEnded`                        | each command `e2ed-ai browser`, `script`, `state` and `test` with its arguments; at the end, `exitCode`, `durationInMs` and `error`                                                                                           |
+| `commandStarted`, `commandEnded`                        | each command `e2ed-ai` (except `start`) with its arguments; at the end, `exitCode`, `durationInMs` and `error`                                                                                                                |
 | `stateChanged`                                          | a change of one field of the state: `action`, `field`, `value` (for `append`, the added item), for `phase` and `status` also `previousValue`; `observations` are the notes of the orchestrator about the work of the pipeline |
 | `testsRunStarted`, `testsRunEnded`                      | one run of `e2ed`: test files, mode, variables; at the end, the result, the duration, the time to the start of the first test and the summary with errors                                                                     |
 | `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                       |
-| `dataNotCollected`                                      | a part of the data for the journal was not saved (`data`, `error`), for example a patch, when there is no `git`                                                                                                               |
+| `dataNotCollected`                                      | a part of the data for the journal was not saved (`data`, `error`), for example a patch, when there is no `git`, or a transcript                                                                                              |
 | `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                         |
 
 The types `AiJournalEvent` (a line of `events.jsonl`) and `AiState` (the content of `state.json`) are exported from
 `e2ed/types`: for example, in the project script, `@type {import('e2ed/types').AiJournalEvent}`.
 
-A run outside the pipeline has the same journal. `e2ed` only writes the journal to the run directory. What to do with it
-is decided by the project, in its script `autotests/scripts/processJournal.mjs <aiRunId>`: for example, it may copy the
-run directory to a storage of the company, or do nothing. `e2ed` runs it in the background after new events of a run of
-the pipeline (not outside it): one run for several events, never two at once, at most 5 minutes each. If it fails, the
-commands `e2ed-ai` print a line `[journal] …` to stderr, and it is run again after the next event.
+The commands `doc` and `help` have no `aiRunId`, so they are written to the unfinished run of the pipeline on which the
+same session works (if there is one).
+
+The events show what was done, and the transcripts show why: the reasoning of the agent, all its commands and tokens.
+Claude Code and Codex write the transcripts of their sessions to files on this computer; `e2ed` copies them to
+`transcripts/` of the run at its start, after each phase, change of the status and run of tests, and when the dev stand
+stops. Only the part about the run is copied: from the message of the human that started it (or continued it in a new
+session) until the end of the run. In Codex, each subagent has its own session.
+
+A run outside the pipeline has the same journal, without the transcripts. `e2ed` only writes the journal to the run
+directory. What to do with it is decided by the project, in its script `autotests/scripts/processJournal.mjs <aiRunId>`:
+for example, it may copy the run directory to a storage of the company, or do nothing. `e2ed` runs it in the background
+after new events of a run of the pipeline (not outside it): one run for several events, never two at once, at most 5
+minutes each. If it fails, the commands `e2ed-ai` print a line `[journal] …` to stderr, and it is run again after the
+next event.
 
 The pipeline waits for this script twice, at the start of a run (`e2ed-ai start <spec>`) and at its end
 (`e2ed-ai state <aiRunId> set status finished` or `stopped`), so that the journal of every run is processed in full.
@@ -756,9 +771,15 @@ browsers of the tests (the agents send what they read to the model, as any work 
 Requests to external systems are made only by the project: its scripts (for example, `generateTestStubs.mjs` may create
 cases in a test management system, and `processJournal.mjs` may send the run directory to a storage), its pack and its
 dev stand (for example, the backend of the application). The run directory is not committed. If `processJournal.mjs`
-sends it somewhere, remember what is in it: the changes and the documents of the project with the local additions, paths
-on this computer and the output of the tests; of the environment, only the variables `E2ED_…` (values that look like
-secrets by the names of the variables are hidden) and the version and the effort of the agent.
+sends it somewhere, remember what is in it:
+
+- the changes and the documents of the project with the local additions, paths on this computer and the output of the
+  tests;
+- the transcripts of the agent about the run: everything that the human wrote in the session since the start of the run,
+  and everything that the agent read, printed or thought;
+- of the environment, only the variables `E2ED_…` (values that look like secrets by the names of the variables are
+  hidden) and the version and the effort of the agent. The variables passed to the commands by `--env` are in the events
+  as they are: never pass secrets so.
 
 ### Connecting a project
 
@@ -1007,8 +1028,8 @@ A variable acts only on the command to which it is passed. In a usual run of the
 
 ### Limitations
 
-- Only Claude Code and Codex. The pipeline was developed and checked in Claude Code; a full run in Codex is not checked
-  yet.
+- Only Claude Code and Codex. The pipeline was developed and checked in Claude Code; a full run in Codex, including
+  the collection of its transcripts, is not checked yet.
 - Only plain scenarios of a spec (`Scenario:`); `Scenario Outline` and scenarios inside `Rule:` are not supported.
 - One test per scenario and one test per file.
 - The tests of the pipeline run locally, on a dev stand started by the project script.

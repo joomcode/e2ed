@@ -18,6 +18,14 @@ export type {
 export type {AiJournalProcessingResult, ResponseInTimeline} from './ai';
 /** @internal */
 export type {AiRunEnvironment, AiRunGitEnvironment} from './aiRunEnvironment';
+/** @internal */
+export type {
+  CollectedTranscriptFile,
+  CollectedTranscripts,
+  TranscriptFile,
+  TranscriptRecord,
+  TranscriptStart,
+} from './aiTranscripts';
 export type {
   ApiStatistics,
   PageName,

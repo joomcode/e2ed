@@ -1,4 +1,5 @@
 import {UNFINISHED_AI_RUN_STATUSES} from './constants';
+import {findAiRunOfSession} from './findAiRunOfSession';
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getProjectDirectory} from './getProjectDirectory';
 import {addJournalEvent, addJournalEventAndWait, printJournalProblem} from './journal';
@@ -13,11 +14,20 @@ type Options = Readonly<{
 }>;
 
 /**
- * Get directory of AI pipeline run by arguments of the command; `undefined`, if there is no such run
- * (then the command itself reports the error).
+ * Commands without the identifier of AI pipeline run in their arguments.
  */
-const getRunDirectory = ([aiRunId]: readonly string[]): string | undefined => {
+const commandsWithoutRunId: readonly string[] = ['doc', 'help'];
+
+/**
+ * Get directory of AI pipeline run by arguments of the command (or, for commands without the identifier of the run,
+ * by the agent session); `undefined`, if there is no such run (then the command itself reports the error, if it is one).
+ */
+const getRunDirectory = ({args: [aiRunId], command}: Options): string | undefined => {
   try {
+    if (commandsWithoutRunId.includes(command)) {
+      return findAiRunOfSession();
+    }
+
     return getAiRunDirectory(getProjectDirectory(process.cwd()), aiRunId);
   } catch {
     return undefined;
@@ -40,7 +50,8 @@ const getIsRunEnded = (runDirectory: string, {args, command}: Options): boolean 
 };
 
 /**
- * Runs the command of AI pipeline run with events about its start and end in the journal of this run.
+ * Runs the command with events about its start and end in the journal of AI pipeline run, to which the command belongs
+ * (if there is one).
  * Prints to stderr a line about the last processing of the journal, if it failed.
  * The command that ends the run of the pipeline waits until the project script has processed the whole journal,
  * and fails (with exit code 1), if it is not processed.
@@ -48,7 +59,7 @@ const getIsRunEnded = (runDirectory: string, {args, command}: Options): boolean 
  */
 export const runCommandWithJournal = async (options: Options): Promise<number> => {
   const {args, command, run} = options;
-  const runDirectory = getRunDirectory(args);
+  const runDirectory = getRunDirectory(options);
 
   if (runDirectory === undefined) {
     return run(args);

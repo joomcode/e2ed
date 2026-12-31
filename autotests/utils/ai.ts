@@ -15,6 +15,13 @@ type Options = Readonly<{env?: Readonly<Record<string, string>>; timeoutInMs?: n
 
 type Result = Readonly<{exitCode: number | null; stderr: string; stdout: string}>;
 
+/* eslint-disable @typescript-eslint/naming-convention */
+const noAgentSession: Readonly<Record<string, string>> = {
+  CLAUDE_CODE_SESSION_ID: '',
+  CODEX_THREAD_ID: '',
+};
+/* eslint-enable @typescript-eslint/naming-convention */
+
 const processingCheckIntervalInMs = 50;
 const processingTimeoutInMs = 15_000;
 
@@ -86,7 +93,8 @@ export const waitForJournalProcessing = async (runDirectory: string): Promise<vo
 };
 
 /**
- * Runs Node.js with arguments in the specified directory (with additional environment variables);
+ * Runs Node.js with arguments in the specified directory (with additional environment variables),
+ * as if it is not run by an agent (the tests themselves may be run by an agent);
  * after the timeout (if any), the process is stopped by `SIGTERM`.
  */
 export const runNode = (
@@ -97,7 +105,7 @@ export const runNode = (
   const {status, stderr, stdout} = spawnSync(process.execPath, args, {
     cwd,
     encoding: 'utf8',
-    env: {...process.env, ...env},
+    env: {...process.env, ...noAgentSession, ...env},
     timeout: timeoutInMs,
   });
 

@@ -21,10 +21,13 @@ export const getNewFiles = (cwd: string, pathspecs: readonly string[]): readonly
   ).filter((path) => !path.endsWith('/'));
 
 /**
- * Get paths of all files changed relative to `HEAD` (with the new ones), relative to the root of the repository.
+ * Get paths of all files under the path specifications, changed relative to `HEAD` (with the new ones),
+ * relative to the root of the repository.
  * @internal
  */
-export const getChangedFiles = (rootDirectory: string): readonly string[] => [
-  ...getPaths(runGit(rootDirectory, ['diff', '--name-only', '--no-renames', '-z', 'HEAD'])),
-  ...getNewFiles(rootDirectory, ['.']),
+export const getChangedFiles = (cwd: string, pathspecs: readonly string[]): readonly string[] => [
+  ...getPaths(
+    runGit(cwd, ['diff', '--name-only', '--no-renames', '-z', 'HEAD', '--', ...pathspecs]),
+  ),
+  ...getNewFiles(cwd, pathspecs),
 ];

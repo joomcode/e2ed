@@ -11,6 +11,10 @@ export type AiJournalEvent = AiJournalEventCommonFields & AiJournalEventData;
  */
 export type AiJournalEventCommonFields = Readonly<{
   /**
+   * Identifier of the agent session (of Claude Code or Codex) that ran the command, if it is known.
+   */
+  agentSessionId?: string | undefined;
+  /**
    * Current phase of the pipeline (like `F5`), if it is set.
    */
   phase?: string | undefined;
@@ -26,7 +30,7 @@ export type AiJournalEventCommonFields = Readonly<{
 export type AiJournalEventData =
   | Readonly<{
       /**
-       * What was not collected for the journal (like `result.patch`).
+       * What was not collected for the journal (like `result.patch` or `transcripts/<id of the agent session>`).
        */
       data: string;
       error: string;

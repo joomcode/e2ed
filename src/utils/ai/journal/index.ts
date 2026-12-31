@@ -7,4 +7,6 @@ export {assertProcessJournalScript} from './assertProcessJournalScript';
 /** @internal */
 export {printJournalProblem} from './printJournalProblem';
 /** @internal */
+export {readJournalEvents} from './readJournalEvents';
+/** @internal */
 export {writeJournalEvent} from './writeJournalEvent';

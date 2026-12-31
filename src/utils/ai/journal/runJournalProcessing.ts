@@ -1,6 +1,8 @@
 import {statSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {collectTranscripts} from '../transcripts';
+
 import {JOURNAL_FILE_NAME, PROCESSING_DELAY_IN_MS} from './constants';
 import {releaseJournalLock, takeJournalLock, updateJournalLock} from './journalLock';
 import {readProcessingResult, writeProcessingResult} from './processingResult';
@@ -34,7 +36,8 @@ const processOnce = async (runDirectory: string): Promise<void> => {
 };
 
 /**
- * Processes the journal of AI pipeline run by the project script, again and again while there are new events
+ * Collects the transcripts of the agent, if needed, and processes the journal of AI pipeline run by the project script,
+ * again and again while there are new events
  * (in a separate background process; the lock is already taken for it).
  * @internal
  */
@@ -53,6 +56,7 @@ export const runJournalProcessing = async (runDirectory: string): Promise<void> 
 
         const size = getJournalSize();
 
+        await collectTranscripts(runDirectory);
         await processOnce(runDirectory);
 
         processedSize = size;

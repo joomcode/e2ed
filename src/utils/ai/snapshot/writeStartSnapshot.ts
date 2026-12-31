@@ -84,7 +84,7 @@ export const writeStartSnapshot = ({
       collectData(runDirectory, `${snapshotPath}/changes.patch`, () => {
         const patchPath = join(snapshotDirectory, 'changes.patch');
 
-        writeChangesPatch({baseCommit: 'HEAD', isBinary: true, patchPath, projectDirectory});
+        writeChangesPatch({baseCommit: 'HEAD', patchPath, projectDirectory});
 
         if (statSync(patchPath).size === 0) {
           rmSync(patchPath);
