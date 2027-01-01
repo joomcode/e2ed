@@ -16,7 +16,8 @@ The dev stand belongs to a run of `e2ed-ai`: its log is written to the directory
 node -e "require('e2ed/bin/ai')" -- start
 ```
 
-Then start the dev stand in the background and wait for its line `[devStand] ready: …`:
+Then start the dev stand in the background (by the background mode of your tool that runs commands, not by `&` or
+`nohup`: the dev stand stops when the process that started it is gone) and wait for its line `[devStand] ready: …`:
 
 ```sh
 node -e "require('e2ed/bin/ai')" -- script <aiRunId> runLocalDevStand <aiRunId>

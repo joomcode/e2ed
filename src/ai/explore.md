@@ -10,7 +10,9 @@ from the project directory. A run of `e2ed-ai` (`aiRunId`), the stand and the wa
 
 ## How it works
 
-1. Run the tests in explore mode, in the background (the command waits until the run ends):
+1. Run the tests in explore mode, in the background (the command waits until the run ends). Use the background mode of
+   your tool that runs commands, not `&` or `nohup`: when the process that started the command is gone (the session is
+   closed), the run is stopped:
 
    ```sh
    node -e "require('e2ed/bin/ai')" -- test <aiRunId> --explore <test files...>

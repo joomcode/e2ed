@@ -673,7 +673,7 @@ the session or absolute; the session may be started anywhere, the pipeline works
   lacked), noticed problems of other code, and the run directory. Nothing is committed.
 
 The dev stand and the browsers of the pipeline are background processes of the session: the pipeline stops them at
-the end, and the dev stand stops itself when the session ends.
+the end, and they stop themselves when the session ends (within several seconds after that).
 
 ### Rights in Codex
 

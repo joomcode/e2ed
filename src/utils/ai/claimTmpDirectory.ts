@@ -31,9 +31,13 @@ const createDirectory = (path: string): boolean => {
  * and removes it at the end, or renames it after an error), so the claim is the creation of this directory:
  * only one of waiting runs gets it.
  * Returns function that releases the claim, if e2ed has not used it (did not start at all).
+ * Throws the reason of the signal, if it is aborted before the claim.
  * @internal
  */
-export const claimTmpDirectory = async (projectDirectory: string): Promise<() => void> => {
+export const claimTmpDirectory = async (
+  projectDirectory: string,
+  signal: AbortSignal,
+): Promise<() => void> => {
   const tmpDirectory = join(projectDirectory, TMP_DIRECTORY_PATH);
   let isWaiting = false;
 
@@ -51,6 +55,8 @@ export const claimTmpDirectory = async (projectDirectory: string): Promise<() =>
     await new Promise((resolve) => {
       setTimeout(resolve, checkIntervalInMs);
     });
+
+    signal.throwIfAborted();
   }
 
   return () => {

@@ -73,6 +73,7 @@ e2ed-ai state <aiRunId> delete <key>
   short error of each failed test, errors and warnings of the pack (problems of the run as a whole) and paths
   to the files. Exit code is the exit code of e2ed.
   Each call is recorded in "testsRuns" of the state.
+  When the process that started the command is gone (the session of the agent is closed), the run is stopped.
   With "--explore" tests run in explore mode (without timeouts of the pack and of tests: "packTimeout",
   "testTimeout", "testIdleTimeout"; other timeouts, of steps with their own timeout, waits, navigation,
   actions and assertions, work as usual): after each test, passed or not, its browser stays open,

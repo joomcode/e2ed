@@ -81,6 +81,15 @@ const scriptExitCode = 7;
 const waitingTimeoutInMs = 2_000;
 
 /**
+ * Code of the process that runs `e2ed-ai` with its arguments and soon ends without waiting for it (like a closed session).
+ */
+const closedSessionCode = `const args = ['-e', "require('e2ed/bin/ai')", '--', ...process.argv.slice(1)];
+
+require('node:child_process').spawn(process.execPath, args, {detached: true, stdio: 'ignore'}).unref();
+setTimeout(() => {}, 1_000);
+`;
+
+/**
  * Code of the project script, which prints its arguments, environment variables and current directory.
  */
 const scriptCode = `import {writeSync} from 'node:fs';
@@ -980,6 +989,11 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
       false,
     ]);
 
+    runNode(projectDirectory, [
+      ...['-e', closedSessionCode, '--'],
+      ...['test', aiRunId, 'autotests/packs/ai.ts'],
+    ]);
+
     const browserVersion = runAi(specDirectory, 'browser', aiRunId, '--version');
 
     await expect(
@@ -1069,6 +1083,13 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
 
     await assertGitData();
     await assertTranscripts();
+
+    await expect(
+      readJournal(start.runDirectory).some(({error: text}) =>
+        /^the parent process \d+ \(the agent session\) is gone$/.test(String(text)),
+      ),
+      'test does not wait for another run of e2ed, when the session of the agent is closed',
+    ).ok();
   } finally {
     removeAiProject(projectDirectory);
   }
