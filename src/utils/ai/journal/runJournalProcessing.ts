@@ -1,6 +1,7 @@
 import {statSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {writeMetrics} from '../metrics';
 import {collectTranscripts} from '../transcripts';
 
 import {JOURNAL_FILE_NAME, PROCESSING_DELAY_IN_MS} from './constants';
@@ -10,10 +11,15 @@ import {runProcessJournalScript} from './runProcessJournalScript';
 import {writeJournalEvent} from './writeJournalEvent';
 
 /**
- * Processes the journal once: runs the project script and saves its result.
+ * Processes the journal once: collects the transcripts of the agent and calculates the metrics, if a part of the work
+ * has ended, then runs the project script and saves its result.
  * Writes the first failure and the recovery after it to the journal (after such an event the script is run once more).
  */
 const processOnce = async (runDirectory: string): Promise<void> => {
+  if (await collectTranscripts(runDirectory)) {
+    writeMetrics(runDirectory);
+  }
+
   const wasSucceeded = readProcessingResult(runDirectory)?.isSucceeded ?? true;
   const startedAt = new Date().toISOString();
   const failure = await runProcessJournalScript(runDirectory).catch(String);
@@ -36,8 +42,7 @@ const processOnce = async (runDirectory: string): Promise<void> => {
 };
 
 /**
- * Collects the transcripts of the agent, if needed, and processes the journal of AI pipeline run by the project script,
- * again and again while there are new events
+ * Processes the journal of AI pipeline run (also by the project script), again and again while there are new events
  * (in a separate background process; the lock is already taken for it).
  * @internal
  */
@@ -56,7 +61,6 @@ export const runJournalProcessing = async (runDirectory: string): Promise<void> 
 
         const size = getJournalSize();
 
-        await collectTranscripts(runDirectory);
         await processOnce(runDirectory);
 
         processedSize = size;

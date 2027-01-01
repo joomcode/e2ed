@@ -35,6 +35,11 @@ import {getFullTestRunsSummary, getResponsesTimeline, readHtmlReport} from 'e2ed
 import type {FullTestRun} from 'e2ed/types';
 
 /**
+ * Sections of metrics of AI pipeline run.
+ */
+type AnyMetrics = Readonly<Record<string, Readonly<Record<string, unknown>> | undefined>>;
+
+/**
  * Creates text of HTML report with test runs (in the format of `JsonData` component).
  */
 const createHtmlReport = (fullTestRuns: readonly object[]): string =>
@@ -508,8 +513,343 @@ const assertTranscripts = async (): Promise<void> => {
   }
 };
 
+/* eslint-disable @typescript-eslint/no-magic-numbers -- times of events and values of metrics */
+/**
+ * Asserts the metrics of AI pipeline run, calculated by its journal and transcripts.
+ */
 // eslint-disable-next-line max-lines-per-function, max-statements
-test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_000}, async () => {
+const assertMetrics = async (): Promise<void> => {
+  const projectDirectory = createAiProject();
+
+  try {
+    const specPath = join(projectDirectory, 'autotests/specs/feature/main.feature');
+    const claudeSessionDirectory = join(projectDirectory, 'claude/projects/project/claude-session');
+    const codexDirectory = join(projectDirectory, 'codex/sessions/2026/12/31');
+    const testPath = 'autotests/tests/first.ts';
+
+    /**
+     * Get time by minutes from the start of the run.
+     */
+    const getTime = (minutes: number): string =>
+      new Date(getTimeInMs('10:00:00.000') + minutes * 60_000).toISOString();
+
+    const getLines = (records: readonly object[]): string =>
+      records.map((record) => `${JSON.stringify(record)}\n`).join('');
+
+    /* eslint-disable @typescript-eslint/naming-convention */
+    const env = {
+      CLAUDE_CODE_SESSION_ID: 'claude-session',
+      CLAUDE_CONFIG_DIR: join(projectDirectory, 'claude'),
+      CODEX_HOME: join(projectDirectory, 'codex'),
+    };
+
+    const getAnswer = (minutes: number, id: string, output: number): object => ({
+      message: {
+        content: [{type: 'tool_use'}],
+        id,
+        model: 'model',
+        usage: {cache_read_input_tokens: 5, input_tokens: 1, output_tokens: output},
+      },
+      timestamp: getTime(minutes),
+      type: 'assistant',
+    });
+
+    for (const [path, text] of [
+      [
+        `${claudeSessionDirectory}.jsonl`,
+        getLines([
+          {message: {content: '/e2ed-ai'}, timestamp: getTime(0), type: 'user'},
+          getAnswer(2, 'first', 10),
+          // the same answer of the model in the next record
+          getAnswer(2, 'first', 10),
+          getAnswer(9.5, 'second', 20),
+          {
+            message: {
+              content: [
+                {content: 'Permission for this was denied', is_error: true, type: 'tool_result'},
+                {content: 'Exit code 1', is_error: true, type: 'tool_result'},
+              ],
+            },
+            timestamp: getTime(9.6),
+            type: 'user',
+          },
+        ]),
+      ],
+      [
+        join(claudeSessionDirectory, 'subagents/agent-1.jsonl'),
+        getLines([
+          {message: {content: 'Brief'}, timestamp: getTime(9.1), type: 'user'},
+          getAnswer(9.4, 'third', 30),
+        ]),
+      ],
+      [
+        join(claudeSessionDirectory, 'subagents/agent-1.meta.json'),
+        JSON.stringify({agentType: 'e2ed-ai-reviewer', description: 'F12: review'}),
+      ],
+      [
+        join(codexDirectory, 'rollout-2026-12-31T10-00-00-codex-session.jsonl'),
+        getLines([
+          {
+            payload: {
+              source: {subagent: {thread_spawn: {agent_role: 'e2ed-ai-implementer'}}},
+            },
+            timestamp: getTime(6.1),
+            type: 'session_meta',
+          },
+          {
+            payload: {
+              model: 'gpt',
+              usage: {cached_input_tokens: 60, input_tokens: 100, output_tokens: 7},
+            },
+            timestamp: getTime(6.2),
+            type: 'token_usage_record',
+          },
+        ]),
+      ],
+    ] as const) {
+      mkdirSync(dirname(path), {recursive: true});
+      writeFileSync(path, text);
+    }
+    /* eslint-enable @typescript-eslint/naming-convention */
+
+    const run = (...args: string[]): string =>
+      runNode(projectDirectory, ['-e', "require('e2ed/bin/ai')", '--', ...args], {env}).stdout;
+
+    const {aiRunId, runDirectory} = JSON.parse(run('start', specPath)) as Readonly<{
+      aiRunId: string;
+      runDirectory: string;
+    }>;
+
+    writeFileSync(
+      join(projectDirectory, 'tests.json'),
+      JSON.stringify({tests: [{scenario: 'First', testIdentifier: '1', testPath}]}),
+    );
+    run('state', aiRunId, 'set', 'tests', '--file', 'tests.json');
+    await waitForJournalProcessing(runDirectory);
+
+    const getTestsRunEvents = (
+      number: number,
+      minutes: number,
+      data: Readonly<{durationInMs: number; exitCode: number; isExplore: boolean; status: string}>,
+    ): readonly object[] => [
+      {changesHash: 'hash', event: 'testsRunStarted', number, phase: 'F7', time: getTime(minutes)},
+      {
+        ...data,
+        event: 'testsRunEnded',
+        number,
+        phase: data.isExplore ? 'F7' : 'F12',
+        statusCounts: {[data.status]: 1},
+        summary: data.exitCode === 0 ? [] : ['Pack error: 1 unsuccessful test'],
+        testFileGlobs: [testPath],
+        tests: [
+          {
+            ...data,
+            filePath: testPath,
+            name: 'First',
+            pageOpenings: [
+              {
+                durationInMs: data.durationInMs,
+                isByApplication: false,
+                isFailed: data.exitCode !== 0,
+                page: 'MainPage',
+                requestDurationInMs: 500,
+                startedAt: getTime(minutes),
+              },
+            ],
+            startedAt: getTime(minutes),
+          },
+        ],
+        time: getTime(minutes + 1),
+      },
+    ];
+
+    const getChange = (minutes: number, field: string, value: string): object => ({
+      event: 'stateChanged',
+      field,
+      time: getTime(minutes),
+      value,
+    });
+
+    // the journal of a run that began long ago
+    writeFileSync(
+      join(runDirectory, 'events.jsonl'),
+      getLines([
+        {agentSessionId: 'claude-session', event: 'runStarted', time: getTime(0)},
+        getChange(1, 'phase', 'F0'),
+        {event: 'devStandLine', text: 'starting: http://localhost', time: getTime(1)},
+        {event: 'devStandLine', text: 'ready: http://localhost', time: getTime(1.5)},
+        getChange(2, 'status', 'waitingForAnswer'),
+        getChange(5, 'status', 'running'),
+        getChange(6, 'phase', 'F7'),
+        {
+          agentSessionId: 'codex-session',
+          args: [aiRunId, '--env', 'A=1', 'fastLint', 'file.ts'],
+          command: 'script',
+          durationInMs: 2_000,
+          event: 'commandEnded',
+          exitCode: 1,
+          time: getTime(6.3),
+        },
+        ...getTestsRunEvents(1, 7, {
+          durationInMs: 9_000,
+          exitCode: 0,
+          isExplore: true,
+          status: 'passed',
+        }),
+        getChange(9, 'phase', 'F12'),
+        ...getTestsRunEvents(2, 10, {
+          durationInMs: 3_000,
+          exitCode: 2,
+          isExplore: false,
+          status: 'failed',
+        }),
+        ...getTestsRunEvents(3, 12, {
+          durationInMs: 1_000,
+          exitCode: 0,
+          isExplore: false,
+          status: 'passed',
+        }),
+        // the session was closed
+        {agentSessionId: 'claude-session', event: 'runContinued', time: getTime(20)},
+        getChange(21, 'phase', 'F13'),
+      ]),
+    );
+    mkdirSync(join(runDirectory, 'patches'), {recursive: true});
+    writeFileSync(
+      join(runDirectory, 'patches/01-F12.patch'),
+      'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1,2 @@\n-old\n+new\n+next\n',
+    );
+    run('state', aiRunId, 'set', 'status', 'finished');
+
+    const metricsText = readFileSync(join(runDirectory, 'metrics.md'), 'utf8');
+    const metrics = JSON.parse(
+      readFileSync(join(runDirectory, 'metrics.json'), 'utf8'),
+    ) as AnyMetrics;
+    const minuteInMs = 60_000;
+
+    await expect(
+      [
+        metrics['run']?.['isEnded'],
+        metrics['run']?.['startsCount'],
+        metrics['time']?.['waitingForHumanInMs'],
+        metrics['time']?.['pausesInMs'],
+        (metrics['time']?.['phases'] as readonly Readonly<Record<string, unknown>>[])
+          .slice(0, -1)
+          .map(({phase, workInMs}) => [phase, workInMs]),
+      ],
+      'metrics have the time of phases without waiting for a human and pauses',
+    ).eql([
+      true,
+      2,
+      3 * minuteInMs,
+      7 * minuteInMs,
+      [
+        ['start', minuteInMs],
+        ['F0', 2 * minuteInMs],
+        ['F7', 3 * minuteInMs],
+        ['F12', 5 * minuteInMs],
+      ],
+    ]);
+
+    const {runs: _runs, ...testsRuns} = metrics['testsRuns'] ?? {};
+
+    await expect(
+      [testsRuns, metrics['tests'], metrics['pages'], metrics['devStand']?.['timesToReadyInMs']],
+      'metrics have tests runs, tests, pages and the dev stand',
+    ).eql([
+      {
+        count: 3,
+        durationInMs: 13_000,
+        exploreCount: 1,
+        failedCount: 1,
+        maxFailedInRow: 1,
+        runsWithoutChangesCount: 2,
+      },
+      [
+        {
+          failedCount: 1,
+          lastStatus: 'passed',
+          maxDurationInMs: 3_000,
+          medianDurationInMs: 2_000,
+          runsCount: 2,
+          scenario: 'First',
+          testIdentifier: '1',
+          testPath,
+        },
+      ],
+      [
+        {
+          count: 3,
+          failedCount: 1,
+          firstDurationInMs: 9_000,
+          isByApplication: false,
+          maxDurationInMs: 9_000,
+          nextMedianDurationInMs: 2_000,
+          nextMedianRequestDurationInMs: 500,
+          page: 'MainPage',
+        },
+      ],
+      [minuteInMs / 2],
+    ]);
+
+    await expect(
+      [
+        (metrics['commands']?.['scripts'] as AnyMetrics)['fastLint'],
+        metrics['changes']?.['afterReviewStart'],
+        metrics['quality']?.['questionsCount'],
+      ],
+      'metrics have project scripts, changes of the code and signs of problems',
+    ).eql([
+      {count: 1, durationInMs: 2_000, failedCount: 1, maxDurationInMs: 2_000},
+      {addedLines: 2, files: 1, removedLines: 1},
+      1,
+    ]);
+
+    const agents = metrics['agents']?.['agents'] as readonly Readonly<Record<string, unknown>>[];
+
+    await expect(
+      [
+        agents.map((agent) => [
+          agent['role'],
+          agent['phase'],
+          agent['failedToolCallsCount'],
+          agent['deniedToolCallsCount'],
+          (agent['tokens'] as Readonly<Record<string, number>>)['output'],
+        ]),
+        metrics['agents']?.['reviewsCount'],
+        (metrics['agents']?.['byModel'] as AnyMetrics)['gpt'],
+        metrics['agents']?.['total'],
+      ],
+      'metrics have agents of Claude Code and Codex with their tokens, one answer of the model is counted once',
+    ).eql([
+      [
+        ['orchestrator', 'start', 2, 1, 30],
+        ['e2ed-ai-implementer', 'F7', 0, 0, 7],
+        ['e2ed-ai-reviewer', 'F12', 0, 0, 30],
+      ],
+      1,
+      {cacheRead: 60, cacheWrite: 0, input: 40, modelCalls: 1, output: 7},
+      {cacheRead: 75, cacheWrite: 0, input: 43, modelCalls: 4, output: 67},
+    ]);
+
+    await expect(
+      [
+        metricsText.startsWith(`# Metrics of the pipeline run ${aiRunId}\n`),
+        metricsText.includes('| F0 | 1 | 2m 0s | 0 | 0 | 10 | 0 |'),
+        metricsText.includes('Not calculated'),
+        readJournal(runDirectory).some(({data}) => String(data).startsWith('metrics')),
+      ],
+      'metrics.md has all sections',
+    ).eql([true, true, false, false]);
+  } finally {
+    removeAiProject(projectDirectory);
+  }
+};
+
+/* eslint-enable @typescript-eslint/no-magic-numbers */
+
+// eslint-disable-next-line max-lines-per-function, max-statements
+test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 90_000}, async () => {
   const projectDirectory = createAiProject();
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
 
@@ -1083,6 +1423,7 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 60_0
 
     await assertGitData();
     await assertTranscripts();
+    await assertMetrics();
 
     await expect(
       readJournal(start.runDirectory).some(({error: text}) =>

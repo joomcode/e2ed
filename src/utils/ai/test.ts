@@ -11,6 +11,7 @@ import {getProjectRelativePath} from './getProjectRelativePath';
 import {getTestArgs} from './getTestArgs';
 import {getTestFileGlobs} from './getTestFileGlobs';
 import {getTestsRunResult} from './getTestsRunResult';
+import {getChangesHash} from './git';
 import {addJournalEvent} from './journal';
 import {moveAiReports} from './moveAiReports';
 import {readAiState} from './readAiState';
@@ -69,6 +70,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
   );
 
   addJournalEvent(runDirectory, {
+    changesHash: getChangesHash(projectDirectory),
     env,
     event: 'testsRunStarted',
     isExplore,
@@ -89,7 +91,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
     testFileGlobs,
   }).finally(releaseTmpDirectory);
   const endedAt = new Date();
-  const {firstTestStartTimeInMs, lines, statusCounts, summary} = await getTestsRunResult({
+  const {firstTestStartTimeInMs, lines, statusCounts, summary, tests} = await getTestsRunResult({
     ...moveAiReports(projectDirectory, testsRunDirectory, startedAt),
     outputPath,
   });
@@ -114,6 +116,7 @@ export const test = async (args: readonly string[]): Promise<number> => {
       ...testsRun,
       event: 'testsRunEnded',
       summary,
+      tests,
       timeToFirstTestInMs:
         firstTestStartTimeInMs === undefined
           ? undefined

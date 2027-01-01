@@ -1,3 +1,4 @@
+import type {AiTestResult, AiTestsRun} from './aiTests';
 import type {Brand} from './brand';
 
 /**
@@ -28,6 +29,20 @@ export type AiJournalEventCommonFields = Readonly<{
  * Own data of event of the journal of AI pipeline run; the field `event` is the name of the event.
  */
 export type AiJournalEventData =
+  | Readonly<{
+      /**
+       * Hash of the contents of all files of the project changed relative to `HEAD` (absent, if there is no git):
+       * runs with the same hash are runs without changes of the code between them.
+       */
+      changesHash?: string | undefined;
+      env: Readonly<Record<string, string>>;
+      event: 'testsRunStarted';
+      isExplore: boolean;
+      number: number;
+      origin?: string | undefined;
+      stopBeforeStep?: string | undefined;
+      testFileGlobs: readonly string[];
+    }>
   | Readonly<{
       /**
        * What was not collected for the journal (like `result.patch` or `transcripts/<id of the agent session>`).
@@ -69,15 +84,6 @@ export type AiJournalEventData =
       endReason: string;
       event: 'journalProcessingFailed';
     }>
-  | Readonly<{
-      env: Readonly<Record<string, string>>;
-      event: 'testsRunStarted';
-      isExplore: boolean;
-      number: number;
-      origin?: string | undefined;
-      stopBeforeStep?: string | undefined;
-      testFileGlobs: readonly string[];
-    }>
   | Readonly<{args: readonly string[]; command: string; event: 'commandStarted'}>
   | Readonly<{event: 'devStandLine'; isError: boolean; text: string}>
   | Readonly<{event: 'journalProcessingRecovered'}>
@@ -88,6 +94,10 @@ export type AiJournalEventData =
          * Lines of the summary of the tests run: end reason, errors of tests, errors and warnings of the pack.
          */
         summary: readonly string[];
+        /**
+         * All test runs of the HTML report.
+         */
+        tests: readonly AiTestResult[];
         /**
          * Time from the start of e2ed to the start of the first test (absent, if there were no tests).
          */
@@ -143,21 +153,6 @@ export type AiStateManagedFields = Readonly<{
   specPath?: string | undefined;
   testsRuns: readonly AiTestsRun[];
   updatedAt: string;
-}>;
-
-/**
- * Data of one tests run (one e2ed run) of AI pipeline run.
- */
-export type AiTestsRun = Readonly<{
-  directory: string;
-  durationInMs: number;
-  endedAt: string;
-  exitCode: number | null;
-  isExplore: boolean;
-  number: number;
-  startedAt: string;
-  statusCounts: Readonly<Record<string, number>>;
-  testFileGlobs: readonly string[];
 }>;
 
 /**

@@ -9,4 +9,6 @@ export {printJournalProblem} from './printJournalProblem';
 /** @internal */
 export {readJournalEvents} from './readJournalEvents';
 /** @internal */
+export {writeDataNotCollectedOnce} from './writeDataNotCollectedOnce';
+/** @internal */
 export {writeJournalEvent} from './writeJournalEvent';

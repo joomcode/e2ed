@@ -45,6 +45,7 @@ Codex.
   - [Rights in Codex](#rights-in-codex)
   - [Run directory](#run-directory)
   - [Journal](#journal)
+  - [Metrics](#metrics)
   - [Data and privacy](#data-and-privacy)
   - [Connecting a project](#connecting-a-project)
   - [Customization](#customization)
@@ -709,6 +710,7 @@ All artifacts of a run are in `autotests/reports/ai/<aiRunId>/` (`aiRunId` is `Y
 - `patches/<number>-<phase>.patch`: the changes made during one phase only (since the end of the previous one), without
   the content of images: they show, for example, what was changed after the review. A phase without changes has no patch;
 - `patchesData/`: data of `git` that `e2ed` needs for the next patch (they are not needed to read the journal);
+- `metrics.json` and `metrics.md`: the metrics of the run (see [Metrics](#metrics));
 - `transcripts/<session>/`: the transcripts of the agent that worked on the run, compressed by gzip (see
   [Journal](#journal)): `main.jsonl.gz` and, in Claude Code, `subagents/` (the implementers and the reviewers) and
   `tool-results/` (big results of tools); `transcripts/collected.json` describes the collected files;
@@ -727,15 +729,15 @@ file `events.jsonl` in the run directory: one JSON object per line, append only.
 `event` (its name), `phase` (the phase of the pipeline, if it is set), `agentSessionId` (the session of Claude Code or
 Codex that ran the command, if any) and its own data:
 
-| Event                                                   | What it means                                                                                                                                                                                                                 |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runStarted`, `runContinued`                            | `e2ed-ai start`: a new run, or the continuation of an unfinished one                                                                                                                                                          |
-| `commandStarted`, `commandEnded`                        | each command `e2ed-ai` (except `start`) with its arguments; at the end, `exitCode`, `durationInMs` and `error`                                                                                                                |
-| `stateChanged`                                          | a change of one field of the state: `action`, `field`, `value` (for `append`, the added item), for `phase` and `status` also `previousValue`; `observations` are the notes of the orchestrator about the work of the pipeline |
-| `testsRunStarted`, `testsRunEnded`                      | one run of `e2ed`: test files, mode, variables; at the end, the result, the duration, the time to the start of the first test and the summary with errors                                                                     |
-| `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                       |
-| `dataNotCollected`                                      | a part of the data for the journal was not saved (`data`, `error`), for example a patch, when there is no `git`, or a transcript                                                                                              |
-| `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                         |
+| Event                                                   | What it means                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runStarted`, `runContinued`                            | `e2ed-ai start`: a new run, or the continuation of an unfinished one                                                                                                                                                                                          |
+| `commandStarted`, `commandEnded`                        | each command `e2ed-ai` (except `start`) with its arguments; at the end, `exitCode`, `durationInMs` and `error`                                                                                                                                                |
+| `stateChanged`                                          | a change of one field of the state: `action`, `field`, `value` (for `append`, the added item), for `phase` and `status` also `previousValue`; `observations` are the notes of the orchestrator about the work of the pipeline                                 |
+| `testsRunStarted`, `testsRunEnded`                      | one run of `e2ed`: test files, mode, variables; at the start, also the hash of the changed code; at the end, the result, the duration, the time to the start of the first test, the summary with errors and each test with its duration and openings of pages |
+| `devStandLine`                                          | a line `[devStand] …` of the dev stand (start, readiness, repair, stop)                                                                                                                                                                                       |
+| `dataNotCollected`                                      | a part of the data for the journal was not saved (`data`, `error`), for example a patch, when there is no `git`, or a transcript                                                                                                                              |
+| `journalProcessingFailed`, `journalProcessingRecovered` | the project script `processJournal.mjs` began to fail, or works again                                                                                                                                                                                         |
 
 The types `AiJournalEvent` (a line of `events.jsonl`) and `AiState` (the content of `state.json`) are exported from
 `e2ed/types`: for example, in the project script, `@type {import('e2ed/types').AiJournalEvent}`.
@@ -763,6 +765,31 @@ for it again. If the script fails and the pipeline cannot remove the cause (for 
 storage), it asks a human: at the start, before any work; at the end, together with the report. So the script must do all
 its work before it exits, exit with a nonzero code if a part of the work is not done, and say in its output what is
 wrong; what to do then is described in the project additions to the document `e2ed-ai`.
+
+### Metrics
+
+By the metrics you can compare runs of the pipeline and find where the time and the tokens go. `e2ed` calculates them
+itself, in the background, from the journal, the patches and the transcripts: at the start of a run, after each phase,
+change of the status and run of tests, and at the end. They are written to the run directory: `metrics.json` has all of
+them, `metrics.md` has the main ones in short tables, for reading. Until the run ends, they are not final
+(`run.isEnded`).
+
+| Section of `metrics.json` | What is in it                                                                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run`                     | the run, its spec and status, versions of `e2ed` and Playwright                                                                                                                               |
+| `time`                    | the total time and the time of each visit of each phase; waiting for answers of a human and pauses between sessions are counted separately from the work                                      |
+| `testsRuns`               | runs of `e2ed`: their number, mode, duration and results, failures in a row, runs without changes of the code since the previous one                                                          |
+| `tests`                   | each test: its scenario, last status, number of runs and failures, durations (not in explore mode)                                                                                            |
+| `pages`                   | openings of each page in tests, the slowest first: the first opening separately from the next ones, the time of the request itself, failures                                                  |
+| `devStand`                | starts of the dev stand, time to readiness, failed attempts, repairs, unexpected exits                                                                                                        |
+| `commands`                | calls of the commands `e2ed-ai` and of the project scripts: number, duration, failures                                                                                                        |
+| `changes`                 | files and lines changed in the whole run, in each phase and since the start of the review                                                                                                     |
+| `quality`                 | questions to a human, observations, rejected findings, excluded scenarios, data that was not collected                                                                                        |
+| `agents`                  | the orchestrator and each subagent: time, tokens, calls of tools (failed and not allowed), compactions of the context; tokens by roles, phases and models; the number of runs of the reviewer |
+
+`metrics.md` is written before the project script `processJournal.mjs` is run, so the script may add its own sections to
+the end of this file (it is called many times: it should replace its section, not add it again). For example, the time of
+compilation of pages is only in the log of the dev stand, and its format depends on the framework of the project.
 
 ### Data and privacy
 

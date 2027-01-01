@@ -11,10 +11,10 @@ export type {
   AiRunStatus,
   AiState,
   AiStateManagedFields,
-  AiTestsRun,
   ResponseInTimelineSource,
   ResponsesTimelineOptions,
 } from './ai';
+export type {AiTestsRun} from './aiTests';
 export type {
   ApiStatistics,
   PageName,

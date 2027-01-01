@@ -2,9 +2,10 @@ import {readFileSync} from 'node:fs';
 
 import {getFullTestRunsSummary} from './getFullTestRunsSummary';
 import {getPackProblemsLines} from './getPackProblemsLines';
+import {getTestResults} from './getTestResults';
 import {readHtmlReport} from './readHtmlReport';
 
-import type {LiteReport} from '../../types/internal';
+import type {AiTestResult, LiteReport} from '../../types/internal';
 
 type Options = Readonly<{
   liteReportPath: string | undefined;
@@ -27,6 +28,7 @@ type Return = Readonly<{
    * The same lines without the paths of the files.
    */
   summary: readonly string[];
+  tests: readonly AiTestResult[];
 }>;
 
 const outputTailLinesCount = 30;
@@ -82,6 +84,7 @@ export const getTestsRunResult = async ({
       lines: [...lines, ...files],
       statusCounts,
       summary: lines,
+      tests: [],
     };
   }
 
@@ -104,5 +107,6 @@ export const getTestsRunResult = async ({
     lines: [...lines, ...files],
     statusCounts,
     summary: lines,
+    tests: getTestResults(fullTestRuns),
   };
 };

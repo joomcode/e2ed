@@ -1,7 +1,7 @@
 import {join} from 'node:path';
 
 import {UNFINISHED_AI_RUN_STATUSES} from '../constants';
-import {readJournalEvents, writeJournalEvent} from '../journal';
+import {readJournalEvents, writeDataNotCollectedOnce} from '../journal';
 import {readAiState} from '../readAiState';
 
 import {readCollectedTranscripts, writeCollectedTranscripts} from './collectedTranscripts';
@@ -35,16 +35,11 @@ const getIsNeeded = (runDirectory: string, newEvents: readonly AiJournalEvent[])
  * Collects the transcripts of the agent sessions that work on AI pipeline run to the directory `transcripts` of the run:
  * after the events that end a part of the work, only for the sessions of the new events and only the changed files.
  * Never throws: if a transcript is not collected, this is written to the journal once.
+ * Returns `true`, if the new events end a part of the work (so the other data of the run should be updated too).
  * @internal
  */
-export const collectTranscripts = async (runDirectory: string): Promise<void> => {
+export const collectTranscripts = async (runDirectory: string): Promise<boolean> => {
   const events = readJournalEvents(runDirectory);
-
-  const reportOnce = (data: string, error: unknown): void => {
-    if (!events.some((event) => event.event === 'dataNotCollected' && event.data === data)) {
-      writeJournalEvent(runDirectory, {data, error: String(error), event: 'dataNotCollected'});
-    }
-  };
 
   try {
     const transcriptsDirectory = join(runDirectory, transcriptsDirectoryName);
@@ -53,7 +48,7 @@ export const collectTranscripts = async (runDirectory: string): Promise<void> =>
     const newEvents = events.slice(collected.eventsCount);
 
     if (!getIsNeeded(runDirectory, newEvents)) {
-      return;
+      return false;
     }
 
     const files: Record<string, CollectedTranscriptFile> = {...collected.files};
@@ -67,19 +62,22 @@ export const collectTranscripts = async (runDirectory: string): Promise<void> =>
         Object.assign(files, session.files);
         starts[sessionId] = session.start;
       } catch (error) {
-        reportOnce(`${transcriptsDirectoryName}/${sessionId}`, error);
+        writeDataNotCollectedOnce(runDirectory, `${transcriptsDirectoryName}/${sessionId}`, error);
       }
     }
 
     writeCollectedTranscripts(collectedPath, {eventsCount: events.length, files, starts});
 
     if (sessionIds.size === 0) {
-      reportOnce(
+      writeDataNotCollectedOnce(
+        runDirectory,
         transcriptsDirectoryName,
         'there is no identifier of the agent session in the environment of the commands',
       );
     }
   } catch (error) {
-    reportOnce(transcriptsDirectoryName, error);
+    writeDataNotCollectedOnce(runDirectory, transcriptsDirectoryName, error);
   }
+
+  return true;
 };

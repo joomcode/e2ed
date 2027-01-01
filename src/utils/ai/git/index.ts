@@ -1,6 +1,8 @@
 /** @internal */
 export {getChangedFiles} from './getChangedFiles';
 /** @internal */
+export {getChangesHash} from './getChangesHash';
+/** @internal */
 export {getIsInHistory} from './getIsInHistory';
 /** @internal */
 export {getRepositoryDirectory} from './getRepositoryDirectory';
