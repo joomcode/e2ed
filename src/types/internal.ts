@@ -90,6 +90,7 @@ export type {ConsoleMessage, ConsoleMessageType} from './console';
 export type {UtcTimeInMs} from './date';
 export type {DeepMutable, DeepPartial, DeepReadonly, DeepRequired} from './deep';
 export type {
+  DevStandLogLine,
   DevStandOptions,
   DevStandReadinessCheck,
   DevStandRepair,

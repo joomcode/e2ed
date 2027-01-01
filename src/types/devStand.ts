@@ -20,6 +20,28 @@ export type DevStandInfo = Readonly<{
 }>;
 
 /**
+ * Line of the output of the server of the dev stand (`getDevStandLog` from `e2ed/utils/ai/devStand`).
+ */
+export type DevStandLogLine = Readonly<{
+  /**
+   * `true`, if the line was written during a tests run (`e2ed-ai test`) of AI pipeline run.
+   */
+  isInTestsRun: boolean;
+  /**
+   * Number of the start of the server in the log (from 1): it changes when the server is started again.
+   */
+  serverStart: number;
+  /**
+   * Text of the line as the server printed it, but without colors.
+   */
+  text: string;
+  /**
+   * Time of the line (ISO, UTC).
+   */
+  time: string;
+}>;
+
+/**
  * Options of the dev stand of AI pipeline (`runDevStand` from `e2ed/utils/ai/devStand`).
  */
 export type DevStandOptions = Readonly<{

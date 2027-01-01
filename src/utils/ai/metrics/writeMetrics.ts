@@ -5,6 +5,7 @@ import {UNFINISHED_AI_RUN_STATUSES} from '../constants';
 import {readJournalEvents, writeDataNotCollectedOnce} from '../journal';
 import {readAiState} from '../readAiState';
 
+import {METRICS_TEXT_FILE_NAME} from './constants';
 import {getAgentsMetrics} from './getAgentsMetrics';
 import {getChangesMetrics} from './getChangesMetrics';
 import {getCommandsMetrics} from './getCommandsMetrics';
@@ -76,7 +77,7 @@ export const writeMetrics = (runDirectory: string): void => {
     });
 
     writeFileSync(join(runDirectory, 'metrics.json'), `${JSON.stringify(metrics, null, 2)}\n`);
-    writeFileSync(join(runDirectory, 'metrics.md'), getMetricsText(metrics));
+    writeFileSync(join(runDirectory, METRICS_TEXT_FILE_NAME), getMetricsText(metrics));
   } catch (error) {
     writeDataNotCollectedOnce(runDirectory, 'metrics.json', error);
   }

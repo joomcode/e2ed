@@ -17,6 +17,12 @@ export const DEV_STAND_INFO_FILE_NAME = 'devStand.json';
 export const DEV_STAND_PREFIX = '[devStand]';
 
 /**
+ * Start of the own line of the dev stand in its log about a start of the server.
+ * @internal
+ */
+export const SERVER_START_TEXT = 'starting the server';
+
+/**
  * Minimal status of response with server error.
  * @internal
  */

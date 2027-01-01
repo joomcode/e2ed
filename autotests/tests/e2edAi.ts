@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, dirname, join} from 'node:path';
+import {basename, dirname, join, relative} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 
 import {test} from 'autotests';
@@ -841,6 +841,63 @@ const assertMetrics = async (): Promise<void> => {
       ],
       'metrics.md has all sections',
     ).eql([true, true, false, false]);
+
+    const logPath = join(runDirectory, 'devStand.log');
+
+    writeFileSync(
+      join(runDirectory, 'devStand.json'),
+      JSON.stringify({logPath: relative(projectDirectory, logPath)}),
+    );
+    writeFileSync(
+      logPath,
+      [
+        `[devStand] ${getTime(-2)} starting the server (attempt 1): node server.js`,
+        `${getTime(-1)} before the run`,
+        `${getTime(1)} \u001B[32m○\u001B[39m Compiling /main ...`,
+        'output of repair',
+        `${getTime(7.5)}  GET /main 200`,
+        `[devStand] ${getTime(8.5)} starting the server (attempt 1): node server.js`,
+        `${getTime(8.6)} between tests runs`,
+        `${getTime(10.5)} in the next tests run`,
+        '',
+      ].join('\n'),
+    );
+
+    const projectScript = `import {getDevStandLog} from 'e2ed/utils/ai/devStand';
+import {setMetricsSection} from 'e2ed/utils/ai/metrics';
+
+const [, aiRunId, otherRunId] = process.argv;
+
+for (const text of ['old', '| A |\\n| --- |', 'new']) {
+  setMetricsSection({aiRunId, text, title: text === 'new' ? 'First' : 'Second'});
+  setMetricsSection({aiRunId, text, title: 'First'});
+}
+
+console.log(JSON.stringify([getDevStandLog(aiRunId), getDevStandLog(otherRunId)]));
+`;
+    const otherRun = JSON.parse(run('start')) as Readonly<{aiRunId: string}>;
+    const {stdout} = runNode(projectDirectory, [
+      ...['--input-type=module', '--eval', projectScript],
+      ...['--', aiRunId, otherRun.aiRunId],
+    ]);
+
+    await expect(
+      JSON.parse(stdout),
+      'getDevStandLog gives lines of the server since the start of the run, and nothing without the dev stand',
+    ).eql([
+      [
+        {isInTestsRun: false, serverStart: 1, text: '○ Compiling /main ...', time: getTime(1)},
+        {isInTestsRun: true, serverStart: 1, text: ' GET /main 200', time: getTime(7.5)},
+        {isInTestsRun: false, serverStart: 2, text: 'between tests runs', time: getTime(8.6)},
+        {isInTestsRun: true, serverStart: 2, text: 'in the next tests run', time: getTime(10.5)},
+      ],
+      [],
+    ]);
+
+    await expect(
+      readFileSync(join(runDirectory, 'metrics.md'), 'utf8'),
+      'setMetricsSection adds sections to the end of metrics.md and replaces the sections with the same titles',
+    ).eql(`${metricsText}\n## Second\n\n| A |\n| --- |\n\n## First\n\nnew\n`);
   } finally {
     removeAiProject(projectDirectory);
   }
