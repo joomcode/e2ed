@@ -472,11 +472,12 @@ Dispatch the reviewer. Its brief contains:
 
 Act on every finding: implement `missing` and `partial`, remove `extra` that is not a guard assertion, reorder
 `reordered`, move `low-level` code into page objects, replace or move `playwright-api` calls, extract the
-`extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code, fix `mock-body` mocks,
-remove `added-screenshot` checks, revert a `shared-change` change or turn it into an addition, and narrow or remove an
-`option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`, the test run (F11) and
-a full review again, until the review comes back with no findings at all (except the rejected ones). Never replace the
-review with your own reading of the diff.
+`extract-to-page-object` sequences and the `extract-to-constant` values, move `misplaced` code, fix the cause of
+`unstable` code (wait for a state of the page by a retried check, never by a pause or a longer timeout), fix `mock-body`
+mocks, remove `added-screenshot` checks, revert a `shared-change` change or turn it into an addition, and narrow or
+remove an `option-scope` option (an implementer for code, you only for trivial fixes). Then `fastLint.mjs`, the test run
+(F11) and a full review again, until the review comes back with no findings at all (except the rejected ones). Never
+replace the review with your own reading of the diff.
 
 **Rejecting a finding.** By default a finding is right: check it in the code, find a reasonable way to take it into
 account and fix the code. Reject a finding only with hard evidence (a line of the spec, of the code or of these
