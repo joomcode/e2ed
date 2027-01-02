@@ -3,15 +3,55 @@
 export type {ClearContext, GetContext, GetWithDefaultValueContext, SetContext} from '../useContext';
 export type {Trigger, WithStabilizationInterval} from './actions';
 export type {
+  AiJournalEvent,
+  AiJournalEventCommonFields,
+  AiJournalEventData,
   AiRunId,
   AiRunStatus,
   AiState,
   AiStateManagedFields,
-  AiTestsRun,
-  ResponseInTimeline,
   ResponseInTimelineSource,
   ResponsesTimelineOptions,
 } from './ai';
+/** @internal */
+export type {AiJournalProcessingResult, ResponseInTimeline} from './ai';
+/** @internal */
+export type {
+  AiAgentMetrics,
+  AiAgentsMetrics,
+  AiModelCall,
+  AiRoleMetrics,
+  AiTokens,
+  AiTranscriptData,
+} from './aiAgentsMetrics';
+/** @internal */
+export type {
+  AiChangesMetrics,
+  AiCommandMetrics,
+  AiCommandsMetrics,
+  AiDevStandMetrics,
+  AiPageMetrics,
+  AiPatchMetrics,
+  AiPhaseVisit,
+  AiQualityMetrics,
+  AiRunDescription,
+  AiRunMetrics,
+  AiTestMetrics,
+  AiTestsRunMetrics,
+  AiTestsRunsMetrics,
+  AiTimeMetrics,
+} from './aiMetrics';
+/** @internal */
+export type {AiRunEnvironment, AiRunGitEnvironment} from './aiRunEnvironment';
+export type {AiTestPageOpening, AiTestResult, AiTestsRun} from './aiTests';
+/** @internal */
+export type {
+  CollectedTranscriptFile,
+  CollectedTranscripts,
+  TranscriptFile,
+  TranscriptRecord,
+  TranscriptStart,
+} from './aiTranscripts';
 export type {
   ApiStatistics,
   PageName,
@@ -50,6 +90,7 @@ export type {ConsoleMessage, ConsoleMessageType} from './console';
 export type {UtcTimeInMs} from './date';
 export type {DeepMutable, DeepPartial, DeepReadonly, DeepRequired} from './deep';
 export type {
+  DevStandLogLine,
   DevStandOptions,
   DevStandReadinessCheck,
   DevStandRepair,

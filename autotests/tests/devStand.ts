@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 
-import {existsSync, readFileSync, rmSync} from 'node:fs';
+import {copyFileSync, existsSync, readFileSync, rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {join} from 'node:path';
 
@@ -10,6 +10,8 @@ import {
   createDevStandProject,
   getFreePort,
   readDevStandLog,
+  readJournal,
+  removeAiProject,
   runAi,
   startDevStand,
 } from 'autotests/utils';
@@ -20,6 +22,7 @@ const hangTimeoutInMs = 1_500;
 const leftOverStopTimeoutInMs = 15_000;
 const parentCheckTimeoutInMs = 7_000;
 const repairDelayInMs = 1_500;
+const scriptEventsCount = 5;
 const stopLineTimeoutInMs = 1_000;
 const stopTimeoutInMs = 500;
 
@@ -174,6 +177,18 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
       'not answered',
     ]);
 
+    const stoppedInfo = JSON.parse(
+      readFileSync(
+        join(projectDirectory, 'autotests/reports/ai', secondRunId, 'devStand.json'),
+        'utf8',
+      ),
+    ) as Readonly<Record<string, unknown>>;
+
+    await expect(
+      ['pid' in stoppedInfo, 'serverPid' in stoppedInfo, stoppedInfo['url']],
+      'devStand.json of the stopped dev stand has no pids',
+    ).eql([false, false, `http://localhost:${port}`]);
+
     const otherServer = createServer().listen(port);
     const blocked = start();
     const blockedExitCode = await blocked.exitCode;
@@ -298,11 +313,65 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
     const answerAfterParent = await getAnswer(port);
 
     await expect(answerAfterParent, 'server is stopped after the parent').eql('not answered');
+
+    const scriptsDirectory = join(projectDirectory, 'autotests/scripts');
+
+    copyFileSync(join(projectDirectory, 'stand.mjs'), join(scriptsDirectory, 'stand.mjs'));
+
+    const scriptStand = start({}, [
+      ...[
+        '-e',
+        "require('e2ed/bin/ai')",
+        '--',
+        'script',
+        aiRunId,
+        '--env',
+        'DESCRIPTION=by script',
+      ],
+      'stand',
+    ]);
+    const isScriptStandReady = await scriptStand.waitForOutput(
+      `[devStand] ready: http://localhost:${port} (by script)`,
+    );
+
+    await expect(isScriptStandReady, 'dev stand started by e2ed-ai script is ready').ok();
+
+    const {pid: standPid} = JSON.parse(
+      readFileSync(
+        join(projectDirectory, 'autotests/reports/ai', aiRunId, 'devStand.json'),
+        'utf8',
+      ),
+    ) as Readonly<{pid: number}>;
+
+    // both the script and the command get the signal, as from a terminal, so the script gets it twice
+    process.kill(standPid, 'SIGTERM');
+    scriptStand.child.kill('SIGTERM');
+
+    const scriptStandExitCode = await scriptStand.exitCode;
+    const answerAfterScript = await getAnswer(port);
+
+    await expect(
+      [scriptStandExitCode, answerAfterScript],
+      'dev stand started by e2ed-ai script stops its server by repeated signals',
+    ).eql([0, 'not answered']);
+
+    await expect(
+      readJournal(join(projectDirectory, 'autotests/reports/ai', aiRunId))
+        .slice(-scriptEventsCount)
+        .map(({event, exitCode, text}) => [event, text ?? exitCode]),
+      'journal has lines of the dev stand and the command that started it',
+    ).eql([
+      ['commandStarted', undefined],
+      ['devStandLine', `starting: http://localhost:${port} (by script); log: ${logPath}`],
+      ['devStandLine', `ready: http://localhost:${port} (by script)`],
+      ['devStandLine', 'stopping: got SIGTERM'],
+      ['commandEnded', 0],
+    ]);
   } finally {
     for (const stand of stands) {
       stand.child.kill('SIGKILL');
     }
 
-    rmSync(projectDirectory, {force: true, recursive: true});
+    removeAiProject(projectDirectory);
   }
 });

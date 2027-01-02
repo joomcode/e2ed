@@ -26,3 +26,25 @@ export const readDevStandInfo = (runDirectory: string): DevStandInfo | undefined
 export const writeDevStandInfo = (runDirectory: string, info: DevStandInfo): void => {
   writeFileSync(join(runDirectory, DEV_STAND_INFO_FILE_NAME), `${JSON.stringify(info, null, 2)}\n`);
 };
+
+/**
+ * Removes the identifiers of the processes of the stopped dev stand from its `devStand.json`
+ * (the system may give them to other programs later); the other data is needed after the stop too.
+ * Does nothing, if the file describes another dev stand.
+ * @internal
+ */
+export const removeDevStandPids = (runDirectory: string): void => {
+  const info = readDevStandInfo(runDirectory);
+
+  if (info?.pid !== process.pid) {
+    return;
+  }
+
+  const {pid: _pid, serverPid: _serverPid, ...infoWithoutPids} = info;
+
+  try {
+    writeDevStandInfo(runDirectory, infoWithoutPids);
+  } catch {
+    // the directory of the run may be removed
+  }
+};

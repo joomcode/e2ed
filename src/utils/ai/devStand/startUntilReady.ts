@@ -48,7 +48,7 @@ export const startUntilReady = async (
       return undefined;
     }
 
-    printLine(`attempt ${attempt} failed: ${reason}`, true);
+    printLine(state, `attempt ${attempt} failed: ${reason}`, true);
     writeLineToLog(state.logPath, `attempt ${attempt} failed: ${reason}`);
 
     await stopProcess(server.child);

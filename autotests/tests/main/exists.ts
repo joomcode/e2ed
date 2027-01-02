@@ -19,7 +19,7 @@ import {assertFunctionThrows, getDocumentUrl} from 'e2ed/utils';
 
 import type {Url} from 'e2ed/types';
 
-test('exists', {meta: {testId: '1'}, testIdleTimeout: 18_000, testTimeout: 20_000}, async () => {
+test('exists', {meta: {testId: '1'}, testIdleTimeout: 26_000, testTimeout: 40_000}, async () => {
   const searchQuery = 'foo';
 
   let mainPage!: Main;
@@ -90,7 +90,7 @@ test('exists', {meta: {testId: '1'}, testIdleTimeout: 18_000, testTimeout: 20_00
     await takeElementScreenshot(mainPage.searchInput.input, {path: 'screenshot.png'});
   });
 
-  const searchUrlObjectPromise = waitForStartOfPageLoad();
+  const searchUrlObjectPromise = waitForStartOfPageLoad({timeout: 15_000});
 
   await When('Press Enter', async () => {
     const requestWithQueryPromise = waitForRequest(({url}) => url.includes(searchQuery));

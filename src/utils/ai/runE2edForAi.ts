@@ -12,6 +12,10 @@ type Options = Readonly<{
   origin: string | undefined;
   outputPath: string;
   projectDirectory: string;
+  /**
+   * Signal, by which the run is stopped softly (with its reports), because nobody needs it any more.
+   */
+  signal: AbortSignal;
   stopBeforeStep: string | undefined;
   testFileGlobs: readonly string[];
 }>;
@@ -32,6 +36,7 @@ export const runE2edForAi = ({
   origin,
   outputPath,
   projectDirectory,
+  signal: abortSignal,
   stopBeforeStep,
   testFileGlobs,
 }: Options): Promise<number | null> => {
@@ -90,6 +95,8 @@ export const runE2edForAi = ({
   for (const signal of signals) {
     process.on(signal, forwardSignal);
   }
+
+  abortSignal.addEventListener('abort', () => forwardSignal('SIGTERM'), {once: true});
 
   return new Promise((resolve, reject) => {
     e2edProcess.on('error', reject);

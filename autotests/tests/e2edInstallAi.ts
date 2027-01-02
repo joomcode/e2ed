@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -14,18 +14,62 @@ const pointers = {
   'skills/e2ed-locators/SKILL.md': 'locators',
 } as const;
 
-const claudeConfigDirectoryVariableName = 'CLAUDE_CONFIG_DIR';
+const codexAgentRegExp =
+  /^name = "(?<name>[^"]+)"\ndescription = "(?<description>[^"]+)"\ndeveloper_instructions = '{3}\n(?<instructions>[^]*)'{3}\n$/;
 
 const commandRegExp =
   /^cd "<directory of the [a-z ]+>" && (node -e "require\('e2ed\/bin\/ai'\)" -- doc [\da-z-]+)$/m;
 
+const claudeDirectoryName = 'claude-config';
+const codexDirectoryName = 'codex-config';
+
+/**
+ * Get environment variables for installation only to subdirectories of the specified home directory
+ * (without them, the test would change the real home directory).
+ */
+const getInstallEnv = (homeDirectory: string): Readonly<Record<string, string>> =>
+  Object.fromEntries([
+    ['CLAUDE_CONFIG_DIR', join(homeDirectory, claudeDirectoryName)],
+    ['CODEX_HOME', join(homeDirectory, codexDirectoryName)],
+    ['HOME', homeDirectory],
+    ['USERPROFILE', homeDirectory],
+  ]);
+
+/**
+ * Checks that the pointer for Codex has the same content as the pointer for Claude Code.
+ */
+const assertCodexPointer = async (
+  homeDirectory: string,
+  file: string,
+  claudeText: string,
+): Promise<void> => {
+  if (file.startsWith('skills/')) {
+    await expect(
+      readFileSync(join(homeDirectory, '.agents', file), 'utf8'),
+      `skill ${file} for Codex is the same as for Claude Code`,
+    ).eql(claudeText);
+
+    return;
+  }
+
+  const codexFile = file.replace(/md$/, 'toml');
+  const codexText = readFileSync(join(homeDirectory, codexDirectoryName, codexFile), 'utf8');
+  const {description, instructions, name} = codexAgentRegExp.exec(codexText)?.groups ?? {};
+
+  await expect(
+    `---\nname: ${name}\ndescription: ${description}\n---\n${instructions}`,
+    `agent ${codexFile} for Codex has the same name, description and instructions as for Claude Code`,
+  ).eql(claudeText);
+};
+
 test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}}, async () => {
-  const configDirectory = mkdtempSync(join(tmpdir(), 'e2ed-install-ai-'));
+  const homeDirectory = mkdtempSync(join(tmpdir(), 'e2ed-install-ai-'));
+  const claudeDirectory = join(homeDirectory, claudeDirectoryName);
   const projectDirectory = createAiProject();
   const specDirectory = join(projectDirectory, 'autotests/specs/feature');
   const install = (...args: readonly string[]): ReturnType<typeof runNode> =>
     runNode(projectDirectory, [join(e2edDirectory, 'bin', 'installAi.js'), ...args], {
-      env: {[claudeConfigDirectoryVariableName]: configDirectory},
+      env: getInstallEnv(homeDirectory),
     });
 
   try {
@@ -38,7 +82,7 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
         help.stdout.startsWith('e2ed-install-ai: installs AI pipeline'),
         unknownArguments.exitCode,
         unknownArguments.stderr.includes('nothing is installed'),
-        readdirSync(configDirectory),
+        readdirSync(homeDirectory),
       ],
       'e2ed-install-ai prints help and rejects unknown arguments without installation',
     ).eql([0, true, 1, true, []]);
@@ -48,15 +92,17 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
     await expect(
       firstInstall.exitCode === 0 &&
         firstInstall.stdout.includes('There was no previous installation.'),
-      'e2ed-install-ai installs pointers to CLAUDE_CONFIG_DIR',
+      'e2ed-install-ai installs pointers',
     ).ok();
 
     for (const [file, documentName] of Object.entries(pointers)) {
-      const text = readFileSync(join(configDirectory, file), 'utf8');
+      const text = readFileSync(join(claudeDirectory, file), 'utf8');
 
-      await expect(text, `pointer ${file} is copied from e2ed`).eql(
+      await expect(text, `pointer ${file} is copied from e2ed for Claude Code`).eql(
         readFileSync(join(e2edDirectory, 'ai', 'install', file), 'utf8'),
       );
+
+      await assertCodexPointer(homeDirectory, file, text);
 
       const command = commandRegExp.exec(text)?.[1];
 
@@ -77,13 +123,17 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
     }
 
     const installInfo = JSON.parse(
-      readFileSync(join(configDirectory, 'skills/e2ed-ai/install.json'), 'utf8'),
+      readFileSync(join(claudeDirectory, 'skills/e2ed-ai/install.json'), 'utf8'),
     ) as Readonly<{files: readonly string[]; projectDirectory: string}>;
 
     await expect(
-      [installInfo.projectDirectory, installInfo.files.length],
-      'e2ed-install-ai writes information about installation',
-    ).eql([projectDirectory, Object.keys(pointers).length]);
+      [
+        installInfo.projectDirectory,
+        installInfo.files.length,
+        installInfo.files.filter((file) => !existsSync(file)),
+      ],
+      'e2ed-install-ai writes information about installation with paths of all files for both',
+    ).eql([projectDirectory, 2 * Object.keys(pointers).length, []]);
 
     const secondInstall = install();
 
@@ -94,7 +144,7 @@ test('e2ed-install-ai installs pointers of AI pipeline', {meta: {testId: '52'}},
       'repeated e2ed-install-ai overwrites installation and prints previous one',
     ).ok();
   } finally {
-    rmSync(configDirectory, {force: true, recursive: true});
+    rmSync(homeDirectory, {force: true, recursive: true});
     rmSync(projectDirectory, {force: true, recursive: true});
   }
 });

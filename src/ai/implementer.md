@@ -9,8 +9,9 @@ inline.
 The plan already exists. Your job is to turn the brief into code that compiles, passes the checks and follows the
 project conventions, not to reconsider the plan.
 
-All commands below are run from the project directory: the second line of your brief. Paths are relative to it. Only
-the command that printed this document was run from the directory of the spec.
+All commands below are run from the project directory: the second line of your brief. Paths are relative to it. Only the
+command that printed this document was run from the directory of the spec. The third line of your brief is `aiRunId`,
+the identifier of the pipeline run: the project scripts are run with it.
 
 ## Before you write
 
@@ -60,10 +61,11 @@ These are the ones that break the run rather than just reading badly:
 - **Playwright directly only when e2ed cannot** (document `code-rules`, "Playwright API"):
   `selector.getPlaywrightLocator()` or `getPlaywrightPage()`, never in a test, only in a page object or an action.
   Report every such place in `notes`: where, which Playwright method, and what e2ed lacked.
-- **No selector building in a test.** No `locator`, `findByTestId` or `filterByLocatorParameter` in `tests/**`, and
-  no imports from `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` there (`code-rules`, "Where code
-  goes"). A test reads like its scenario: each step is one or a few named calls of page objects, entity helpers and
-  actions (including `navigateToPage` and the actions and mocks of the project), never low-level UI work inline.
+- **No selector building in a test.** No `locator`, `findByTestId` or `filterByLocatorParameter` in `tests/**`, and no
+  imports from `api`, `selectors`, `context`, `hooks`, `configurator` or `packs` there (`code-rules`, "Where code
+  goes"). A test reads like its scenario: each step is named calls (how many: `code-rules`, "Step components") of page
+  objects, entity helpers and actions (including `navigateToPage` and the actions and mocks of the project), never
+  low-level UI work inline.
 - **Locator changes in application code are locator-only diffs**: add `testId` props, spread `{...locator(…)}`, add
   the import. Nothing else in the component changes.
 - **Assert the exact expected values** that the brief states. Never soften a check to make something pass: fix the
@@ -77,11 +79,14 @@ These are the ones that break the run rather than just reading badly:
 Run the fast checks of the project for the files you created or changed:
 
 ```sh
-node autotests/scripts/fastLint.mjs <changed files...>
+node -e "require('e2ed/bin/ai')" -- script <aiRunId> fastLint <changed files...>
 ```
 
-Fix what it reports about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the e2ed
-tests: the orchestrator owns test runs. Do not run `fullLint.mjs` or other full checks: the orchestrator runs them
+A line `[journal] …` in the output of a command `e2ed-ai` is not about your work: it is for the orchestrator. Do not
+investigate or fix it; whether a check passed is shown by the output of the check itself and by the exit code.
+
+Fix what the checks report about your own files. Do not fix unrelated pre-existing errors: report them. Do not run the
+e2ed tests: the orchestrator owns test runs. Do not run `fullLint.mjs` or other full checks: the orchestrator runs them
 once at the end.
 
 Before returning, look at the diff of every test file you changed and make sure that the test name, the test

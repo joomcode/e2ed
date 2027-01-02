@@ -4,13 +4,15 @@ A test run in explore mode keeps its browser open, so you can work with the page
 user, test data, configuration, browser state and mocks. No reading of source and no plain browser give these facts. Use
 it to see how the application behaves in the state that a test creates, to find locators, to investigate a failure. This
 document is for any agent; what only the AI pipeline does is in the last section. You are in the pipeline only if you
-follow its playbook (the document `e2ed-ai`, the skill `/e2ed-ai`); otherwise skip that section. All commands are run
+follow its playbook (the document `e2ed-ai`, the skill `e2ed-ai`); otherwise skip that section. All commands are run
 from the project directory. A run of `e2ed-ai` (`aiRunId`), the stand and the ways to run tests are in the document
 `test-runs`.
 
 ## How it works
 
-1. Run the tests in explore mode, in the background (the command waits until the run ends):
+1. Run the tests in explore mode, in the background (the command waits until the run ends). Use the background mode of
+   your tool that runs commands, not `&` or `nohup`: when the process that started the command is gone (the session is
+   closed), the run is stopped:
 
    ```sh
    node -e "require('e2ed/bin/ai')" -- test <aiRunId> --explore <test files...>
@@ -74,8 +76,8 @@ The test runs as usual up to the step and stops before it: the step and everythi
 browser stays open on this state.
 
 - The name of the step is its text without the keyword (`Given`, `When`, …), copied from the spec or the test. Put it in
-  single quotes and omit the single quotes inside it, escape nothing: names are compared without quotes of any kind
-  and backslashes, and with single spaces instead of any spaces; the case of letters matters.
+  single quotes and omit all quotes inside it, single and double, escape nothing: names are compared without quotes of
+  any kind and backslashes, and with single spaces instead of any spaces; the case of letters matters.
 - It may be a step of the scenario or any step inside it, as they are named in the HTML report (a step of a page object,
   an action like a click). The test stops before the first step with this name.
 - If the step that you need is not the first one with its name, stop before the nearest previous step with a unique name
@@ -94,10 +96,11 @@ state of the test: do not change data or settings beyond what the steps do.
 
 ## In the AI pipeline
 
-In phase F7 you go through the action parts of the tests by hand, in the very browsers of the tests. No agent but you
-sees the running application, so exploring is done once per run, before the inventory of the action parts: run all tests
-of the feature in explore mode, go through the action part of each test step by step, as the spec describes it, and
-write down what you see. A test whose setup part failed is not explored: fix the setup part and run again.
+At stage 2 of phase F7 (playbook), when the setup parts of all tests pass, you go through the action parts of the tests
+by hand, in the very browsers of the tests. No agent but you sees the running application, so all facts for the action
+parts are collected here: take the tests one by one, go through the action part of each test step by step, as the spec
+describes it, and write down what you see. Each test is explored once. What to do with a test that failed at this stage:
+the playbook, F7.
 
 If the browser of a test is not published again in its own explore run (a run of the budget, like any other), go on
 without exploring it: take what its action part needs from the exploration of the other tests and from the code, and
@@ -112,15 +115,17 @@ For each test, in `explore-<test file name>.md` in the run directory (and append
   locator candidate: which component renders the element);
 - texts, values and states the assertions of the spec need (enabled, selected, visible, empty states, errors);
 - the requests the actions send and their responses, when a step depends on the backend;
+- the facts that the inventory of phase F2 left to check (`inventory-setup.md`, "Runtime facts to verify"): for each one
+  about this test, whether it is true;
 - anything that differs from the spec or from the inventory of phase F2, and anything surprising.
 
 Write down only what you observed, and how; mark inferences as inferences.
 
 ### Gate
 
-If the page is not the one the spec describes, or the feature does not exist at all, it is a catastrophic problem of
-the scenario: stop, report what you observed and ask a human. A small difference (another text, an extra element) is
-a fact for the inventory, not a question.
+If the page is not the one the spec describes, or the feature does not exist at all, it is a catastrophic problem of the
+scenario: stop and ask (playbook, "Questions to a human"), with what you observed. A small difference (another text, an
+extra element) is a fact for the inventory, not a question.
 
 ### Pages that exploring cannot reach
 

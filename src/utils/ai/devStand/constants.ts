@@ -17,6 +17,12 @@ export const DEV_STAND_INFO_FILE_NAME = 'devStand.json';
 export const DEV_STAND_PREFIX = '[devStand]';
 
 /**
+ * Start of the own line of the dev stand in its log about a start of the server.
+ * @internal
+ */
+export const SERVER_START_TEXT = 'starting the server';
+
+/**
  * Minimal status of response with server error.
  * @internal
  */
@@ -27,12 +33,6 @@ export const SERVER_ERROR_STATUS = 500;
  * @internal
  */
 export const DEFAULT_CHECK_INTERVAL_IN_MS = 500;
-
-/**
- * Interval between checks that the parent process (the agent session that started the dev stand) is alive.
- * @internal
- */
-export const PARENT_CHECK_INTERVAL_IN_MS = 5_000;
 
 /**
  * Timeout of the release of the ports after the stop of a left over dev stand.

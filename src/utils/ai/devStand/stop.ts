@@ -19,7 +19,7 @@ export const stop = async (state: DevStandState, reason: string): Promise<void> 
 
   const line = `stopping: ${reason}${state.repairCommand === undefined ? '' : '; waiting for the repair to finish'}`;
 
-  printLine(line);
+  printLine(state, line);
   writeLineToLog(state.logPath, line);
 
   try {

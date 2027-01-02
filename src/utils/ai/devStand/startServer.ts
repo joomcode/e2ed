@@ -1,5 +1,6 @@
 import {spawn} from 'node:child_process';
 
+import {SERVER_START_TEXT} from './constants';
 import {writeDevStandInfo} from './devStandInfo';
 import {pipeToLog} from './pipeToLog';
 import {writeLineToLog} from './writeToLog';
@@ -21,7 +22,7 @@ export const startServer = (
 
   writeLineToLog(
     state.logPath,
-    `starting the server (attempt ${attempt}): ${[command, ...args].join(' ')}`,
+    `${SERVER_START_TEXT} (attempt ${attempt}): ${[command, ...args].join(' ')}`,
   );
 
   const child = spawn(command, args, {

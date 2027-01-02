@@ -1,4 +1,108 @@
+import type {AiTestResult, AiTestsRun} from './aiTests';
 import type {Brand} from './brand';
+
+/**
+ * Event of the journal of AI pipeline run: a line of the file `events.jsonl` in the directory of the run
+ * (fields with value `undefined` are absent in the file).
+ */
+export type AiJournalEvent = AiJournalEventCommonFields & AiJournalEventData;
+
+/**
+ * Common fields of all events of the journal of AI pipeline run.
+ */
+export type AiJournalEventCommonFields = Readonly<{
+  /**
+   * Identifier of the agent session (of Claude Code or Codex) that ran the command, if it is known.
+   */
+  agentSessionId?: string | undefined;
+  /**
+   * Current phase of the pipeline (like `F5`), if it is set.
+   */
+  phase?: string | undefined;
+  /**
+   * Time of the event (ISO, UTC).
+   */
+  time: string;
+}>;
+
+/**
+ * Own data of event of the journal of AI pipeline run; the field `event` is the name of the event.
+ */
+export type AiJournalEventData =
+  | Readonly<{
+      /**
+       * Hash of the contents of all files of the project changed relative to `HEAD` (absent, if there is no git):
+       * runs with the same hash are runs without changes of the code between them.
+       */
+      changesHash?: string | undefined;
+      env: Readonly<Record<string, string>>;
+      event: 'testsRunStarted';
+      isExplore: boolean;
+      number: number;
+      origin?: string | undefined;
+      stopBeforeStep?: string | undefined;
+      testFileGlobs: readonly string[];
+    }>
+  | Readonly<{
+      /**
+       * What was not collected for the journal (like `result.patch` or `transcripts/<id of the agent session>`).
+       */
+      data: string;
+      error: string;
+      event: 'dataNotCollected';
+    }>
+  | Readonly<{
+      action: string;
+      event: 'stateChanged';
+      field: string;
+      /**
+       * Previous value of fields `phase` and `status`.
+       */
+      previousValue?: unknown;
+      value?: unknown;
+    }>
+  | Readonly<{
+      args: readonly string[];
+      command: string;
+      durationInMs: number;
+      error?: string | undefined;
+      event: 'commandEnded';
+      exitCode: number;
+    }>
+  | Readonly<{
+      e2edVersion: string;
+      event: 'runContinued' | 'runStarted';
+      playwrightVersion: string;
+      /**
+       * Path to the snapshot of the start (`starts/<number>`), relative to the directory of the run.
+       */
+      snapshotPath?: string | undefined;
+      specPath?: string | undefined;
+      status: AiRunStatus;
+    }>
+  | Readonly<{
+      endReason: string;
+      event: 'journalProcessingFailed';
+    }>
+  | Readonly<{args: readonly string[]; command: string; event: 'commandStarted'}>
+  | Readonly<{event: 'devStandLine'; isError: boolean; text: string}>
+  | Readonly<{event: 'journalProcessingRecovered'}>
+  | (AiTestsRun &
+      Readonly<{
+        event: 'testsRunEnded';
+        /**
+         * Lines of the summary of the tests run: end reason, errors of tests, errors and warnings of the pack.
+         */
+        summary: readonly string[];
+        /**
+         * All test runs of the HTML report.
+         */
+        tests: readonly AiTestResult[];
+        /**
+         * Time from the start of e2ed to the start of the first test (absent, if there were no tests).
+         */
+        timeToFirstTestInMs?: number | undefined;
+      }>);
 
 /**
  * Identifier of AI pipeline run like `2026-12-03-3f9a1c2e` (start date in UTC and 8 random hex digits).
@@ -9,6 +113,21 @@ export type AiRunId = Brand<string, 'AiRunId'>;
  * Status of AI pipeline run.
  */
 export type AiRunStatus = 'finished' | 'running' | 'stopped' | 'waitingForAnswer';
+
+/**
+ * Result of the last processing of the journal of AI pipeline run by the project script `processJournal.mjs`
+ * (`journalProcessing.json` in the directory of the run).
+ * @internal
+ */
+export type AiJournalProcessingResult = Readonly<{
+  /**
+   * How the script ended (like `exit code 1`).
+   */
+  endReason: string;
+  endedAt: string;
+  isSucceeded: boolean;
+  startedAt: string;
+}>;
 
 /**
  * State of AI pipeline run (`state.json` in the directory of the run).
@@ -37,25 +156,11 @@ export type AiStateManagedFields = Readonly<{
 }>;
 
 /**
- * Data of one tests run (one e2ed run) of AI pipeline run.
- */
-export type AiTestsRun = Readonly<{
-  directory: string;
-  durationInMs: number;
-  endedAt: string;
-  exitCode: number | null;
-  isExplore: boolean;
-  number: number;
-  startedAt: string;
-  statusCounts: Readonly<Record<string, number>>;
-  testFileGlobs: readonly string[];
-}>;
-
-/**
  * HTTP response from log events of test run in HTML report (an item of the timeline of responses).
  * Source `test`: requests of the test itself (`request`) and responses awaited by the test (`waitForResponse`);
  * source `page`: responses of the page, logged by project mappers (`mapBackendResponseToLog`,
  * `mapBackendResponseErrorToLog`).
+ * @internal
  */
 export type ResponseInTimeline = Readonly<{
   attempt: string;

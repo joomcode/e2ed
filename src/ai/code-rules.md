@@ -354,12 +354,20 @@ the pack of the project has one) does the same for each run, so the shape is not
 
 - One `await <Kind>('<step text>', async () => {…})` per scenario step, in the scenario order, with the page object,
   entity helper or action call, or the `expect` specific to the scenario, of that step inside the callback.
+- The number of calls in a step:
+  - a step with an action or a check has one call (or one `expect` specific to the scenario); a guard assertion may go
+    before it;
+  - a step that prepares data has as many calls of helpers as it needs (for example, to create a user, to set the tier
+    of this user and to create a product).
 - The kind matches the spec keyword exactly: a spec `And` step is `And(…)` in the test, never normalized to
   `Then(…)`.
 - The step text is copied byte-for-byte from the spec as a plain string literal placed directly after the opening
   parenthesis. No variables, template interpolation, concatenation, rewording or translation: the checker parses
   the source text, and anything but a literal makes the step invisible (reported as missing).
 - A step repeated verbatim in the scenario is repeated in the test too (occurrences are matched by count).
+- A step whose state holds without any code (for example, an unauthorized user: no user is created) has a callback with
+  only a comment that explains why there is nothing to do. An action or a check is never replaced by a comment (the only
+  exception is a comparison of screenshots, see "Screenshots").
 - No extra step components beyond the scenario steps.
 - Outside the step components there are only declarations and computations (variables, test data). Actions,
   expectations, entity creation, `log` calls and anything else that writes to the report live only inside steps: a
@@ -440,8 +448,9 @@ after a run in CI. So:
   with "Cannot read expected screenshot", the storage is not reachable from this machine: report it, do not change the
   check;
 - never invent a screenshot id; change it only to the id that a run in CI reported for this check. Do not add a new
-  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, name it in your report as work for a
-  human after a run in CI.
+  `toMatchScreenshot` check: if the spec asks for a comparison of screenshots, leave in the callback of this step a
+  comment that a human adds the comparison after a run in CI (next to the code of the rest of the step, if there is
+  any), and name it in your report as this work for a human.
 
 ## Page routes
 
@@ -459,7 +468,9 @@ Page route classes build on the project base page route instead of re-implementi
 
 ## Checks
 
-The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`):
+The scripts of the checks of the project, run from the project directory (the directory that contains `autotests`). In
+the pipeline they are run only by `e2ed-ai script <aiRunId> <name> [arguments...]` (your brief or playbook says how);
+outside it, directly, without any run of `e2ed-ai`:
 
 - `node autotests/scripts/fastLint.mjs [files...]`: fast checks of the files (by default, of the changed files),
   with fixes that do not change the behavior of the code (`eslint --fix`, `prettier --write` and the like), the type
@@ -467,7 +478,7 @@ The scripts of the checks of the project, run from the project directory (the di
 - `node autotests/scripts/fullLint.mjs`: all checks as in CI; long: run it once at the end of the work (in the
   pipeline, only the orchestrator runs it).
 - `node autotests/scripts/lint.mjs`: the specs and the tests agree (test identifiers, names, steps).
-- `node autotests/scripts/generateTestStubs.mjs <spec>`: creates the test identifiers and the test stubs for the
-  scenarios of the spec without them (with `E2ED_SCENARIO_INDEXES`, only for the listed ones: indexes from 0,
-  separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a test
-  identifier.
+- `node autotests/scripts/generateTestStubs.mjs [--scenario-indexes "0, 1"] <spec>`: creates the test identifiers and
+  the test stubs for the scenarios of the spec without them (with `--scenario-indexes`, only for the listed ones:
+  indexes from 0, separated by commas and/or spaces; in the pipeline, only the orchestrator runs it). Never invent a
+  test identifier.

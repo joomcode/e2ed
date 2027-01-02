@@ -63,8 +63,10 @@ rules:
         - node:perf_hooks
         - node:querystring
         - node:stream
+        - node:stream/promises
         - node:url
         - node:util
+        - node:zlib
   import/no-relative-packages: off
   import/no-restricted-paths:
     - error

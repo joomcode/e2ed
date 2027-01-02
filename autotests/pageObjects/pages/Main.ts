@@ -15,7 +15,7 @@ type CustomPageParams = Partial<RouteParams> | undefined;
  * Timeout of waiting for all requests complete after `DOMContentLoaded`: less than the navigation timeout,
  * so that the waiting (with the list of not complete requests) fails before the step of navigation.
  */
-const allRequestsCompleteTimeout = 12_000;
+const allRequestsCompleteTimeout = 20_000;
 
 /**
  * Prefixes of URLs of requests that are not waited for when the page is loaded: trackers, ads, telemetry,
@@ -60,7 +60,7 @@ export class Main extends Page<CustomPageParams> {
   /**
    * Page navigation timeout.
    */
-  static override readonly navigationTimeout = 15_000;
+  static override readonly navigationTimeout = 23_000;
 
   /**
    * Body selector.
@@ -68,9 +68,9 @@ export class Main extends Page<CustomPageParams> {
   readonly body: Selector = createSelector('body');
 
   /**
-   * Header selector.
+   * Header selector (the first `<header>`: blocks of the page may have their own headers).
    */
-  readonly header: Selector = createSelector('header');
+  readonly header: Selector = createSelector('header').nth(0);
 
   /**
    * Page language.

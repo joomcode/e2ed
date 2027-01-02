@@ -7,20 +7,23 @@ import {readAiState} from './readAiState';
 
 import type {AiState} from '../../types/internal';
 
-type Return = Readonly<{runDirectory: string; state: AiState}> | undefined;
+type AiRun = Readonly<{runDirectory: string; state: AiState}>;
 
 /**
- * Finds the last unfinished AI pipeline run for the spec (if any).
+ * Finds the last unfinished AI pipeline run (not a run outside the pipeline), for which the predicate returns `true` (if any).
  * @internal
  */
-export const findUnfinishedAiRun = (projectDirectory: string, specPath: string): Return => {
+export const findUnfinishedAiRun = (
+  projectDirectory: string,
+  predicate: (run: AiRun) => boolean,
+): AiRun | undefined => {
   const runsDirectory = getAiRunsDirectory(projectDirectory);
 
   if (!existsSync(runsDirectory)) {
     return undefined;
   }
 
-  let lastRun: Return;
+  let lastRun: AiRun | undefined;
 
   for (const directoryName of readdirSync(runsDirectory)) {
     const runDirectory = join(runsDirectory, directoryName);
@@ -32,14 +35,16 @@ export const findUnfinishedAiRun = (projectDirectory: string, specPath: string):
       continue;
     }
 
-    const state = readAiState(runDirectory);
+    const run: AiRun = {runDirectory, state: readAiState(runDirectory)};
+    const {createdAt, specPath, status} = run.state;
 
-    if (state.specPath !== specPath || !UNFINISHED_AI_RUN_STATUSES.includes(state.status)) {
-      continue;
-    }
-
-    if (lastRun === undefined || lastRun.state.createdAt < state.createdAt) {
-      lastRun = {runDirectory, state};
+    if (
+      specPath !== undefined &&
+      UNFINISHED_AI_RUN_STATUSES.includes(status) &&
+      (lastRun === undefined || lastRun.state.createdAt < createdAt) &&
+      predicate(run)
+    ) {
+      lastRun = run;
     }
   }
 
