@@ -870,6 +870,10 @@ const [, aiRunId, otherRunId] = process.argv;
 console.log(JSON.stringify([getDevStandLog(aiRunId), getDevStandLog(otherRunId)]));
 `;
     const otherRun = JSON.parse(run('start')) as Readonly<{aiRunId: string}>;
+
+    // another process is writing the last event right now
+    appendFileSync(join(runDirectory, 'events.jsonl'), '{"event":"testsRunSta');
+
     const {stdout} = runNode(projectDirectory, [
       ...['--input-type=module', '--eval', projectScript],
       ...['--', aiRunId, otherRun.aiRunId],
