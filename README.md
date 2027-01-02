@@ -573,8 +573,8 @@ parentheses):
 8. **Review** (`F12`). The reviewer checks every step of every scenario and the quality of the code; rounds of fixes,
    test runs and full reviews repeat until a review has no findings. The orchestrator may reject a finding only with
    hard evidence; the rejected findings go to the final report.
-9. **Finish** (`F13`). The full checks of the project (as in CI), a final run of all tests on the final code, the dev
-   stand is stopped, and the human gets a report.
+9. **Finish** (`F13`). The full checks of the project (as in CI), a final run of all tests on the final code (at least
+   two green runs of all tests in total), the dev stand is stopped, and the human gets a report.
 
 The pipeline stops only to ask a human, when nobody else can answer: on the first run in the project (where the useful
 local resources are), when the [journal](#journal) of the run cannot be processed, when the project has uncommitted

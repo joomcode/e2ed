@@ -229,8 +229,9 @@ This section is for phases F7, F11 and every run after them; the test files are 
 - An explore run is not a check of the tests, and the rules above are not about it: which tests it takes is said in the
   playbook (F7) and in the document `explore`.
 - The feature is green only after a run of all its tests in which all of them passed. A passed run of some tests never
-  makes it green, and the final runs (phases F11 and F13) are always runs of all tests. A test that failed in a run of
-  all tests and passed in a run of failed tests is reported as flaky, with the cause.
+  makes it green, and the final runs (phases F11 and F13) are always runs of all tests. The pipeline needs at least two
+  such green runs (playbook, F13). A test that failed in a run of all tests and passed in a run of failed tests is
+  reported as flaky, with the cause.
 - A test of the feature skipped in the project is still run by the pipeline and must pass.
 - Every run spends the budget, and a run without changes is a diagnosis, not an attempt to fix (playbook, "Budget and
   stuck detection").

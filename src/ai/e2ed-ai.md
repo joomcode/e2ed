@@ -502,6 +502,12 @@ and 5.
 2. If any file changed since the last run of all tests (check `git status` and `git diff`: your fixes or the fixes of
    `fullLint.mjs`, even only formatting), run all tests again (F11), and repeat 1–2 while files change. The pipeline
    finishes only with a run of all tests in which all of them passed, on the final code: no file changes after it.
+
+   **At least two green runs.** By the end of the run, all tests have passed in at least two runs of all tests in the
+   normal mode, made since F11 (runs of phase F7 do not count: the tests were not complete yet). Count them in
+   `testsRuns` of the state. If there was only one (the review had no findings, and no file changed after it), run all
+   tests once more. If a test fails in this run, it is unstable: find the cause and fix it, as in F11.
+
 3. `lint.mjs`: no errors of this feature and no new errors anywhere.
 4. Stop the dev stand, if this run started it, and every other process you started.
 5. Report to the human. Write the full report to `<runDirectory>/report.md`, then set `status` to `finished` (`stopped`,
