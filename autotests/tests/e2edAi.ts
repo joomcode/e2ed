@@ -864,14 +864,8 @@ const assertMetrics = async (): Promise<void> => {
     );
 
     const projectScript = `import {getDevStandLog} from 'e2ed/utils/ai/devStand';
-import {setMetricsSection} from 'e2ed/utils/ai/metrics';
 
 const [, aiRunId, otherRunId] = process.argv;
-
-for (const text of ['old', '| A |\\n| --- |', 'new']) {
-  setMetricsSection({aiRunId, text, title: text === 'new' ? 'First' : 'Second'});
-  setMetricsSection({aiRunId, text, title: 'First'});
-}
 
 console.log(JSON.stringify([getDevStandLog(aiRunId), getDevStandLog(otherRunId)]));
 `;
@@ -893,11 +887,6 @@ console.log(JSON.stringify([getDevStandLog(aiRunId), getDevStandLog(otherRunId)]
       ],
       [],
     ]);
-
-    await expect(
-      readFileSync(join(runDirectory, 'metrics.md'), 'utf8'),
-      'setMetricsSection adds sections to the end of metrics.md and replaces the sections with the same titles',
-    ).eql(`${metricsText}\n## Second\n\n| A |\n| --- |\n\n## First\n\nnew\n`);
   } finally {
     removeAiProject(projectDirectory);
   }

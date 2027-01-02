@@ -787,26 +787,21 @@ them, `metrics.md` has the main ones in short tables, for reading. Until the run
 | `quality`                 | questions to a human, observations, rejected findings, excluded scenarios, data that was not collected                                                                                        |
 | `agents`                  | the orchestrator and each subagent: time, tokens, calls of tools (failed and not allowed), compactions of the context; tokens by roles, phases and models; the number of runs of the reviewer |
 
-The project may add its own metrics: `metrics.md` is written before the project script `processJournal.mjs` is run, and
-this script adds its sections to it. For example, `e2ed` does not know how long the pages were compiled: this is only in
-the log of the dev stand, and its format depends on the framework of the application. Two functions do the common part:
+The project may calculate its own metrics in its script `processJournal.mjs` and write them to its own files in the run
+directory (not to `metrics.json` and `metrics.md`: `e2ed` rewrites them). For example, `e2ed` does not know how long the
+pages were compiled: this is only in the log of the dev stand, and its format depends on the framework of the application.
 
-- `getDevStandLog(aiRunId)` from `e2ed/utils/ai/devStand` returns the output of the server since the start of the run,
-  also when the run uses the dev stand of another run. Each line has `text` (without the time and colors), `time` (ISO,
-  UTC), `isInTestsRun` (whether tests were running at this time) and `serverStart` (the number of the start of the
-  server). Without a dev stand there are no lines. The lines of `e2ed` itself (`[devStand] …`) and the output of the
-  repair are skipped;
-- `setMetricsSection({aiRunId, title, text})` from `e2ed/utils/ai/metrics` adds the section with this title to the end of
-  `metrics.md`, or replaces it, so the script may be run many times.
+`getDevStandLog(aiRunId)` from `e2ed/utils/ai/devStand` only reads files and returns the output of the server since the
+start of the run, also when the run uses the dev stand of another run. Each line has `text` (without the time and
+colors), `time` (ISO, UTC), `isInTestsRun` (whether tests were running at this time) and `serverStart` (the number of the
+start of the server). Without a dev stand there are no lines. The lines of `e2ed` itself (`[devStand] …`) and the output
+of the repair are skipped:
 
 ```js
 import {getDevStandLog} from 'e2ed/utils/ai/devStand';
-import {setMetricsSection} from 'e2ed/utils/ai/metrics';
 
 const [, , aiRunId] = process.argv;
 const compilations = getDevStandLog(aiRunId).filter(({text}) => text.includes('Compiling'));
-
-setMetricsSection({aiRunId, text: `Compilations: ${compilations.length}`, title: 'Dev server'});
 ```
 
 ### Data and privacy

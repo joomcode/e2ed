@@ -4,7 +4,6 @@ export {
   getResponsesTimeline,
   readHtmlReport,
   runDevStand,
-  setMetricsSection,
 } from './ai';
 export {
   assertFunctionThrows,
