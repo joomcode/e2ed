@@ -95,6 +95,23 @@ setTimeout(() => {}, 1_000);
 `;
 
 /**
+ * Number of simultaneous changes of the state of AI pipeline run.
+ */
+const stateChangesCount = 10;
+
+/**
+ * Code of the process that changes the state of AI pipeline run by several simultaneous commands `e2ed-ai state`.
+ */
+const stateChangesCode = `const [, aiRunId] = process.argv;
+
+for (let index = 0; index < ${stateChangesCount}; index += 1) {
+  const args = ['-e', "require('e2ed/bin/ai')", '--', 'state', aiRunId, 'append', 'changes', String(index)];
+
+  require('node:child_process').spawn(process.execPath, args, {stdio: 'ignore'});
+}
+`;
+
+/**
  * Code of the project script, which prints its arguments, environment variables and current directory.
  */
 const scriptCode = `import {writeSync} from 'node:fs';
@@ -1391,6 +1408,23 @@ test('e2ed-ai command works correctly', {meta: {testId: '51'}, testTimeout: 90_0
         browserVersion.stdout.includes(start.state.playwrightVersion),
       'browser runs playwright-cli from Playwright of e2ed',
     ).ok();
+
+    const stateLockPath = join(outsideRun.runDirectory, 'state.json.lock');
+    const longAgo = new Date(0);
+
+    // the lock of a killed process
+    writeFileSync(stateLockPath, '');
+    utimesSync(stateLockPath, longAgo, longAgo);
+    runNode(projectDirectory, ['-e', stateChangesCode, '--', outsideRun.aiRunId]);
+
+    const {changes} = JSON.parse(
+      runAi(specDirectory, 'state', outsideRun.aiRunId).stdout,
+    ) as Readonly<{changes: readonly number[]}>;
+
+    await expect(
+      [[...changes].sort((a, b) => a - b), existsSync(stateLockPath)],
+      'simultaneous changes of the state are not lost',
+    ).eql([[...Array(stateChangesCount).keys()], false]);
 
     const reportPath = join(projectDirectory, 'report.html');
 
