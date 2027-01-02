@@ -6,7 +6,7 @@ import {getProjectRelativePath} from '../getProjectRelativePath';
 
 import {checkPorts} from './checkPorts';
 import {DEV_STAND_LOG_FILE_NAME} from './constants';
-import {writeDevStandInfo} from './devStandInfo';
+import {removeDevStandPids, writeDevStandInfo} from './devStandInfo';
 import {getDevStandAddress} from './getDevStandAddress';
 import {printLine} from './printLine';
 import {startUntilReady} from './startUntilReady';
@@ -111,6 +111,7 @@ export const runDevStand = (options: DevStandOptions): Promise<number> => {
       finish: (exitCode) => {
         if (state.exitCode === undefined) {
           state.exitCode = exitCode;
+          removeDevStandPids(runDirectory);
           removeWatchers();
           resolve(exitCode);
         }

@@ -4,26 +4,10 @@ import {dirname, join} from 'node:path';
 // eslint-disable-next-line import/no-internal-modules, import/no-restricted-paths -- utils/ai loads only leaf modules (startup speed of e2ed-ai)
 import {TMP_DIRECTORY_PATH} from '../../constants/paths';
 
+import {createDirectory} from './createDirectory';
 import {getProjectRelativePath} from './getProjectRelativePath';
 
 const checkIntervalInMs = 1_000;
-
-/**
- * Creates directory, if it does not exist; returns `false`, if it already exists.
- */
-const createDirectory = (path: string): boolean => {
-  try {
-    mkdirSync(path);
-
-    return true;
-  } catch (error) {
-    if ((error as {code?: unknown}).code === 'EEXIST') {
-      return false;
-    }
-
-    throw error;
-  }
-};
 
 /**
  * Waits until no other run of e2ed works in the project, and claims the project for the next run.

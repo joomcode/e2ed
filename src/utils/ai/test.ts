@@ -1,8 +1,9 @@
-import {existsSync, mkdirSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {claimTmpDirectory} from './claimTmpDirectory';
 import {AUTOTESTS_DIRECTORY_NAME} from './constants';
+import {createTestsRunDirectory} from './createTestsRunDirectory';
 import {readDevStandInfo} from './devStand';
 import {getAiRunDirectory} from './getAiRunDirectory';
 import {getParentGoneSignal} from './getParentGoneSignal';
@@ -14,13 +15,10 @@ import {getTestsRunResult} from './getTestsRunResult';
 import {getChangesHash} from './git';
 import {addJournalEvent} from './journal';
 import {moveAiReports} from './moveAiReports';
-import {readAiState} from './readAiState';
 import {runE2edForAi} from './runE2edForAi';
 import {updateAiState} from './updateAiState';
 
 import type {AiTestsRun} from '../../types/internal';
-
-const numberLength = 2;
 
 /**
  * Get origin of the application, whose pages the tests open: from the environment or of the dev stand of the run, if any.
@@ -55,15 +53,9 @@ export const test = async (args: readonly string[]): Promise<number> => {
   const testFileGlobs = getTestFileGlobs(projectDirectory, testFiles);
   const releaseTmpDirectory = await claimTmpDirectory(projectDirectory, signal);
   const origin = getOrigin(runDirectory);
-  const number = readAiState(runDirectory).testsRuns.length + 1;
-  const testsRunDirectory = join(
-    runDirectory,
-    `tests-${String(number).padStart(numberLength, '0')}`,
-  );
+  const {number, testsRunDirectory} = createTestsRunDirectory(runDirectory);
   const outputPath = join(testsRunDirectory, 'output.log');
   const startedAt = new Date();
-
-  mkdirSync(testsRunDirectory, {recursive: true});
 
   process.stdout.write(
     `Tests run ${number}${isExplore ? ' (explore mode)' : ''} started${origin === undefined ? '' : ` on ${origin}`}; e2ed output: "${outputPath}"\n`,

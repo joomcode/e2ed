@@ -12,7 +12,10 @@ export type DevStandInfo = Readonly<{
    * Path to the log of the dev stand, relative to the project directory.
    */
   logPath: string;
-  pid: number;
+  /**
+   * Identifier of the process of the dev stand (absent, if it is stopped).
+   */
+  pid?: number | undefined;
   ports: readonly number[];
   serverPid?: number | undefined;
   startedAt: string;

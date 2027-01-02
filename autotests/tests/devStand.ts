@@ -177,6 +177,18 @@ test('runDevStand works correctly', {meta: {testId: '203'}, testTimeout: 60_000}
       'not answered',
     ]);
 
+    const stoppedInfo = JSON.parse(
+      readFileSync(
+        join(projectDirectory, 'autotests/reports/ai', secondRunId, 'devStand.json'),
+        'utf8',
+      ),
+    ) as Readonly<Record<string, unknown>>;
+
+    await expect(
+      ['pid' in stoppedInfo, 'serverPid' in stoppedInfo, stoppedInfo['url']],
+      'devStand.json of the stopped dev stand has no pids',
+    ).eql([false, false, `http://localhost:${port}`]);
+
     const otherServer = createServer().listen(port);
     const blocked = start();
     const blockedExitCode = await blocked.exitCode;

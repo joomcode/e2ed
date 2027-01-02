@@ -65,8 +65,8 @@ backend):
   log and start the dev stand again.
 
 `<runDirectory>/devStand.json` describes the dev stand that this run uses (its own one or the one of another run): the
-URL, the description, the path to the log (`logPath`) and the pid. `e2ed-ai test` takes from it the address that the
-tests open, so there is nothing to set for the tests.
+URL, the description, the path to the log (`logPath`) and, while the dev stand works, the pid. `e2ed-ai test` takes from
+it the address that the tests open, so there is nothing to set for the tests.
 
 ## Dev stand of another run
 

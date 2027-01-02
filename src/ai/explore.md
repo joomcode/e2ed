@@ -115,6 +115,8 @@ For each test, in `explore-<test file name>.md` in the run directory (and append
   locator candidate: which component renders the element);
 - texts, values and states the assertions of the spec need (enabled, selected, visible, empty states, errors);
 - the requests the actions send and their responses, when a step depends on the backend;
+- the facts that the inventory of phase F2 left to check (`inventory-setup.md`, "Runtime facts to verify"): for each one
+  about this test, whether it is true;
 - anything that differs from the spec or from the inventory of phase F2, and anything surprising.
 
 Write down only what you observed, and how; mark inferences as inferences.
